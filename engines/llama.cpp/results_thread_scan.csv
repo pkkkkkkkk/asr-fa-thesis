@@ -1,0 +1,13 @@
+quant,threads,threads_batch,batch_size,ubatch_size,file,audio_dur,total_time,rtf
+Q4_K_M,1,1,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,10.515,0.787
+Q4_K_M,1,1,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,7.784,1.136
+Q4_K_M,2,2,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,8.152,0.61
+Q4_K_M,2,2,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,5.84,0.852
+Q4_K_M,4,4,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,7.144,0.535
+Q4_K_M,4,4,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,5.346,0.78
+Q4_K_M,8,8,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,8.418,0.63
+Q4_K_M,8,8,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,6.504,0.949
+Q4_K_M,16,16,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,9.839,0.737
+Q4_K_M,16,16,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,7.243,1.057
+Q4_K_M,24,24,2048,512,1.wav.reformatted.wav_main_vocal_16k.wav,13.35,11.329,0.848
+Q4_K_M,24,24,2048,512,10.wav.reformatted.wav_main_vocal_16k.wav,6.85,7.583,1.107

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "version_control": "single_repository",
+  "git_history_backup": "/home/aup/work/asr-fa-thesis-git-backups/20261203T111803Z",
+  "engines": {
+    "llama.cpp": {
+      "base_commit": "bcb1519cac4132014703e1c45a53d10d0fe955af",
+      "base_tree": "784a35f6abbd858d0ef7a25ee7e81e2b587e9615",
+      "history_bundle_sha256": "39939ea66fdf3a6a40e1ce53538a0828bb6011877c921860b399f064a7207375",
+      "initial_source_sha256": "3ae47b97d46749152c3e29fec83fb931dcb2499c86d1dc4d1440580737ad6568",
+      "initial_source_file_count": 2692,
+      "excluded_from_public_snapshot": [
+        "benches/dgx-spark/run-aime-120b-t8-x8-high.log",
+        "docs/development/llama-star/idea-arch.key",
+        "fa_logits.bin",
+        "tools/mtmd/test-2.mp3"
+      ]
+    },
+    "qwen3-asr-cpp": {
+      "base_commit": "bfc205eb84dd584ac261a2d1afdaff3431f451a2",
+      "base_tree": "5713d38d2d84e42bf4f5e140ea8d55f8e043bb9e",
+      "history_bundle_sha256": "c610f4207f25913767e252c43e41b980e1c2247ddd15bca0e13e52aaf5bdc157",
+      "initial_source_sha256": "153e659bb77703766d129ff889c8d28fd0a0351bc21a593435f55f176b686b8a",
+      "initial_source_file_count": 1144,
+      "excluded_from_public_snapshot": []
+    }
+  }
+}

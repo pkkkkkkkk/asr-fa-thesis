@@ -1,0 +1,81 @@
+# ASR / FA 异构协同推理毕设工程
+
+本目录在服务器 `/home/aup/work/asr-fa-thesis`，从已有 GPU 实验版本继承代码。生产目录与原实验目录保留，新增开发在这里进行。
+
+## 目录与版本
+
+- `engines/llama.cpp/`：ASR 引擎源码，继承 `bcb1519`，由顶层 Git 管理。
+- `engines/qwen3-asr-cpp/`：FA 引擎源码，继承 `bfc205e`，由顶层 Git 管理。
+- `pipeline/`：两阶段 FA 与 ASR 重叠编排。
+- `npu/`：Encoder 导出、编译检查、存储转换和资源验证工具。
+- `configs/`：运行路径与配置。
+- `scripts/`：构建、启动、放置实验、阶段计时和无模型迁移检查。
+- `results/`：新构建、检查和实验输出，默认不纳入 Git。
+- `docs/`：基线清单、迁移范围和验证边界。
+
+顶层 Git 统一管理两个引擎源码、编排、配置、脚本和文档。在项目根目录使用 `git status` / `git diff` 即可查看全部源码改动。原来两个引擎的 Git 元数据与完整历史 bundle 已备份到项目目录外，不会上传。初始来源、源码摘要与备份位置见 `docs/engine-origins.json`，原实验程序摘要见 `docs/baseline-inventory.json`。
+
+后续构建记录顶层仓库提交号、继承的引擎提交号和当前引擎源码摘要，见 `scripts/source_versions.py`。已有构建报告保留其当时的独立仓库提交号，不将旧二进制改称为新提交重新构建的产物。单仓库整合方式见 `docs/SINGLE_REPOSITORY.md`。
+
+## 配置与共享资源
+
+默认配置为 `configs/baseline-gpu.json`。可通过各入口的 `--config /绝对路径/config.json`，或环境变量 `THESIS_CONFIG` 选择配置。配置内相对路径始终以项目根目录解析，与启动时当前目录无关。
+
+ASR/FA 可执行文件来自本目录独立构建。现有模型、Slaney 滤波器、NPU SDK/venv、官方参考权重和历史 NPU 导出工件通过配置引用，不复制、不覆盖。真实音频仍在原位置；迁移检查不读取真实录音或转写。
+
+```bash
+cd ~/work/asr-fa-thesis
+python3 scripts/project_config.py --check
+python3 scripts/run_pipeline.py --dry-run
+python3 scripts/run_placement_ab.py --dry-run
+python3 scripts/run_asr_profile_baseline.py --dry-run
+python3 scripts/run_npu.py --dry-run compile
+```
+
+## 构建和检查
+
+`bash scripts/build.sh` 使用新的构建目录，构建 Vulkan / LLAMAFILE 版本的 FA CLI、ASR server 和 llama-bench。入口检查至少 9 GiB 可用内存，以用户服务限制为单编译任务、1 核 CPU 配额、6 GiB 内存、禁用 cgroup swap。Vulkan 生成的 `mul_mm.comp.cpp` 约 140 MiB；本次较低的 3 / 4 GiB 限额均触发编译 cgroup OOM，6 GiB 限额的实际资源见构建报告。可先执行 `bash scripts/build.sh --dry-run` 查看命令。
+
+```bash
+python3 scripts/check_migration.py
+```
+
+上述检查使用临时 HTTP ASR 桩和 FA CLI 桩、合成静音 WAV，检查路径、协议合流、错误释放和子进程退出；不会加载实际模型。它不证明新构建的模型推理输出或性能与历史 B★ 相同。
+
+构建同时关闭 `LLAMA_BUILD_UI` 和 `LLAMA_USE_PREBUILT_UI`，避免该版本在关闭 UI 源码构建后仍尝试联网下载预制 Web UI；ASR HTTP 接口保留。
+
+## 启动与实验
+
+在已获授权、生产服务按规范停止、没有其他 ASR/FA 模型进程的测试窗口中：
+
+```bash
+python3 scripts/run_pipeline.py
+# 前台运行，Ctrl+C 停止本次启动的 ASR/Pipeline，由 Pipeline 关闭自己的 FA。
+```
+
+默认使用 8090 / 8766、ASR 8/8 线程、FA 12 线程、单 slot 和上下文 4096。ASR `-ngl 99`、音频编码器卸载 GPU，FA `both`。launcher 拒绝已有模型进程，检查至少 8 GiB 可用内存，运行中监控内存并在退出时 terminate + wait。
+
+放置实验使用 `scripts/run_placement_ab.py`，输出在 `results/placement/`；阶段计时使用 `scripts/run_asr_profile_baseline.py`，输出在 `results/asr-profile/`。后者保留原来对计时补丁的对照校验，`original_asr_binary` 是明确登记的历史对照，不能误当作本次开发的 ASR。
+
+原有 240/360 请求的并发实验仍是未完成的历史记录；迁移没有恢复或补跑它。真实样本实验按原隐私授权范围执行，音频和转写留在服务器，实验文件仅保留数值与汇总。
+
+## NPU
+
+```bash
+source npu/activate_npu.sh
+python -c 'import onnxruntime as o; print(o.__version__, o.get_available_providers())'
+```
+
+新工具默认输出到 `results/npu/`，临时文件在其 `tmp/`。导出和外部权重转换复用 `npu_export_python` 指定的 CPU 环境（含 qwen_asr），编译和 quicktest 使用 `npu_runtime_root` 下的 AMD 运行时；这两个既有环境不能混用。不修改全局环境、驱动或固件。
+
+```bash
+# 先检查命令；实际执行时去掉 --dry-run，并按任务调整预算。
+python3 scripts/run_npu.py --dry-run export
+python3 scripts/run_npu.py --dry-run compile -- --run-name my-encoder-compile
+python3 scripts/run_npu.py --dry-run externalize
+python3 scripts/run_npu.py --dry-run quicktest
+```
+
+实际执行通过独立 systemd 用户服务限制内存、CPU、时间和 swap，并记录实际 cgroup 资源。若预算不能留出 4 GiB 主机余量，入口会拒绝开始。编译入口优先使用新输出的 ONNX；没有新输出时显式复用 `npu_seed_dir` 中已校验的导出工件。既有 quicktest 成功记录只是历史环境证据，不代表本次重新运行或新模型部署成功。
+
+详见 `docs/MIGRATION.md`；单仓库管理见 `docs/SINGLE_REPOSITORY.md`，服务器 GitHub 认证与日常提交方式见 `docs/GITHUB.md`。

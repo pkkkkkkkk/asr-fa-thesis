@@ -1,0 +1,9 @@
+.cache/
+build/
+*.o
+*.a
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo

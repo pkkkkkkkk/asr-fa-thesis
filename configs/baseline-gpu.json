@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "name": "inherited-gpu-baseline",
+  "paths": {
+    "asr_binary": "engines/llama.cpp/build/bin/llama-server",
+    "fa_binary": "engines/qwen3-asr-cpp/build/qwen3-asr-cli",
+    "pipeline_script": "pipeline/phase2_pipeline.py",
+    "asr_model": "~/asr-fa-server/models/asr-1.7B/qwen3-asr-1.7b-sft-Q4_K_M.gguf",
+    "asr_mmproj": "~/asr-fa-server/models/asr-1.7B/mmproj-qwen3-asr-1.7b-sft-wash_aug_ep1-F16.gguf",
+    "fa_model": "~/asr-fa-server/models/fa-0.6B/Qwen3-ForcedAligner-0.6B-Q8_0.gguf",
+    "fa_filters": "~/work/fa-mel/official_filters_slaney.npy",
+    "audio_dir": "~/work/fa-real/audio",
+    "original_asr_binary": "~/work/asr-profile/baseline-bin/llama-server",
+    "results_dir": "results",
+    "npu_runtime_root": "~/work/fa-npu",
+    "npu_export_python": "~/work/fa-npu/venv/bin/python",
+    "npu_reference_model_dir": "~/work/fa-ref/Qwen3-ForcedAligner-0.6B",
+    "npu_seed_dir": "~/work/fa-npu",
+    "npu_work_dir": "results/npu"
+  },
+  "network": {"host": "127.0.0.1", "asr_port": 8090, "pipeline_port": 8766},
+  "runtime": {
+    "asr_threads": 8, "asr_threads_batch": 8, "fa_threads": 12,
+    "context_per_slot": 4096, "asr_ngl": 99, "fa_mode": "both",
+    "max_tokens": 256, "temperature": 0, "seed": 1234, "cache_ram_mib": 0
+  }
+}
