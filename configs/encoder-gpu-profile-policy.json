@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "purpose": "Synthetic GPU audio-tower timing and boundary screening; not end-to-end or recognition quality",
+  "memory_gib": 4,
+  "cpu_quota_percent": 200,
+  "runtime_max_per_job_s": 600,
+  "host_start_available_gib": 8,
+  "host_reserve_gib": 4,
+  "vs_native_cpu": {"max_abs": 0.005, "mean_abs": 0.0001, "relative_l2": 0.01},
+  "instrumented_vs_plain_gpu": {"max_abs": 0.00001, "mean_abs": 0.000001, "relative_l2": 0.0001},
+  "jobs": [
+    {"frames": 800, "mode": "plain", "warmups": 2, "repeats": 6},
+    {"frames": 800, "mode": "coarse", "warmups": 2, "repeats": 6},
+    {"frames": 800, "mode": "detail", "warmups": 1, "repeats": 3},
+    {"frames": 800, "mode": "transfer", "warmups": 1, "repeats": 3},
+    {"frames": 800, "mode": "perf", "warmups": 1, "repeats": 2},
+    {"frames": 100, "mode": "plain", "warmups": 2, "repeats": 6},
+    {"frames": 100, "mode": "coarse", "warmups": 2, "repeats": 6},
+    {"frames": 100, "mode": "transfer", "warmups": 1, "repeats": 3}
+  ],
+  "notes": [
+    "CPU numerical gates frozen before GPU comparisons; no new quantization or model weights",
+    "Checkpoints force synchronization and can change fusion; compare full-call overhead explicitly",
+    "Transfer probes use existing GGML Vulkan buffers, not an actual NPU handoff or a zero-copy lower bound",
+    "Same-GGUF synthetic Mel only; no text model, FA, real audio or server; whole-encoder NPU route remains closed"
+  ]
+}
