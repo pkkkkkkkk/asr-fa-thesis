@@ -18,6 +18,9 @@ def verify(export_dir, audit_dir):
             continue
         result = json.loads((directory / 'result.json').read_text())
         manifest = json.loads((directory / 'manifest.json').read_text())
+        # Keep the original M3 audit separate from named follow-up studies.
+        if manifest.get('study'):
+            continue
         worker = json.loads((directory / 'worker.json').read_text())
         resources = json.loads((directory / 'resources.json').read_text())
         assert result['status'] != 'running', 'Unfinished task: ' + str(directory)

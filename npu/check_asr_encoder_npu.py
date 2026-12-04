@@ -44,11 +44,12 @@ def assignment_counts(reports):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--phase', choices=('preflight', 'prepare', 'prepare-block', 'compile', 'verify'), required=True)
+    parser.add_argument('--phase', choices=('preflight', 'prepare', 'prepare-block', 'prepare-boundaries', 'prepare-refine', 'prepare-precision', 'prepare-controls', 'prepare-alignment', 'prepare-portable', 'compile', 'verify', 'verify-boundaries'), required=True)
     parser.add_argument('--run-dir', type=Path, required=True)
     parser.add_argument('--export-dir', type=Path, required=True)
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--data-storage', choices=('auto', 'unvectorized', 'vectorized'), default='auto')
+    parser.add_argument('--study', default='')
     args = parser.parse_args()
     directory = args.run_dir
     report = {'status': 'started', 'phase': args.phase, 'limits': limits(),
@@ -82,6 +83,14 @@ def main():
         if args.phase == 'verify':
             from verify_encoder_npu import verify
             report['audit'] = verify(args.export_dir, directory)
+            report['status'] = 'passed'
+            return
+        if args.phase in ('prepare-boundaries', 'prepare-refine', 'prepare-precision', 'prepare-controls', 'prepare-alignment', 'prepare-portable', 'verify-boundaries'):
+            from asr_encoder.boundary_probes import prepare, prepare_refine, prepare_precision, prepare_controls, prepare_alignment, prepare_portable, verify
+            assert args.study, 'Boundary investigation requires a study name'
+            action = {'prepare-boundaries': prepare, 'prepare-refine': prepare_refine, 'prepare-precision': prepare_precision, 'prepare-controls': prepare_controls, 'prepare-alignment': prepare_alignment, 'prepare-portable': prepare_portable}
+            report['boundary'] = (action[args.phase](args.export_dir, directory, args.study) if args.phase in action
+                                  else verify(directory, args.study))
             report['status'] = 'passed'
             return
         if args.phase in ('prepare', 'prepare-block'):

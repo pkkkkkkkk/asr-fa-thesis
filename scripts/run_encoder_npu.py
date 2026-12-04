@@ -39,11 +39,12 @@ def validate_m2(directory, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('preflight', 'prepare', 'prepare-block', 'compile', 'verify'))
+    parser.add_argument('phase', choices=('preflight', 'prepare', 'prepare-block', 'prepare-boundaries', 'prepare-refine', 'prepare-precision', 'prepare-controls', 'prepare-alignment', 'prepare-portable', 'compile', 'verify', 'verify-boundaries'))
     parser.add_argument('--config')
     parser.add_argument('--export-dir', type=Path, default=DEFAULT_EXPORT)
     parser.add_argument('--model', type=Path, help='Only for a separately recorded diagnostic graph')
     parser.add_argument('--data-storage', choices=('auto', 'unvectorized', 'vectorized'), default='auto')
+    parser.add_argument('--study', default='', help='Group a bounded investigation without changing old records')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     config = load_config(args.config)
@@ -56,7 +57,7 @@ def main():
             'result_dir': str(directory), 'memory_gib': policy['memory_gib'],
             'cpu_quota_percent': policy['cpu_quota_percent'], 'runtime_max_s': policy['runtime_max_s'],
             'host_reserve_gib': policy['host_reserve_gib'], 'data_storage': args.data_storage,
-            'synthetic_only': True, 'config': config['_file']}
+            'synthetic_only': True, 'config': config['_file'], 'study': args.study}
     if args.dry_run:
         print(json.dumps(plan, indent=2)); return
     required = max(8, policy['memory_gib'] + policy['host_reserve_gib']) * 1024**3
@@ -72,7 +73,7 @@ def main():
         directory.mkdir()
         (directory / 'policy.json').write_bytes(POLICY.read_bytes())
         source_names = ['scripts/run_encoder_npu.py', 'scripts/check_encoder_npu.py', 'scripts/verify_encoder_npu.py',
-                        'npu/check_asr_encoder_npu.py', 'npu/asr_encoder/diagnostics.py',
+                        'npu/check_asr_encoder_npu.py', 'npu/asr_encoder/diagnostics.py', 'npu/asr_encoder/boundary_probes.py',
                         'npu/activate_npu.sh', 'npu/run_npu_job.py', 'configs/encoder-npu-policy.json']
         manifest = dict(plan, m2_result_sha256=sha(export_dir / 'result.json'),
                         m2_artifacts=artifacts, model_sha256=sha(model),
@@ -90,6 +91,7 @@ def main():
             contract = model.parent / 'diagnostic.json'
             manifest['diagnostic_contract_sha256'] = sha(contract)
             manifest['diagnostic_contract'] = json.loads(contract.read_text())
+            assert manifest['diagnostic_contract']['model_sha256'] == manifest['model_sha256'], 'Diagnostic model/contract mismatch'
             for case in manifest['diagnostic_contract']['cases']:
                 for key in ('input', 'expected'):
                     assert sha(Path(case[key])) == case[key + '_sha256'], 'Diagnostic array changed'
@@ -108,7 +110,7 @@ def main():
                    str(asset(config, 'npu_runtime_root') / 'ryzen-1.9.0-venv/bin/python'),
                    str(ROOT / 'npu/check_asr_encoder_npu.py'), '--phase', args.phase,
                    '--run-dir', str(directory), '--export-dir', str(export_dir),
-                   '--model', str(model), '--data-storage', args.data_storage]
+                   '--model', str(model), '--data-storage', args.data_storage, '--study', args.study]
         write(directory / 'command.json', command)
         result = {'status': 'running', 'npu_compiled': False, 'npu_executed': False,
                   'result_dir': str(directory), 'unit': unit, 'min_host_available_bytes': available_bytes()}

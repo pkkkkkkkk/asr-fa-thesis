@@ -44,7 +44,7 @@ CPU是验证后端，当前工作服务于GPU→NPU主线。M2不调用NPU，不
 
 ## M3：编译与执行可行性
 
-2026-12-04本轮已归档：**整800帧图仍受阻，不是部署完成**。`auto`、`unvectorized`均在FlexML `DataFormat.cpp:1167`中止；同一断言已缩小到不含Transformer的28节点前端。首层Conv＋GELU前缀越过该断言，但在后续AIE硬件资源映射失败。第一层Transformer block可编译并真实执行，输出全部有限且重复稳定，数值却远超冻结门槛。完整记录及后续边界见[进展第5.4–5.5节](../../docs/毕设计划进展.md)。
+2026-12-04首轮（`08a372e`）已归档：**整800帧图仍受阻，不是部署完成**。两种布局触发格式断言，首轮缩小到28节点前端；第一层block可执行但数值失败。随后M3.1进一步缩小到24节点前缀，并取得无SFT的宽Gemm缺半输出复现，见下文及[进展第5.4–5.6节](../../docs/毕设计划进展.md)。
 
 工程根目录入口：
 
@@ -92,6 +92,37 @@ worker拒绝ORT自动CPU-only重试；同时保留VitisAI与CPU provider以记�
 python3 -B scripts/run_encoder_npu.py verify
 ```
 
-该审计针对本轮故障记录；后续出现新的结果类别或数值定位时，应相应更新审计口径，不能沿用本轮`blocked`结论覆盖新实验。下一轮先缩小28节点前端的格式问题，并单独检查第一层block的数值来源；通过前不进入流水线性能测试。
+该审计保留首轮无study标识的记录；命名study单独审计，不能沿用旧`blocked`结论覆盖新实验。通过代表性模型计算验证前，不进入流水线性能测试。
 
 配置与执行接口：[AMD Ryzen AI 1.9编译与部署](https://ryzenai.docs.amd.com/en/latest/modelrun.html)、[Linux运行条件](https://ryzenai.docs.amd.com/en/latest/linux.html)。本轮实测限定于上述SDK版本、合成输入、形状与图表示。
+
+## M3.1：边界与独立矩阵诊断
+
+研究标识`m3-boundary-20261204`的既有结果已经保留，**不必重跑整模型或整套诊断**。结论与全部运行目录见进展第5.5节：
+
+- 24节点无位置编码前缀仍复现格式断言；三层卷积栈、卷积后尾段分开时越过该断言，线索在卷积布局接入conv_out的边界。卷积栈随后AIE映射失败，尾段可执行但数值错误，两者均非可用候选。
+- 原始Q Gemm、预转置权重与MatMul＋Add的NPU输出相同；大误差不需要注意力就能复现。CPU BF16舍入模拟不足以解释其幅度，模拟范围也不覆盖所有硬件累加行为。
+- 无SFT参数的单Gemm `Y=X·I+0`：`[128,128]`对照完全通过；`[128,1024]`模式输入前512列正确、后512列全零，相对L2约0.707089。输入为可由BF16精确表示的整数/64。当前未分离编译器、运行时、缓冲与输出拼装的根因，也未验证全部宽度。
+
+`npu/asr_encoder/boundary_probes.py`负责CPU准备与独立证据审计。每个准备阶段先过CPU对照；`compile --model`沿用6 GiB/2核/600秒及原NPU门槛。所有阶段使用`--study`，来源、命令、源码快照和结果仍写入唯一目录。
+
+| 准备阶段 | 依赖与产物 |
+|---|---|
+| `prepare-boundaries` | M1/M2；CPU中间张量、位置处理、首层LayerNorm/Q投影及尾段 |
+| `prepare-refine` | 同study的边界准备及已执行Q；转置／偏置反事实、等价Q表示及conv_out候选 |
+| `prepare-precision` | 同study的边界准备及已执行Q；CPU BF16舍入模拟、卷积栈及24节点前缀 |
+| `prepare-controls` | 同study的边界准备及已执行Q；同形状单位矩阵、完整偏置候选 |
+| `prepare-alignment` | 同study的已执行单位矩阵；仅将104行补到128行的对照 |
+| `prepare-portable` | 生成128列／1024列独立单位矩阵和纯模式输入，不读取SFT值；通用入口仍核对项目既有资产 |
+
+例如只为新假设准备独立控制，以及审计已有研究：
+
+```bash
+python3 -B scripts/run_encoder_npu.py prepare-portable --study new-explicit-hypothesis
+python3 -B scripts/run_encoder_npu.py compile --study new-explicit-hypothesis --model /absolute/prepared/model.onnx
+python3 -B scripts/run_encoder_npu.py verify-boundaries --study m3-boundary-20261204
+```
+
+准备不等于NPU验证：本轮生成的`conv-out-original`、`conv-out-zero-bias`、`q-full-bias`尚未编译。独立审计`run-20261204T090728Z-95635be7/boundary-audit.json`核验19个任务、11个真实执行图、66份测量输出及源码／数组摘要，无新增推理；只把小单位矩阵记为通过，不覆盖失败状态。
+
+后续先处理这个独立宽Gemm复现及24节点卷积布局边界；不修改或升级全局环境、驱动或固件来盲目重试，也不把小矩阵通过当作ASR部署成功。

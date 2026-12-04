@@ -27,6 +27,12 @@ def rejected(callback):
 def main():
     import numpy as np
     checks = []
+    sys.path.insert(0, str(ROOT / 'npu'))
+    from asr_encoder.boundary_probes import bf16_rne
+    bits = np.array([0x3f808000, 0x3f818000, 0xbf808000, 0xbf818000, 0x00008000, 0x00018000], dtype=np.uint32)
+    expected_bits = np.array([0x3f800000, 0x3f820000, 0xbf800000, 0xbf820000, 0x00000000, 0x00020000], dtype=np.uint32)
+    assert np.array_equal(bf16_rne(bits.view(np.float32)).view(np.uint32), expected_bits)
+    checks.append('BF16 RNE halfway rounding, negative values and subnormal ties')
     with tempfile.TemporaryDirectory(prefix='asr-m3-no-model-') as temporary:
         directory = Path(temporary)
         fixture = directory / 'report.json'
@@ -64,11 +70,12 @@ def main():
         (directory / 'weights.f32').write_bytes(b'changed')
         rejected(lambda: validate_m2(directory, config))
         checks.append('changed M1 input and M2 external weights rejected before SDK use')
-        dry = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts/run_encoder_npu.py'), 'compile', '--dry-run'],
+        dry = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts/run_encoder_npu.py'), 'compile', '--study', 'no-model-fixture', '--dry-run'],
                              cwd=directory, capture_output=True, text=True, check=True)
         plan = json.loads(dry.stdout)
         assert plan['memory_gib'] == 6 and plan['cpu_quota_percent'] == 200
         assert plan['runtime_max_s'] == 600 and plan['host_reserve_gib'] == 4 and plan['synthetic_only']
+        assert plan['study'] == 'no-model-fixture'
         assert Path(plan['result_dir']).parent == ROOT / 'results/encoder-npu'
         assert not Path(plan['result_dir']).exists()
         checks.append('out-of-project dry run keeps limits and creates no result directory')
