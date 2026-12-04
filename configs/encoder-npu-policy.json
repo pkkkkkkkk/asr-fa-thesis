@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "purpose": "M3 synthetic-Mel numerical feasibility only; not ASR quality or speed acceptance",
+  "precision": "M2 FP32 ONNX passed to VAIML BF16 compilation; actual lowered types must be inspected",
+  "vs_m2_fp32": {"max_abs": 0.02, "mean_abs": 0.002, "relative_l2": 0.05},
+  "input_shape": [1, 128, 800],
+  "output_shape": [104, 2048],
+  "inputs": ["zero", "random"],
+  "warmups_per_input": 1,
+  "measured_runs_per_input": 3,
+  "memory_gib": 6,
+  "cpu_quota_percent": 200,
+  "runtime_max_s": 600,
+  "host_reserve_gib": 4,
+  "max_full_graph_attempts": 2,
+  "note": "Provisional engineering gates frozen before any NPU output; do not inherit M2 FP32 gates or infer recognition quality. A failed compilation never counts as passed feasibility."
+}

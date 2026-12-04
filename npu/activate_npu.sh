@@ -17,7 +17,9 @@ export XILINX_VITIS="$SITE_PACKAGES"
 export XILINX_VITIS_AIETOOLS="$SITE_PACKAGES"
 export XILINX_XRT="$NPU_RUNTIME_ROOT/xrt-root/opt/xilinx/xrt"
 export PATH="$XILINX_XRT/bin/unwrapped:$PATH"
-export LD_LIBRARY_PATH="$SITE_PACKAGES/flexml/flexml_extras/lib:$SITE_PACKAGES/onnxruntime/capi:$SITE_PACKAGES/voe/lib:$RYZEN_AI_INSTALLATION_PATH/deployment/lib:$XILINX_XRT/lib:$NPU_RUNTIME_ROOT/xrt-root/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# Prefer the matching, locally unpacked XRT over the SDK's coreutil shim.
+# Otherwise xrt-smi searches voe/lib for a libxrt_core.so.2 that is not there.
+export LD_LIBRARY_PATH="$XILINX_XRT/lib:$NPU_RUNTIME_ROOT/xrt-root/usr/lib/x86_64-linux-gnu:$SITE_PACKAGES/flexml/flexml_extras/lib:$SITE_PACKAGES/onnxruntime/capi:$SITE_PACKAGES/voe/lib:$RYZEN_AI_INSTALLATION_PATH/deployment/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$THESIS_NPU_WORK_DIR/tmp"
 mkdir -p "$TMPDIR"
