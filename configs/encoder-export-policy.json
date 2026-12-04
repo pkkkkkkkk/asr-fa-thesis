@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "frozen_before_first_comparison": true,
+  "purpose": "M2 FP32 re-expression of exact SFT F16/F32 GGUF values; engineering gates, not recognition accuracy or NPU quantization tolerances",
+  "vs_ggml": {"max_abs": 0.001, "mean_abs": 0.0001, "relative_l2": 0.005},
+  "onnx_vs_eager": {"max_abs": 0.00001, "mean_abs": 0.000001, "relative_l2": 0.0001},
+  "boundary_lengths": [100, 101, 799, 800, 801],
+  "input": "M1 saved zero/random; boundary random seed20261204+length, same xorshift32",
+  "precision": "FP32 arithmetic from exact GGUF values; native GGML mixed precision kernel activation rounding is not reproduced",
+  "window_semantics": "max800 effective frames; pad independently to next100; 13 tokens per padded block; all tokens retained; full attention within each window; no new padding mask"
+}
