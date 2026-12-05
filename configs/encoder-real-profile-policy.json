@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "purpose": "Real-recording GPU Encoder stage timing and candidate screening only",
+  "selection": "reuse the six fixed recordings and disjoint warmup from the previous private selection",
+  "samples": 6,
+  "rounds": 2,
+  "modes": ["plain", "coarse", "transfer"],
+  "threads": 8,
+  "memory_gib": 4,
+  "cpu_quota_percent": 200,
+  "host_start_gib": 10,
+  "host_reserve_gib": 8,
+  "gpu_growth_limit_gib": 3,
+  "native_timeout_s": 45,
+  "service_timeout_s": 300,
+  "quality": "deferred until human references are available; no CPU/GPU transcription comparison",
+  "instrumentation_integrity": "shape, finite outputs, GPU placement, stage closure and output-byte equality across GPU modes",
+  "privacy": "audio, filenames, per-recording hashes, PCM, embeddings and raw logs remain server-local",
+  "scope": "native Qwen3-ASR preprocessing and GPU audio tower; no text model, ASR server, FA or NPU"
+}
