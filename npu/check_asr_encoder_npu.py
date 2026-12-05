@@ -5,6 +5,7 @@ import ctypes
 import importlib.metadata
 import json
 import os
+import resource
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +17,14 @@ from run_encoder_reference import sha, write
 
 
 def limits():
+    if os.environ.get('THESIS_C1_SUPERVISED') == '1':
+        space = resource.getrlimit(resource.RLIMIT_AS)
+        assert space == (6 * 1024**3, 6 * 1024**3)
+        assert len(os.sched_getaffinity(0)) <= 2
+        assert resource.getrlimit(resource.RLIMIT_CORE) == (0, 0)
+        return {'backend': 'tmux_supervisor', 'address_space_limit_per_process': space[0],
+                'allowed_logical_cpus': sorted(os.sched_getaffinity(0)),
+                'aggregate_rss_stop_bytes': 4 * 1024**3, 'aggregate_limit_is_sampled': True}
     relative = next(line.split(':', 2)[2] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))
     group = Path('/sys/fs/cgroup') / relative.lstrip('/')
     values = {name: (group / name).read_text().strip() for name in ('memory.max', 'memory.swap.max', 'cpu.max')}
@@ -51,6 +60,9 @@ def main():
     parser.add_argument('--data-storage', choices=('auto', 'unvectorized', 'vectorized'), default='auto')
     parser.add_argument('--study', default='')
     args = parser.parse_args()
+    if os.environ.get('THESIS_C1_SUPERVISED') == '1':
+        assert args.phase == 'compile'
+        assert json.loads((args.model.parent / 'diagnostic.json').read_text())['candidate'] == 'C1'
     directory = args.run_dir
     report = {'status': 'started', 'phase': args.phase, 'limits': limits(),
               'npu_compiled': False, 'npu_executed': False, 'model_sha256': sha(args.model)}
@@ -191,7 +203,11 @@ def main():
         contexts('contexts-after-runs')
         report.update(npu_executed=True, numerical_gate_passed=bool(numeric_ok), profile=profile,
                       scope='Synthetic numerical feasibility; full calls include host conversions, fallback and readback; not end-to-end speed or ASR quality')
-        assert numeric_ok, 'Numerical gate failed'
+        # C1 retains these distances as diagnostics, with independent semantic
+        # review. Never reinterpret the legacy M3 gate as ASR quality acceptance.
+        report['numerical_policy'] = contract.get('numerical_policy', 'legacy_engineering_gate')
+        if report['numerical_policy'] != 'diagnostic_only':
+            assert numeric_ok, 'Numerical gate failed'
         report['status'] = 'passed'
     except BaseException:
         report.update(status='failed', error=traceback.format_exc())

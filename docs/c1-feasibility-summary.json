@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "candidate": "C1",
+  "status": "stopped_hardware_resource_mapping",
+  "scope": "synthetic Mel local feasibility; no real audio, text decoding, FA, recognition quality or end-to-end test",
+  "source_project_commit": "7c6d26c9bada9e562db81be36d0bd80efe6c8d12",
+  "input_shape": [
+    1,
+    1,
+    128,
+    100
+  ],
+  "output_shape": [
+    1,
+    480,
+    16,
+    13
+  ],
+  "host_layout": "NCHW FP32",
+  "model_sha256": "715ab4ecb277fb1fb878402ddf9caad1ff8e273056491be53a1f078cffb109fb",
+  "source_M2_graph_sha256": "7c32aad17a19841a78d8ca0eaee978af26e5be51809ab1155a8e9beae84be74a",
+  "operators": {
+    "Conv": 3,
+    "Mul": 6,
+    "Div": 3,
+    "Erf": 3,
+    "Add": 3
+  },
+  "cpu_semantics": [
+    {
+      "case": "zero",
+      "m1_input_sha256": "d58201a30b35a60612306667b083ca4dfaf9efa107386fff36188e42c34c3c19",
+      "all_eight_blocks_bitwise_equal_to_M2_prefix": true,
+      "torch_independent": {
+        "max_abs": 4.023313522338867e-07,
+        "mean_abs": 2.6864472274085598e-08,
+        "relative_l2": 4.0597264256693353e-07
+      },
+      "reference_all_finite": true,
+      "reference_nonzero_per_channel_min": 208
+    },
+    {
+      "case": "random",
+      "m1_input_sha256": "e947673446cdd2fd27ac5a891f4a861c781dded02a62b65d6d2977a6e4779e7e",
+      "all_eight_blocks_bitwise_equal_to_M2_prefix": true,
+      "torch_independent": {
+        "max_abs": 5.364418029785156e-07,
+        "mean_abs": 2.2132144150414746e-08,
+        "relative_l2": 2.999462223589064e-07
+      },
+      "reference_all_finite": true,
+      "reference_nonzero_per_channel_min": 208
+    }
+  ],
+  "sdk": {
+    "ort": "1.30.0",
+    "onnx": "1.22.0",
+    "packages": {
+      "voe": "1.9.0",
+      "flexml": "1.9.0",
+      "flexmlrt": "1.9.0",
+      "onnxruntime-vitisai": "1.30.0"
+    },
+    "xrt": "2.26.89",
+    "firmware": "1.1.2.64",
+    "kernel": "7.0.0-43-generic"
+  },
+  "compile": {
+    "data_storage": "auto",
+    "elapsed_s": 90.79151834699951,
+    "exit_code": 255,
+    "error": "aiecompiler 77-23363, layer 0 hardware resource mapping failed"
+  },
+  "saved_evidence_audit": {
+    "status": "passed_saved_evidence_audit",
+    "no_additional_inference": true,
+    "run": "/home/aup/work/asr-fa-thesis/results/encoder-c1/compile-20261205T041236Z-5d82a693",
+    "candidate": "C1",
+    "child_exit_code": 255,
+    "controller_exit_code_missing": false,
+    "npu_compiled": false,
+    "npu_executed": false,
+    "worker_status": "creating_session",
+    "assignment_counts": {},
+    "assignment_report_count": 0,
+    "assignment_final": false,
+    "memory_peak_bytes": 858857472,
+    "memory_events": {},
+    "memory_measurement": "6 GiB per-process address-space hard limit; aggregate descendant RSS sampled every 0.25s and stopped at 4 GiB; no cgroup hard aggregate limit on tmux backend",
+    "min_host_available_bytes": 28848549888,
+    "comparisons": [],
+    "cpu_fallback": "unknown: session not created",
+    "deployable_npu_candidates": 0,
+    "quality_evaluated": false,
+    "production_processes_unchanged": true,
+    "preliminary_only": {
+      "sha256": "83aeaf4cb06a1381bfe7b05620c75411ea1a493a0d12b09d09354cbfdfa42e98",
+      "operators_supported_18_of_18": true,
+      "host_type": "float32",
+      "device_type": "bfloat16"
+    },
+    "lowered_interface_only": {
+      "inputs": [
+        {
+          "cpu_shape": [
+            1,
+            1,
+            128,
+            100
+          ],
+          "cpu_format": "NCHW",
+          "cpu_dtype": "fp32",
+          "hw_shape": [
+            128,
+            1,
+            100,
+            1,
+            4
+          ],
+          "hw_format": "HCWNC4",
+          "hw_dtype": "bf16"
+        }
+      ],
+      "outputs": [
+        {
+          "cpu_shape": [
+            1,
+            480,
+            16,
+            13
+          ],
+          "cpu_format": "NCHW",
+          "cpu_dtype": "fp32",
+          "hw_shape": [
+            16,
+            60,
+            13,
+            1,
+            8
+          ],
+          "hw_format": "HCWNC8",
+          "hw_dtype": "bf16"
+        }
+      ]
+    },
+    "compiler_mapping_error_77_23363": true,
+    "compiler_dataformat_assertion": false,
+    "classification": "blocked_hardware_resource_mapping"
+  },
+  "invalid_interrupted_task": {
+    "status": "passed_saved_evidence_audit",
+    "no_additional_inference": true,
+    "run": "/home/aup/work/asr-fa-thesis/results/encoder-c1/compile-20261205T040948Z-4051ec21",
+    "candidate": "C1",
+    "child_exit_code": -15,
+    "controller_exit_code_missing": true,
+    "npu_compiled": false,
+    "npu_executed": false,
+    "worker_status": "creating_session",
+    "assignment_counts": {},
+    "assignment_report_count": 0,
+    "assignment_final": false,
+    "memory_peak_bytes": 520556544,
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    },
+    "memory_measurement": "cgroup memory.peak",
+    "min_host_available_bytes": 28946841600,
+    "comparisons": [],
+    "cpu_fallback": "unknown: session not created",
+    "deployable_npu_candidates": 0,
+    "quality_evaluated": false,
+    "production_processes_unchanged": true,
+    "compiler_mapping_error_77_23363": false,
+    "compiler_dataformat_assertion": false,
+    "classification": "invalid_interrupted_task_not_a_model_result"
+  },
+  "regression_checks": {
+    "status": "passed",
+    "checks": [
+      "BF16 RNE halfway rounding, negative values and subnormal ties",
+      "BF16 VAIML and INT8 NPU assignment schemas retain raw labels",
+      "independent metric values, shape mismatch and nonfinite rejection",
+      "changed M1 input and M2 external weights rejected before SDK use",
+      "out-of-project dry run keeps limits and creates no result directory"
+    ],
+    "model_inference": false
+  },
+  "supervisor_checks": {
+    "status": "passed",
+    "model_inference": false,
+    "checks": [
+      "nonzero exit code retained",
+      "deadline sends TERM to own process group",
+      "grandchild in its own process group observed and cleaned",
+      "stopped resources durably retained"
+    ]
+  },
+  "evidence_directories": {
+    "prepare": "results/encoder-c1/prepare-20261205T040933Z-cd33dce5",
+    "compile": "results/encoder-c1/compile-20261205T041236Z-5d82a693",
+    "audit": "results/encoder-c1/audit-20261205T041920Z-f3904a09",
+    "interrupted_audit": "results/encoder-c1/audit-20261205T041750Z-62e22692"
+  },
+  "policy": {
+    "schema_version": 1,
+    "candidate": "C1: three Conv plus exact Erf GELU, excluding conv_out",
+    "input_shape": [
+      1,
+      1,
+      128,
+      100
+    ],
+    "output_shape": [
+      1,
+      480,
+      16,
+      13
+    ],
+    "layout": "NCHW contiguous FP32 host interface",
+    "precision": "M2 same-GGUF FP32 values; VAIML BF16 lowering inspected separately",
+    "memory_gib": 6,
+    "cpu_quota_percent": 200,
+    "runtime_max_s": 600,
+    "child_timeout_s": 540,
+    "startup_available_gib": 10,
+    "host_reserve_gib": 4,
+    "execution_backend": "private tmux server; survives SSH and user-manager logout without enabling linger",
+    "memory_enforcement": "6 GiB per-process address-space hard limit; aggregate descendant RSS sampled every 0.25s and stopped at 4 GiB; no cgroup hard aggregate limit on tmux backend",
+    "rss_stop_gib": 4,
+    "cpu_enforcement": "inherited affinity restricted to two allowed logical CPUs",
+    "synthetic_first": true,
+    "max_compile_attempts_without_new_hypothesis": 1,
+    "numerical_policy": "diagnostic_only; no ASR quality decision from synthetic error thresholds",
+    "stop": "Stop on unresolved mapping or deterministic computation errors; do not reopen whole encoder or low-level compiler work",
+    "cost_scope_if_runnable": "12-15 blocks per recording; packing, conversion, dispatch, concatenation, upload and remaining GPU input interface; preserve original attention windows"
+  },
+  "cleanup": {
+    "no_model_processes": true,
+    "no_private_tmux_sessions": true,
+    "no_npu_hardware_contexts": true,
+    "production_ports_not_listening": true
+  },
+  "deployable_npu_candidates": 0,
+  "decision": "Retain GPU path; no real-Mel or remaining-GPU-interface work; move to other hotspots without reopening whole encoder",
+  "limitation": "Negative result limited to this same-weight graph, shape, representation, SDK configuration and project budget; not proof that every convolution deployment is impossible"
+}

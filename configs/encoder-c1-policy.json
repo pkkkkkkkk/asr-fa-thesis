@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "candidate": "C1: three Conv plus exact Erf GELU, excluding conv_out",
+  "input_shape": [1, 1, 128, 100],
+  "output_shape": [1, 480, 16, 13],
+  "layout": "NCHW contiguous FP32 host interface",
+  "precision": "M2 same-GGUF FP32 values; VAIML BF16 lowering inspected separately",
+  "memory_gib": 6,
+  "cpu_quota_percent": 200,
+  "runtime_max_s": 600,
+  "child_timeout_s": 540,
+  "startup_available_gib": 10,
+  "host_reserve_gib": 4,
+  "execution_backend": "private tmux server; survives SSH and user-manager logout without enabling linger",
+  "memory_enforcement": "6 GiB per-process address-space hard limit; aggregate descendant RSS sampled every 0.25s and stopped at 4 GiB; no cgroup hard aggregate limit on tmux backend",
+  "rss_stop_gib": 4,
+  "cpu_enforcement": "inherited affinity restricted to two allowed logical CPUs",
+  "synthetic_first": true,
+  "max_compile_attempts_without_new_hypothesis": 1,
+  "numerical_policy": "diagnostic_only; no ASR quality decision from synthetic error thresholds",
+  "stop": "Stop on unresolved mapping or deterministic computation errors; do not reopen whole encoder or low-level compiler work",
+  "cost_scope_if_runnable": "12-15 blocks per recording; packing, conversion, dispatch, concatenation, upload and remaining GPU input interface; preserve original attention windows"
+}
