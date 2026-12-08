@@ -1,6 +1,6 @@
 # ASR Encoder：M2同源表示、M3阻塞与C1核查
 
-当前结论（2026-12-05）：整Encoder路线保持关闭；C1单100帧三层卷积的CPU语义通过，但batch1仍遇AIE资源映射失败，已停止。可部署NPU候选为0，详见本文末尾及[进展第5.8节](../../docs/毕设计划进展.md)。下列M2／M3入口作为历史复现工具保留，不是要求重跑整图或底层诊断。
+当前结论（2026-12-05）：整Encoder路线保持关闭；C1单100帧三层卷积的CPU语义通过，但batch1仍遇AIE资源映射失败，已停止。可部署NPU候选为0，详见本文末尾及[C1可行性汇总](../../experiments/c1/c1-feasibility-summary.json)。下列M2／M3入口作为历史复现工具保留，不是要求重跑整图或底层诊断。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 
@@ -46,7 +46,7 @@ CPU是验证后端，当前工作服务于GPU→NPU主线。M2不调用NPU，不
 
 ## M3：编译与执行可行性
 
-2026-12-04首轮（`08a372e`）已归档：**整800帧图仍受阻，不是部署完成**。两种布局触发格式断言，首轮缩小到28节点前端；第一层block可执行但数值失败。随后M3.1进一步缩小到24节点前缀，并取得无SFT的宽Gemm缺半输出复现，见下文及[进展第5.4–5.6节](../../docs/毕设计划进展.md)。
+2026-12-04首轮（`08a372e`）已归档：**整800帧图仍受阻，不是部署完成**。两种布局触发格式断言，首轮缩小到28节点前端；第一层block可执行但数值失败。随后M3.1进一步缩小到24节点前缀，并取得无SFT的宽Gemm缺半输出复现，见下文及[历史进展第5.4–5.6节](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/8aba4f888c5407ddcb580bf47d007c510e9f73f5/docs/%E6%AF%95%E8%AE%BE%E8%AE%A1%E5%88%92%E8%BF%9B%E5%B1%95.md)。
 
 工程根目录入口：
 
@@ -146,6 +146,6 @@ python3 -B scripts/run_encoder_c1.py audit \
 
 `configs/encoder-c1-policy.json`登记启动至少10 GiB可用、运行保留4 GiB、2个逻辑CPU亲和性、每进程6 GiB地址空间硬上限、子进程树RSS每0.25秒采样并在合计4 GiB时停止、子任务540秒／入口外层600秒TERM截止。tmux后端没有cgroup合计硬上限或禁swap保证；资源文件如实标明采样RSS，不能当作cgroup峰值或OOM计数。独立监护落盘trace／JSON，仅TERM清理自己创建的进程组及后代；`check_encoder_c1.py`已实际验证非零退出和带孙进程的超时清理。
 
-合成Mel数值距离仅作诊断；C1显式使用`diagnostic_only`，不改变旧M3策略，也不将合成误差门槛当作ASR质量验收。独立`audit`核对来源／数组／源码快照、退出码、预报告和资源证据，成功审计不会改变编译失败状态。公开结果为[汇总JSON](../../docs/c1-feasibility-summary.json)，原始模型、权重、数组、日志及缓存均留在服务器`results/encoder-c1/`。
+合成Mel数值距离仅作诊断；C1显式使用`diagnostic_only`，不改变旧M3策略，也不将合成误差门槛当作ASR质量验收。独立`audit`核对来源／数组／源码快照、退出码、预报告和资源证据，成功审计不会改变编译失败状态。公开结果为[汇总JSON](../../experiments/c1/c1-feasibility-summary.json)，原始模型、权重、数组、日志及缓存均留在服务器`results/encoder-c1/`。
 
 当前保留GPU路径，后续按进展第5.9节转向其他热点。若未来有可运行候选，仍须测量每条12–15块的打包、格式转换、调用、拼接、上传及剩余GPU图接口全部成本；Transformer注意力保持原窗口。人工标注具备后再评价GPU基线与实际迁移方案的识别质量。

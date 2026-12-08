@@ -11,7 +11,8 @@
 - `configs/`：运行路径与配置。
 - `scripts/`：构建、启动、放置实验、阶段计时和无模型迁移检查。
 - `results/`：新构建、检查和实验输出，默认不纳入 Git。
-- `docs/`：基线清单、迁移范围和验证边界。
+- `docs/`：长期通用的项目说明、基线登记、源码来源和管理约定。
+- `experiments/`：按阶段保存可公开、纳入 Git 的实验汇总与证据索引，例如 [C1 可行性汇总](experiments/c1/c1-feasibility-summary.json)。原始运行工件仍留在服务器 `results/`。
 
 顶层 Git 统一管理两个引擎源码、编排、配置、脚本和文档。在项目根目录使用 `git status` / `git diff` 即可查看全部源码改动。原来两个引擎的 Git 元数据与完整历史 bundle 已备份到项目目录外，不会上传。初始来源、源码摘要与备份位置见 `docs/engine-origins.json`，原实验程序摘要见 `docs/baseline-inventory.json`。
 
