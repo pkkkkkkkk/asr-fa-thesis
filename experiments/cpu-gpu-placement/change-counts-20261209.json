@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "scope": "selected FA GPU-related files, with ASR timing separately recorded; no model execution",
+  "counting_method": {
+    "tool": "git diff/show --numstat --ignore-space-at-eol",
+    "eol_only_changes_ignored": true,
+    "comments_and_blank_lines_included": true,
+    "modified_line_counts_as_deletion_and_addition": true,
+    "cross_repository_method": "git show each selected reference file; normalize CRLF to LF; git diff --no-index --ignore-space-at-eol --numstat",
+    "sha256_fields": "SHA-256 of source contents normalized to LF, not necessarily raw checkout bytes"
+  },
+  "primary_cpu_source_reference": {
+    "project": "/home/aup/asr-fa-server/qwen3-asr-cpp",
+    "commit": "0a0bd13213e05116420feb8157a4a2132f2db9e7",
+    "comparison_project": "/home/aup/work/fa-vk",
+    "comparison_commit": "bfc205eb84dd584ac261a2d1afdaff3431f451a2",
+    "files": [
+      {
+        "file": "ggml/src/ggml-backend.cpp",
+        "added": 56,
+        "deleted": 0,
+        "reference_sha256": "a96b54377e2b66732dcc5ed7ede82b6e0e873de53d515ac9fd6aa118b716bdd3",
+        "work_sha256": "cca0958115b866d626115c6383e288540ee82c3d78d8c734cbcf3c172bd0bcca"
+      },
+      {
+        "file": "src/audio_encoder.cpp",
+        "added": 1,
+        "deleted": 0,
+        "reference_sha256": "26b41793ba26043b8580819f9ed532772d38dac6bf006a77ba4eb834ae6a8b2b",
+        "work_sha256": "85d55f685e551fc433786636467213b22afc3e86e743dd88e3042c43ebc315d3"
+      },
+      {
+        "file": "src/forced_aligner.cpp",
+        "added": 238,
+        "deleted": 29,
+        "reference_sha256": "bedab1d7a20fab884964360ffaff391384a221d6f445313d50df8f4c9b3cb2f8",
+        "work_sha256": "b339b9cbcc56f510563db1c231387d7a628e0c8951d39fa94b4efea8b348912a"
+      },
+      {
+        "file": "src/forced_aligner.h",
+        "added": 29,
+        "deleted": 3,
+        "reference_sha256": "76f841baf733d9f352396ded1966de97c2aa350c9e9af9201cf2954358ee04ad",
+        "work_sha256": "19ab0727661cca522029e2e6087018617a4e9a3404ddb2310d755cbf4b528cf7"
+      },
+      {
+        "file": "src/gguf_loader.cpp",
+        "added": 16,
+        "deleted": 2,
+        "reference_sha256": "83fd8dfd1bc66d8fc788ec2f369ffa4fbe67fbf4d42afe03075ec47c7a8ee2dc",
+        "work_sha256": "08bc21a7782ec66b9e1d1d76302f87d50bd5bde5a98b6eeb4b1a267b6a8bceda"
+      },
+      {
+        "file": "src/main.cpp",
+        "added": 143,
+        "deleted": 0,
+        "reference_sha256": "d21772dbaadc254be2f39070a89131f2fb9404dfe804a75ab9ecaf4155b84757",
+        "work_sha256": "688dbed662a1c28cadb81936fb8c1a9f18008c61188c172750d26925d268be01"
+      },
+      {
+        "file": "src/text_decoder.cpp",
+        "added": 17,
+        "deleted": 2,
+        "reference_sha256": "e3116e5544de5c156521858fd8b186fced3ebafc8c2bb87b991d8f7aeb23d1ea",
+        "work_sha256": "7a854360caa25a6ec217b4736b9894e22f6fa944e2403d8aeb74cfe2d30ce461"
+      }
+    ],
+    "total": {
+      "files": 7,
+      "added": 500,
+      "deleted": 36
+    },
+    "added_plus_deleted": 536,
+    "net_added": 464,
+    "warning": "Includes two-stage API, diagnostic and standalone-ASR changes; not all pure GPU implementation"
+  },
+  "historical_commits": [
+    {
+      "commit": "e2b2efe1164633a9c52b45586fea38d318863e7e",
+      "reference": "parent commit",
+      "files": [
+        {
+          "file": "ggml/src/ggml-backend.cpp",
+          "added": 56,
+          "deleted": 0
+        },
+        {
+          "file": "src/audio_encoder.cpp",
+          "added": 1,
+          "deleted": 0
+        },
+        {
+          "file": "src/gguf_loader.cpp",
+          "added": 16,
+          "deleted": 2
+        },
+        {
+          "file": "src/text_decoder.cpp",
+          "added": 17,
+          "deleted": 2
+        }
+      ],
+      "total": {
+        "files": 4,
+        "added": 90,
+        "deleted": 4
+      }
+    },
+    {
+      "commit": "f683bb03e693c5438d2d5b1773e617714cc4f4cd",
+      "reference": "parent commit",
+      "files": [
+        {
+          "file": "src/forced_aligner.cpp",
+          "added": 284,
+          "deleted": 30
+        },
+        {
+          "file": "src/forced_aligner.h",
+          "added": 37,
+          "deleted": 0
+        },
+        {
+          "file": "src/main.cpp",
+          "added": 143,
+          "deleted": 0
+        }
+      ],
+      "total": {
+        "files": 3,
+        "added": 464,
+        "deleted": 30
+      }
+    }
+  ],
+  "historical_total": {
+    "files": 7,
+    "added": 554,
+    "deleted": 34
+  },
+  "current_production_worktree_snapshot": {
+    "date": "2026-12-09",
+    "base_commit": "0a0bd13213e05116420feb8157a4a2132f2db9e7",
+    "note": "Includes later uncommitted production backports; not the historical CPU baseline or original work estimate",
+    "files": [
+      {
+        "file": "ggml/src/ggml-backend.cpp",
+        "added": 58,
+        "deleted": 16,
+        "reference_sha256": "ea1bfa70343d2451f7cd062944741e78d10d42ffaa6f233930086ff949a47560",
+        "work_sha256": "cca0958115b866d626115c6383e288540ee82c3d78d8c734cbcf3c172bd0bcca"
+      },
+      {
+        "file": "src/audio_encoder.cpp",
+        "added": 2,
+        "deleted": 1,
+        "reference_sha256": "6d92524c7b4770d00482e7b020f4a2a8f5154040fda12bf2e83e21916b389d57",
+        "work_sha256": "85d55f685e551fc433786636467213b22afc3e86e743dd88e3042c43ebc315d3"
+      },
+      {
+        "file": "src/forced_aligner.cpp",
+        "added": 238,
+        "deleted": 53,
+        "reference_sha256": "ef5f2ce554e64b5a490922caf9b497e2eed0fba2909f25bdab1208cd54bfbeef",
+        "work_sha256": "b339b9cbcc56f510563db1c231387d7a628e0c8951d39fa94b4efea8b348912a"
+      },
+      {
+        "file": "src/forced_aligner.h",
+        "added": 29,
+        "deleted": 3,
+        "reference_sha256": "76f841baf733d9f352396ded1966de97c2aa350c9e9af9201cf2954358ee04ad",
+        "work_sha256": "19ab0727661cca522029e2e6087018617a4e9a3404ddb2310d755cbf4b528cf7"
+      },
+      {
+        "file": "src/gguf_loader.cpp",
+        "added": 14,
+        "deleted": 19,
+        "reference_sha256": "c9811ed91cc4f7c6cb4fdff2b695d3a517bd393a485586aedef287b825050d2b",
+        "work_sha256": "08bc21a7782ec66b9e1d1d76302f87d50bd5bde5a98b6eeb4b1a267b6a8bceda"
+      },
+      {
+        "file": "src/main.cpp",
+        "added": 144,
+        "deleted": 22,
+        "reference_sha256": "ecb733c5b28e5a1c615e932b65c746885753123bb0e8de790e37154e031a70bf",
+        "work_sha256": "688dbed662a1c28cadb81936fb8c1a9f18008c61188c172750d26925d268be01"
+      },
+      {
+        "file": "src/text_decoder.cpp",
+        "added": 16,
+        "deleted": 19,
+        "reference_sha256": "ccd55074a5030228aff89271e36964ba2faa3cf2195660cb1b146ff4bd08a369",
+        "work_sha256": "7a854360caa25a6ec217b4736b9894e22f6fa944e2403d8aeb74cfe2d30ce461"
+      }
+    ],
+    "total": {
+      "files": 7,
+      "added": 501,
+      "deleted": 133
+    }
+  },
+  "primary_groups": [
+    {
+      "group": "FA class and state, including stage split and diagnostics",
+      "files": [
+        "src/forced_aligner.cpp",
+        "src/forced_aligner.h"
+      ],
+      "added": 267,
+      "deleted": 32
+    },
+    {
+      "group": "FA CLI stage/session protocol",
+      "files": [
+        "src/main.cpp"
+      ],
+      "added": 143,
+      "deleted": 0
+    },
+    {
+      "group": "standalone qwen3-asr-cpp ASR support, not current llama.cpp ASR",
+      "files": [
+        "src/audio_encoder.cpp",
+        "src/gguf_loader.cpp",
+        "src/text_decoder.cpp"
+      ],
+      "added": 34,
+      "deleted": 4
+    },
+    {
+      "group": "GGML scheduler diagnostics",
+      "files": [
+        "ggml/src/ggml-backend.cpp"
+      ],
+      "added": 56,
+      "deleted": 0
+    }
+  ],
+  "asr_gpu_graph_or_kernel_reimplementation": "none in audited placement changes; existing Vulkan build and offload controls reused",
+  "asr_timing_separate": {
+    "commit": "bcb1519cac4132014703e1c45a53d10d0fe955af",
+    "reference": "parent commit",
+    "files": [
+      {
+        "file": "tools/mtmd/mtmd.cpp",
+        "added": 12,
+        "deleted": 0,
+        "detail": "增加调用线程的预处理／Encoder计时、getter及清零／累计"
+      },
+      {
+        "file": "tools/mtmd/mtmd.h",
+        "added": 4,
+        "deleted": 0,
+        "detail": "声明两项最近一次音频计时读取API"
+      },
+      {
+        "file": "tools/server/server-common.cpp",
+        "added": 12,
+        "deleted": 1,
+        "detail": "process_chunk传递编码计时；clone复制准备信息；process_mtmd_prompt记录输入准备"
+      },
+      {
+        "file": "tools/server/server-common.h",
+        "added": 5,
+        "deleted": 1,
+        "detail": "增加server_tokens计时字段及process_chunk可选累计参数"
+      },
+      {
+        "file": "tools/server/server-context.cpp",
+        "added": 11,
+        "deleted": 1,
+        "detail": "slot记录／清零编码计时，累计媒体块时间，导出排队及派生Prefill墙钟"
+      },
+      {
+        "file": "tools/server/server-task.cpp",
+        "added": 6,
+        "deleted": 0,
+        "detail": "在timings JSON及ASR响应中输出阶段计时"
+      },
+      {
+        "file": "tools/server/server-task.h",
+        "added": 5,
+        "deleted": 0,
+        "detail": "增加五个result_timings字段"
+      }
+    ],
+    "total": {
+      "files": 7,
+      "added": 55,
+      "deleted": 3
+    }
+  },
+  "excluded_from_gpu_line_count": [
+    "binary and generated build files",
+    "Python bytecode and line-ending churn",
+    "pre-existing Vulkan kernels",
+    "Python HTTP framework and later path wrappers",
+    "shared precision, Slaney, length and full-attention fixes",
+    "production-only asynchronous ASR branch"
+  ]
+}
