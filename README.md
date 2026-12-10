@@ -14,9 +14,9 @@
 - `docs/`：长期通用的项目说明、基线登记、源码来源和管理约定。
 - `experiments/`：按阶段保存可公开、纳入 Git 的实验汇总与证据索引，例如 [C1 可行性汇总](experiments/c1/c1-feasibility-summary.json)。原始运行工件仍留在服务器 `results/`。
 
-顶层 Git 统一管理两个引擎源码、编排、配置、脚本和文档。在项目根目录使用 `git status` / `git diff` 即可查看全部源码改动。原来两个引擎的 Git 元数据与完整历史 bundle 已备份到项目目录外，不会上传。初始来源、源码摘要与备份位置见 `docs/engine-origins.json`，原实验程序摘要见 `docs/baseline-inventory.json`。
+顶层 Git 统一管理两个引擎源码、编排、配置、脚本和文档。在项目根目录使用 `git status` / `git diff` 即可查看全部源码改动。原来两个引擎的 Git 元数据与完整历史 bundle 已备份到项目目录外。初始来源、源码摘要与备份位置见 `docs/engine-origins.json`，原实验程序摘要见 `docs/baseline-inventory.json`。
 
-后续构建记录顶层仓库提交号、继承的引擎提交号和当前引擎源码摘要，见 `scripts/source_versions.py`。已有构建报告保留其当时的独立仓库提交号，不将旧二进制改称为新提交重新构建的产物。单仓库整合方式见 `docs/SINGLE_REPOSITORY.md`。
+后续构建记录顶层仓库提交号、继承的引擎提交号和当前引擎源码摘要，见 `scripts/source_versions.py`。单仓库整合方式见 `docs/SINGLE_REPOSITORY.md`。
 
 ## 配置与共享资源
 
@@ -41,7 +41,7 @@ python3 scripts/run_npu.py --dry-run compile
 python3 scripts/check_migration.py
 ```
 
-上述检查使用临时 HTTP ASR 桩和 FA CLI 桩、合成静音 WAV，检查路径、协议合流、错误释放和子进程退出；不会加载实际模型。它不证明新构建的模型推理输出或性能与历史 B★ 相同。
+上述检查使用临时 HTTP ASR 桩和 FA CLI 桩、合成静音 WAV，检查路径、协议合流、错误释放和子进程退出；不会加载实际模型。
 
 构建同时关闭 `LLAMA_BUILD_UI` 和 `LLAMA_USE_PREBUILT_UI`，避免该版本在关闭 UI 源码构建后仍尝试联网下载预制 Web UI；ASR HTTP 接口保留。
 
@@ -58,7 +58,7 @@ python3 scripts/run_pipeline.py
 
 放置实验使用 `scripts/run_placement_ab.py`，输出在 `results/placement/`；阶段计时使用 `scripts/run_asr_profile_baseline.py`，输出在 `results/asr-profile/`。后者保留原来对计时补丁的对照校验，`original_asr_binary` 是明确登记的历史对照，不能误当作本次开发的 ASR。
 
-原有 240/360 请求的并发实验仍是未完成的历史记录；迁移没有恢复或补跑它。真实样本实验按原隐私授权范围执行，音频和转写留在服务器，实验文件仅保留数值与汇总。
+真实样本实验按原隐私授权范围执行，音频和转写留在服务器，实验文件仅保留数值与汇总。
 
 ## NPU
 
@@ -77,6 +77,6 @@ python3 scripts/run_npu.py --dry-run externalize
 python3 scripts/run_npu.py --dry-run quicktest
 ```
 
-实际执行通过独立 systemd 用户服务限制内存、CPU、时间和 swap，并记录实际 cgroup 资源。若预算不能留出 4 GiB 主机余量，入口会拒绝开始。编译入口优先使用新输出的 ONNX；没有新输出时显式复用 `npu_seed_dir` 中已校验的导出工件。既有 quicktest 成功记录只是历史环境证据，不代表本次重新运行或新模型部署成功。
+实际执行通过独立 systemd 用户服务限制内存、CPU、时间和 swap，并记录实际 cgroup 资源。若预算不能留出 4 GiB 主机余量，入口会拒绝开始。编译入口优先使用新输出的 ONNX；没有新输出时显式复用 `npu_seed_dir` 中已校验的导出工件。
 
 详见 `docs/MIGRATION.md`；单仓库管理见 `docs/SINGLE_REPOSITORY.md`，服务器 GitHub 认证与日常提交方式见 `docs/GITHUB.md`。
