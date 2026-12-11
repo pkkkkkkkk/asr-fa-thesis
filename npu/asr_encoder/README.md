@@ -1,8 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-11）：Gemm两维分块、逐head注意力和卷积通道分块已使完整Encoder完成分段NPU执行；26份预编译子图进一步合并成一个ONNX、一个ORT session，固定800帧的两种合成Mel各调用三次，198次NPU提交全部完成，CPU仅拆分输入与拼接。数值可接受性、真实输入和识别质量待验证；原batch8标准算子整图的一次性编译仍未完成。当前执行入口、完整误差及独立载荷审计见[单session实验](../../experiments/encoder-singlegraph/README.md)，前一阶段见[分段执行](../../experiments/encoder-deployment/README.md)。
-
-本文下列M2／M3及C1段落保留各轮历史证据。2026-12-05的C1原表示因AIE资源映射失败停止，其原记录见[C1可行性汇总](../../experiments/c1/c1-feasibility-summary.json)，不以新图的成功覆盖原失败。
+当前进展（2026-12-11）：预编译子图合并路线已覆盖400／500／700／800帧，并完成同批6条真实录音的12个Mel窗口核查，正式36次完整调用、1137次NPU完成。输入来源、实际执行、重复输出及首尾窗拼接核验通过；CPU仅记录Split／Concat，数值可接受性、最终识别质量和部署收益仍待验证。下一步测量完整调用成本。结果与入口见[真实Mel核查](../../experiments/encoder-real-mel/README.md)、[尾窗验证](../../experiments/encoder-tail-windows/README.md)及[800帧单session](../../experiments/encoder-singlegraph/README.md)；原batch8标准图一次性编译不作为当前前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 
@@ -129,25 +127,4 @@ python3 -B scripts/run_encoder_npu.py verify-boundaries --study m3-boundary-2026
 
 准备不等于NPU验证：本轮生成的`conv-out-original`、`conv-out-zero-bias`、`q-full-bias`尚未编译。独立审计`run-20261204T090728Z-95635be7/boundary-audit.json`核验19个任务、11个真实执行图、66份测量输出及源码／数组摘要，无新增推理；只把小单位矩阵记为通过，不覆盖失败状态。
 
-上述为M3.1历史诊断边界。后续经用户确认停止整Encoder及底层编译器／运行时攻关，未继续修复宽Gemm或24节点布局边界；不把小矩阵通过当作ASR部署成功。
-
-## C1：单100帧卷积前端（局部核查已归档，停止）
-
-`scripts/run_encoder_c1.py`与`npu/asr_encoder/c1.py`复用经过摘要验证的M1/M2资产，只导出三层Conv＋原始Erf GELU。边界为NCHW FP32 `[1,1,128,100] → [1,480,16,13]`，opset17／IR9、18节点，不含conv_out。CPU检查包括ONNX形状推导、与原M2 batch8前缀的全部8块逐位一致，以及独立PyTorch Conv2d＋Erf参考。CPU只是局部验证后端。
-
-2026-12-05，Ryzen AI 1.9／ORT 1.30.0／XRT 2.26.89／固件1.1.2.64下，`auto`布局的正式batch1编译在约90.792秒后退出255，报`aiecompiler 77-23363`、layer 0硬件资源映射失败。预报告的18／18算子支持及生成的BF16 HCWNC4／HCWNC8接口不等于实际放置；没有最终分配报告、可执行session、NPU前向或输出，CPU回退无法确认。本轮未读取真实录音，未实现剩余GPU图接口或评估替换收益。
-
-入口提供`prepare`、`compile --model /absolute/prepared/model.onnx`、`audit --target /absolute/compile-directory`。当前C1已按停止条件收敛，没有新的独立绕行证据时不重跑编译；可只读审计既有负结果：
-
-```bash
-python3 -B scripts/run_encoder_c1.py audit \
-  --target /home/aup/work/asr-fa-thesis/results/encoder-c1/compile-20261205T041236Z-5d82a693
-```
-
-每次返回唯一目录及私有tmux会话，完成后检查`result.json`，不要并发启动共享任务锁下的任务。主机`Linger=no`会在最后SSH会话退出后关闭用户服务管理器；本轮保留第一次被中断的用户服务任务，正式编译改用私有tmux后端，不更改linger或系统配置。
-
-`configs/encoder-c1-policy.json`登记启动至少10 GiB可用、运行保留4 GiB、2个逻辑CPU亲和性、每进程6 GiB地址空间硬上限、子进程树RSS每0.25秒采样并在合计4 GiB时停止、子任务540秒／入口外层600秒TERM截止。tmux后端没有cgroup合计硬上限或禁swap保证；资源文件如实标明采样RSS，不能当作cgroup峰值或OOM计数。独立监护落盘trace／JSON，仅TERM清理自己创建的进程组及后代；`check_encoder_c1.py`已实际验证非零退出和带孙进程的超时清理。
-
-合成Mel数值距离仅作诊断；C1显式使用`diagnostic_only`，不改变旧M3策略，也不将合成误差门槛当作ASR质量验收。独立`audit`核对来源／数组／源码快照、退出码、预报告和资源证据，成功审计不会改变编译失败状态。公开结果为[汇总JSON](../../experiments/c1/c1-feasibility-summary.json)，原始模型、权重、数组、日志及缓存均留在服务器`results/encoder-c1/`。
-
-当前保留GPU路径，后续按进展第5.9节转向其他热点。若未来有可运行候选，仍须测量每条12–15块的打包、格式转换、调用、拼接、上传及剩余GPU图接口全部成本；Transformer注意力保持原窗口。人工标注具备后再评价GPU基线与实际迁移方案的识别质量。
+上述为M3.1当轮的历史诊断边界。后续矩阵与卷积改写、单session及真实Mel执行结果按本文顶部的新阶段记录追溯；小矩阵控制和完整模型的证据分别登记。

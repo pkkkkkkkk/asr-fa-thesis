@@ -115,7 +115,6 @@
       "executed": false,
       "numerical_acceptance": "pending",
       "classification": "compile_timeout",
-      "stop_reason": "TimeoutError: C1 child deadline",
       "npu_status": "creating_session"
     },
     {
@@ -173,7 +172,6 @@
       "executed": false,
       "numerical_acceptance": "pending",
       "classification": "compile_timeout",
-      "stop_reason": "TimeoutError: C1 child deadline",
       "npu_status": "creating_session"
     }
   ],
@@ -502,10 +500,27 @@
   },
   "frontend_evidence": "experiments/encoder-deployment/summary.json",
   "remaining": [
-    "Original batch8 standard-operator compilation",
     "Numerical acceptance",
-    "Other window sizes and real Mel",
     "Complete deployment cost and recognition quality"
   ],
-  "artifact_scope": "Source and public summaries only; models, weights and raw arrays remain on server"
+  "artifact_scope": "Source and public summaries only; models, weights and raw arrays remain on server",
+  "research_direction": {
+    "updated_date": "2026-12-11",
+    "primary_route": "Precompiled NPU contexts composed into one ONNX model and one ORT session",
+    "original_batch8_standard_graph_priority": "historical_boundary_and_optional_future_work",
+    "original_batch8_joint_compilation_required_for_current_deployment": false,
+    "routine_standard_graph_retries_planned": false,
+    "next_validation": [
+      "Complete call costs against the same-batch GPU baseline",
+      "Recognition quality once human reference transcripts are available"
+    ]
+  },
+  "completed_synthetic_window_frames": [
+    400,
+    500,
+    700,
+    800
+  ],
+  "tail_window_evidence": "experiments/encoder-tail-windows/summary.json",
+  "real_mel_evidence": "experiments/encoder-real-mel/summary.json"
 }
