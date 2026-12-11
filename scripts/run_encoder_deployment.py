@@ -125,7 +125,7 @@ def chain_reference(directory,index,work):
     previous=read(directory/'chain.json')
     for label,path in previous.items():
         inp=work/(label+'.chain.input.f32'); shutil.copyfile(path,inp)
-        x=np.fromfile(inp,'<f4').reshape(104,1024)
+        x=np.fromfile(inp,'<f4').reshape(contract['input_shape'])
         expected=session.run(None,{session.get_inputs()[0].name:x})[0]
         out=work/(label+'.chain.expected.f32'); expected.astype('<f4').tofile(out)
         contract['cases'].append({'name':label+'_chain','input':str(inp),'input_sha256':sha(inp),

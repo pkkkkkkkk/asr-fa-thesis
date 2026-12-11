@@ -77,19 +77,24 @@ def export_part(source,target):
           'source':str(source),'same_export_output':True})
     return proto,package
 
-def compute(directory):
+def compute(directory,source=SOURCE,frames=800):
     import numpy as np
     import onnx
     import onnxruntime as ort
     from onnx import helper as h,numpy_helper as nh,TensorProto as T
     from wide_gemm_probe import context
+    assert frames in (400,500,700,800)
+    blocks=frames//100;tokens=blocks*13
+    plan=read(source/'prepared.json')
+    assert plan.get('frames',800)==frames
     assert 'No hardware contexts running' in context(directory,'contexts-before-export')
-    state={'status':'exporting','exported':[]};durable(directory/'evidence.json',state)
+    state={'status':'exporting','exported':[],'frames':frames,'tokens':tokens,
+           'source_directory':str(source)};durable(directory/'evidence.json',state)
     parts=[]
     names=['frontend',*[f'block{i:02d}' for i in range(24)],'projection']
     for name in names:
-        source=SOURCE/'frontend' if name=='frontend' else SOURCE/name/'run'
-        parts.append(export_part(source,directory/'parts'/name))
+        component=source/'frontend' if name=='frontend' else source/name/'run'
+        parts.append(export_part(component,directory/'parts'/name))
         state['exported'].append(name);durable(directory/'evidence.json',state)
     common_native=directory/'compiled';common_native.mkdir()
     for name,(_,package) in zip(names,parts):
@@ -119,7 +124,7 @@ def compute(directory):
         nodes.append(node)
         value=copy.deepcopy(proto.graph.output[0]);value.name=output_name;infos.append(value)
     hidden=[]
-    for block in range(8):
+    for block in range(blocks):
         chunk=f'mel_chunk{block}'
         inputs=['mel']
         for label,value in [('start',block*100),('end',(block+1)*100),('axis',2)]:
@@ -128,7 +133,7 @@ def compute(directory):
         infos.append(h.make_tensor_value_info(chunk,T.FLOAT,[1,128,100]))
         output=f'front_chunk{block}';append_context(0,chunk,output);hidden.append(output)
     nodes.append(h.make_node('Concat',hidden,['v27'],name='join_frontend',axis=0))
-    infos.append(h.make_tensor_value_info('v27',T.FLOAT,[104,1024]))
+    infos.append(h.make_tensor_value_info('v27',T.FLOAT,[tokens,1024]))
     current='v27'
     for index in range(1,26):
         proto,_=parts[index]
@@ -138,12 +143,13 @@ def compute(directory):
     assert current=='audio_embeddings'
     infos=[v for v in infos if v.name!=current]
     graph=h.make_graph(nodes,'single_encoder_context_graph',
-       [h.make_tensor_value_info('mel',T.FLOAT,[1,128,800])],
-       [h.make_tensor_value_info('audio_embeddings',T.FLOAT,[104,2048])],initializers,value_info=infos)
+       [h.make_tensor_value_info('mel',T.FLOAT,[1,128,frames])],
+       [h.make_tensor_value_info('audio_embeddings',T.FLOAT,[tokens,2048])],initializers,value_info=infos)
     model=h.make_model(graph,opset_imports=list(parts[0][0].opset_import));model.ir_version=parts[0][0].ir_version
     onnx.save_model(model,directory/'encoder.onnx');onnx.checker.check_model(str(directory/'encoder.onnx'))
     (common_native/'original-model-signature.txt').write_text(hashlib.md5((directory/'encoder.onnx').read_bytes()).hexdigest())
-    (common_native/'original-info-signature.txt').write_text(hashlib.md5(b'float32:1,128,800->104,2048').hexdigest())
+    signature=f'float32:1,128,{frames}->{tokens},2048'.encode()
+    (common_native/'original-info-signature.txt').write_text(hashlib.md5(signature).hexdigest())
     package=copy.deepcopy(parts[0][1]);package['metaDef']=definitions;package['cacheFiles']=['context.json','compiled.rai']
     package['config']['cacheDir']=str(directory)
     package['config']['cacheKey']='compiled'
@@ -194,16 +200,17 @@ def compute(directory):
     m2=read(ROOT/'results/encoder-export/run-20261204T050328Z-ca71b5a4/manifest.json')
     native=Path(m2['m1_reference'])/'native'
     for label in ('zero','random'):
-        x=np.fromfile(native/(label+'.input.f32'),'<f4').reshape(1,128,800)
+        input_source=Path(plan['inputs'][label]) if 'inputs' in plan else native/(label+'.input.f32')
+        x=np.fromfile(input_source,'<f4').reshape(1,128,frames)
         input_path=directory/(label+'.input.f32');x.tofile(input_path)
-        prior=np.fromfile(SOURCE/'projection/run'/(label+'_chain.output.f32'),'<f4').reshape(104,2048)
-        gold=np.fromfile(SOURCE/'reference'/(label+'.embedding.f32'),'<f4').reshape(104,2048)
+        prior=np.fromfile(source/'projection/run'/(label+'_chain.output.f32'),'<f4').reshape(tokens,2048)
+        gold=np.fromfile(source/'reference'/(label+'.embedding.f32'),'<f4').reshape(tokens,2048)
         comparisons=[]
         for repeat in range(3):
             started=time.perf_counter()
             actual=session.run(None,{'mel':x})[0]
             elapsed_ms=(time.perf_counter()-started)*1000
-            assert actual.shape==(104,2048) and np.isfinite(actual).all()
+            assert actual.shape==(tokens,2048) and np.isfinite(actual).all()
             path=directory/(label+f'.{repeat}.output.f32');actual.astype('<f4').tofile(path)
             comparisons.append({'output_sha256':sha(path),'elapsed_ms':elapsed_ms,'vs_M2':metric(actual,gold),
                                 'vs_previous_npu':metric(actual,prior),'same_as_previous_npu':bool(np.array_equal(actual,prior))})
@@ -217,19 +224,20 @@ def compute(directory):
         if provider:by_provider.setdefault(provider,[]).append(event['name'])
     cpu_ops=sorted(set(by_provider.get('CPUExecutionProvider',[])))
     assert all(name.startswith('mel_chunk') or name.startswith('join_frontend') for name in cpu_ops),cpu_ops
-    assert len(by_provider.get('VitisAIExecutionProvider',[]))==33*6
+    expected_events=(blocks+25)*6
+    assert len(by_provider.get('VitisAIExecutionProvider',[]))==expected_events
     trace=context(directory,'contexts-after-combined')
     counters=[tuple(map(int,m.groups())) for m in re.finditer(
         r'\|\s*'+str(os.getpid())+r'\s*\|[^|]+\|\s*(\d+)\s*\|[^\n]+\n\s*\|[^|]*\|[^|]*\|\s*(\d+)',trace)]
-    assert counters and all(a==b for a,b in counters) and sum(b for a,b in counters)>=198
+    assert counters and all(a==b for a,b in counters) and sum(b for a,b in counters)>=expected_events
     state.update(status='completed_single_onnx_single_session',npu_kernel_events=len(by_provider['VitisAIExecutionProvider']),
        cpu_kernel_events=len(by_provider.get('CPUExecutionProvider',[])),cpu_ops=cpu_ops,
-       xrt_contexts=len(counters),xrt_completed=sum(b for a,b in counters),
+       xrt_contexts=len(counters),xrt_completed=sum(b for a,b in counters),xrt_submitted=sum(a for a,b in counters),
        model_sha256=sha(directory/'encoder.onnx'),context_sha256=sha(directory/'encoder_contexts.bin'),
        numerical_acceptance='pending',quality_evaluated=False)
     durable(directory/'evidence.json',state)
 
-def worker(directory):
+def worker(directory,source=SOURCE,frames=800):
     os.sched_setaffinity(0,sorted(os.sched_getaffinity(0))[:2])
     resource.setrlimit(resource.RLIMIT_AS,(12*GIB,12*GIB));resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     os.environ.update(THESIS_C1_SUPERVISED='1',THESIS_EXPERIMENT_AS_GIB='12',OPENBLAS_NUM_THREADS='2',OMP_NUM_THREADS='2',MKL_NUM_THREADS='2')
@@ -242,7 +250,7 @@ def worker(directory):
             assert available()>=16*GIB and not model_processes()
             npu=asset(load_config(),'npu_runtime_root')/'ryzen-1.9.0-venv/bin/python'
             cmd=['/bin/bash','-c','set -e; source "$1"; shift; exec "$@"','_',ROOT/'npu/activate_npu.sh',
-                 npu,'-B',directory/'runner.py','compute',directory]
+                 npu,'-B',directory/'runner.py','compute',directory,'--source',source,'--frames',str(frames)]
             res=guarded(cmd,directory,policy);result.update(child_exit=res['exit_code'],remaining=res['remaining_processes'])
     except BaseException as exc:
         traceback.print_exc();result['error']=f'{type(exc).__name__}: {exc}'
@@ -267,6 +275,8 @@ def audit_worker(directory,target):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('action',choices=('launch','worker','compute','audit','audit-worker'))
     parser.add_argument('directory',nargs='?',type=Path);parser.add_argument('--target',type=Path)
+    parser.add_argument('--source',type=Path,default=SOURCE)
+    parser.add_argument('--frames',type=int,choices=(400,500,700,800),default=800)
     args=parser.parse_args();os.umask(0o077)
     if args.action in ('worker','audit-worker'):
         def interrupted(signum,frame):raise InterruptedError(signum)
@@ -285,17 +295,18 @@ if __name__=='__main__':
         assert available()>=16*GIB and not model_processes()
         folder=BASE/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:6]);folder.mkdir(parents=True)
         shutil.copyfile(__file__,folder/'runner.py')
-        durable(folder/'launch.json',{'runner_sha256':sha(folder/'runner.py'),'source':str(SOURCE),
+        durable(folder/'launch.json',{'runner_sha256':sha(folder/'runner.py'),'source':str(args.source),'frames':args.frames,
             'logical_cpus':2,'address_space_gib_per_process':12,'rss_stop_gib':8,'host_reserve_gib':8,
             'child_timeout_s':1200,'outer_timeout_s':1500,'method':'precompiled EPContext composition, not joint compilation'})
-        cmd=['env','PYTHONPATH='+str(ROOT/'scripts'),'timeout','--signal=TERM','1500s','python3','-B',folder/'runner.py','worker',folder]
+        cmd=['env','PYTHONPATH='+str(ROOT/'scripts'),'timeout','--signal=TERM','1500s','python3','-B',folder/'runner.py','worker',folder,
+             '--source',args.source,'--frames',str(args.frames)]
         shell='cd '+shlex.quote(str(folder))+' && exec '+shlex.join(list(map(str,cmd)))+' >controller.log 2>&1'
         subprocess.run(['tmux','-L','asr-context-full','-f','/dev/null','new-session','-d','-s','encoder',shell],check=True)
         print(folder)
     elif args.action=='worker':
-        sys.exit(worker(args.directory))
+        sys.exit(worker(args.directory,args.source,args.frames))
     else:
-        try:compute(args.directory)
+        try:compute(args.directory,args.source,args.frames)
         except BaseException as exc:
             state=read(args.directory/'evidence.json') if (args.directory/'evidence.json').exists() else {}
             state.update(status='failed',error=f'{type(exc).__name__}: {exc}')

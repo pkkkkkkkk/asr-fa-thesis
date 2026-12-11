@@ -31,16 +31,19 @@ def audit(directory,target):
     launch=read(directory/'launch.json')
     assert sha(directory/'runner.py')==launch['runner_sha256']
     source=Path(launch['source'])
+    frames=launch.get('frames',800);blocks=frames//100;tokens=blocks*13
+    assert frames in (400,500,700,800)
+    plan=read(source/'prepared.json')
     model=onnx.load(directory/'encoder.onnx');onnx.checker.check_model(model)
     assert len(model.graph.input)==len(model.graph.output)==1
     shape=lambda v:[d.dim_value for d in v.type.tensor_type.shape.dim]
-    assert shape(model.graph.input[0])==[1,128,800] and shape(model.graph.output[0])==[104,2048]
+    assert shape(model.graph.input[0])==[1,128,frames] and shape(model.graph.output[0])==[tokens,2048]
     nodes=list(model.graph.node);ep=[n for n in nodes if n.op_type=='EPContext']
-    assert len(nodes)==42 and len(ep)==33
-    assert [n.op_type for n in nodes if n.op_type!='EPContext']==['Slice']*8+['Concat']
+    assert len(nodes)==2*blocks+26 and len(ep)==blocks+25
+    assert [n.op_type for n in nodes if n.op_type!='EPContext']==['Slice']*blocks+['Concat']
     attrs=[{a.name:onnx.helper.get_attribute_value(a) for a in n.attribute} for n in ep]
     assert sum(v['main_context'] for v in attrs)==1
-    assert [v['index'] for v in attrs]==list(range(33))
+    assert [v['index'] for v in attrs]==list(range(blocks+25))
     assert all(v['ep_cache_context']==b'encoder_contexts.bin' for v in attrs)
     with tarfile.open(directory/'encoder_contexts.bin') as archive:
         assert sorted(archive.getnames())==['compiled.rai','context.json']
@@ -50,10 +53,10 @@ def audit(directory,target):
         rai_sha=digest.hexdigest()
     assert rai_sha==sha(directory/'compiled/compiled.rai')
     definitions=package['metaDef']
-    assert len(definitions)==33
+    assert len(definitions)==blocks+25
     native_names=[d['vaimlParam']['subgraphName'] for d in definitions]
     names=['frontend',*[f'block{i:02d}' for i in range(24)],'projection']
-    assert native_names==['frontend']*8+names[1:]
+    assert native_names==['frontend']*blocks+names[1:]
     for node,definition in zip(ep,definitions):
         assert list(node.input)==definition['inputs'] and list(node.output)==definition['outputs']
         assert definition['device']=='VAIML'
@@ -91,27 +94,30 @@ def audit(directory,target):
     kernels=[v for v in events if v.get('args',{}).get('provider')]
     npu=[v for v in kernels if v['args']['provider']=='VitisAIExecutionProvider']
     cpu=[v for v in kernels if v['args']['provider']=='CPUExecutionProvider']
-    assert len(kernels)==len(npu)+len(cpu) and len(npu)==198 and len(cpu)==12
-    assert {v['args']['op_name'] for v in cpu}=={'Split','Concat'}
+    expected_events=(blocks+25)*6
+    assert len(kernels)==len(npu)+len(cpu) and len(npu)==expected_events
+    assert {v['args']['op_name'] for v in cpu} in ({'Split','Concat'},{'Slice','Concat'})
+    assert len(cpu) in (12,6*(blocks+1))
     assert sorted({v['name'] for v in cpu})==e['cpu_ops']
     npu_names={v['name'] for v in npu}
-    assert len(npu_names)==33 and all(sum(v['name']==name for v in npu)==6 for name in npu_names)
+    assert len(npu_names)==blocks+25 and all(sum(v['name']==name for v in npu)==6 for name in npu_names)
     trace=(directory/'contexts-after-combined.txt').read_text()
     counters=[tuple(map(int,m.groups())) for m in re.finditer(
         r'\|\s*\d+\s*\|[^|]+\|\s*(\d+)\s*\|[^\n]+\n\s*\|[^|]*\|[^|]*\|\s*(\d+)',trace)]
-    assert len(counters)==1 and counters==[(198,198)]
+    assert counters and all(a==b for a,b in counters) and sum(b for a,b in counters)>=expected_events
     m2=read(ROOT/'results/encoder-export/run-20261204T050328Z-ca71b5a4/manifest.json')
     native=Path(m2['m1_reference'])/'native'
     cases={}
     for label in ('zero','random'):
-        assert sha(directory/(label+'.input.f32'))==sha(native/(label+'.input.f32'))==e['cases'][label]['input_sha256']
-        prior=np.fromfile(source/'projection/run'/(label+'_chain.output.f32'),'<f4').reshape(104,2048)
-        reference=np.fromfile(source/'reference'/(label+'.embedding.f32'),'<f4').reshape(104,2048)
+        input_source=Path(plan['inputs'][label]) if 'inputs' in plan else native/(label+'.input.f32')
+        assert sha(directory/(label+'.input.f32'))==sha(input_source)==e['cases'][label]['input_sha256']
+        prior=np.fromfile(source/'projection/run'/(label+'_chain.output.f32'),'<f4').reshape(tokens,2048)
+        reference=np.fromfile(source/'reference'/(label+'.embedding.f32'),'<f4').reshape(tokens,2048)
         hashes=[];values=[]
         for i,saved in enumerate(e['cases'][label]['runs']):
             path=directory/(label+f'.{i}.output.f32')
             assert sha(path)==saved['output_sha256']
-            output=np.fromfile(path,'<f4').reshape(104,2048)
+            output=np.fromfile(path,'<f4').reshape(tokens,2048)
             assert np.isfinite(output).all() and np.array_equal(output,prior)
             calculated=metric(output,reference)
             assert all(abs(calculated[k]-saved['vs_M2'][k])<1e-10 for k in calculated)
@@ -122,14 +128,15 @@ def audit(directory,target):
     assert resources['exit_code']==0 and not resources['remaining_processes']
     report={'status':'passed_saved_evidence_audit','additional_device_inference':False,
         'date':'2026-12-11','run':str(directory.relative_to(ROOT)),'audit_run':str(target.relative_to(ROOT)),
-        'input_shape':[1,128,800],'output_shape':[104,2048],
+        'input_shape':[1,128,frames],'output_shape':[tokens,2048],
         'execution':'one ONNX model and one ORT session with precompiled NPU contexts',
         'joint_standard_operator_compilation':False,'original_batch8_frontend_compiled':False,
-        'raw_graph_nodes':42,'npu_context_nodes':33,'native_subgraphs':26,
+        'raw_graph_nodes':len(nodes),'npu_context_nodes':len(ep),'native_subgraphs':26,
         'verified_native_payload_files':payload_files,'native_payloads_match_originals':True,
         'model_sha256':e['model_sha256'],'context_sha256':e['context_sha256'],'rai_sha256':rai_sha,
-        'npu_kernel_events':198,'cpu_kernel_events':12,'cpu_op_types':['Concat','Split'],
-        'cpu_layout_only':True,'model_arithmetic_cpu_fallback':False,'xrt_submitted':198,'xrt_completed':198,
+        'npu_kernel_events':len(npu),'cpu_kernel_events':len(cpu),'cpu_op_types':sorted({v['args']['op_name'] for v in cpu}),
+        'cpu_layout_only':True,'model_arithmetic_cpu_fallback':False,
+        'xrt_submitted':sum(a for a,b in counters),'xrt_completed':sum(b for a,b in counters),
         'full_encoder_calls':6,'cases':cases,'sources':sources,'launch':launch,
         'peak_sampled_tree_rss_bytes':resources['peak_sampled_bytes'],
         'minimum_host_available_bytes':resources['min_host_available_bytes'],'elapsed_s':resources['elapsed_s'],
