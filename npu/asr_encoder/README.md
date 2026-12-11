@@ -1,6 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-11）：预编译子图合并路线已覆盖400／500／700／800帧，并完成同批6条真实录音的12个Mel窗口核查，正式36次完整调用、1137次NPU完成。输入来源、实际执行、重复输出及首尾窗拼接核验通过；CPU仅记录Split／Concat，数值可接受性、最终识别质量和部署收益仍待验证。下一步测量完整调用成本。结果与入口见[真实Mel核查](../../experiments/encoder-real-mel/README.md)、[尾窗验证](../../experiments/encoder-tail-windows/README.md)及[800帧单session](../../experiments/encoder-singlegraph/README.md)；原batch8标准图一次性编译不作为当前前置条件。
+当前进展（2026-12-11）：四种窗口及6条真实录音已完成实际执行核验。完整调用四轮配对结果为GPU109.131 ms／录音、NPU进程隔离方案318.449 ms／录音，24组配对中NPU均未更快；当前实现未获得调用延迟收益，GPU保留为延迟基线。功能执行与性能、最终识别质量分别判读。方法、初始化开销和边界见[完整调用成本](../../experiments/encoder-call-cost/README.md)，真实数据与数值诊断见[真实Mel核查](../../experiments/encoder-real-mel/README.md)；原batch8一次性编译不作为当前前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 

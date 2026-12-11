@@ -500,8 +500,8 @@
   },
   "frontend_evidence": "experiments/encoder-deployment/summary.json",
   "remaining": [
-    "Numerical acceptance",
-    "Complete deployment cost and recognition quality"
+    "Numerical acceptance and recognition quality",
+    "New evidence for backend optimization or GPU-contention-release value"
   ],
   "artifact_scope": "Source and public summaries only; models, weights and raw arrays remain on server",
   "research_direction": {
@@ -511,7 +511,7 @@
     "original_batch8_joint_compilation_required_for_current_deployment": false,
     "routine_standard_graph_retries_planned": false,
     "next_validation": [
-      "Complete call costs against the same-batch GPU baseline",
+      "Decide further migration scope from backend optimization or collaboration evidence",
       "Recognition quality once human reference transcripts are available"
     ]
   },
@@ -522,5 +522,7 @@
     800
   ],
   "tail_window_evidence": "experiments/encoder-tail-windows/summary.json",
-  "real_mel_evidence": "experiments/encoder-real-mel/summary.json"
+  "real_mel_evidence": "experiments/encoder-real-mel/summary.json",
+  "call_cost_evidence": "experiments/encoder-call-cost/summary.json",
+  "current_single_request_latency_decision": "Retain GPU baseline; current isolated-process NPU implementation is slower in the paired batch"
 }

@@ -42,3 +42,5 @@ python3 -B scripts/run_encoder_real_mel.py audit /absolute/completed-run
 每次创建新结果目录，私有tmux独立于SSH，持有共享实验锁。固定两个逻辑CPU，CPU子任务每进程6 GiB地址空间及4 GiB采样RSS停止线；NPU子任务12 GiB地址空间及8 GiB采样RSS停止线。启动至少16 GiB可用，运行保留8 GiB；CPU子任务180秒、NPU300秒、首次审计240秒，入口外层2400秒。独立复核180／240秒截止，仅TERM清理自己的进程。
 
 记录为`results/encoder-real-mel/20261211T105235Z-03ba34/`，首次独立复核见`audit-393aec/`，最新复核见`audit-8bf9b4/`。采样子进程树RSS峰值约1.459 GiB，主机最低可用约21.946 GiB。单条、正式批次及审计退出0，生产模型进程状态不变。
+
+后续[完整调用成本](../encoder-call-cost/README.md)已完成四轮同批测量，当前NPU原型未取得本批Encoder延迟收益；本页保留执行与数值核查的阶段范围。

@@ -1,0 +1,298 @@
+{
+  "status": "passed_paired_call_cost_saved_evidence_audit",
+  "date": "2026-12-11",
+  "run": "results/encoder-call-cost/20261211T135540Z-758408",
+  "recordings": 6,
+  "windows_per_round": 12,
+  "rounds": 4,
+  "recording_calls_per_backend": 24,
+  "window_calls_per_backend": 48,
+  "boundary": "ready host F32 Mel -> concatenated host F32 embeddings",
+  "policy": {
+    "rounds": 4,
+    "recordings": 6,
+    "order": "GPU/NPU then NPU/GPU; recording order reversed in even rounds",
+    "cpu_affinity_count": 2,
+    "gpu_host_threads": 8,
+    "ort_intra_threads": 2,
+    "warmups_per_shape": 3,
+    "host_reserve_gib": 8,
+    "address_space_gib": {
+      "build_and_audit": 6,
+      "gpu_and_npu": 12
+    },
+    "sampled_tree_rss_stop_gib": {
+      "gpu": 4,
+      "npu": 8
+    },
+    "gpu_growth_stop_gib": 3,
+    "per_child_deadline_s": {
+      "cpu_and_gpu": 180,
+      "npu": 300
+    },
+    "outer_deadline_s": 2400,
+    "npu_architecture": "four resident shape-isolated processes, one ORT session each, synchronous IPC included",
+    "primary_profile_enabled": false,
+    "boundary": "ready host F32 Mel -> concatenated host F32 embeddings",
+    "cold_definition": "fresh process/library/model sessions; OS file cache is uncontrolled",
+    "timed_io": false,
+    "pcm_preprocessing_in_primary": false
+  },
+  "steady_recording_call_ms": {
+    "gpu": {
+      "total_ms": {
+        "count": 24,
+        "mean_ms": 109.131313625,
+        "median_ms": 109.2957045,
+        "p95_ms": 121.4862199,
+        "min_ms": 97.095179,
+        "max_ms": 126.400568
+      },
+      "prepare_ms": {
+        "count": 24,
+        "mean_ms": 0.04365125,
+        "median_ms": 0.040934,
+        "p95_ms": 0.06107214999999998,
+        "min_ms": 0.03061,
+        "max_ms": 0.07658
+      },
+      "backend_ms": {
+        "count": 24,
+        "mean_ms": 109.055948125,
+        "median_ms": 109.2321005,
+        "p95_ms": 121.41177055,
+        "min_ms": 97.04669,
+        "max_ms": 126.236629
+      },
+      "join_ms": {
+        "count": 24,
+        "mean_ms": 0.029228833333333332,
+        "median_ms": 0.0261745,
+        "p95_ms": 0.04832699999999998,
+        "min_ms": 0.016699,
+        "max_ms": 0.079799
+      },
+      "residual_ms": {
+        "count": 24,
+        "mean_ms": 0.002485416666665685,
+        "median_ms": 0.0019299999999944362,
+        "p95_ms": 0.0072975000000099,
+        "min_ms": 0.0011800000000050659,
+        "max_ms": 0.007850000000004798
+      }
+    },
+    "npu": {
+      "total_ms": {
+        "count": 24,
+        "mean_ms": 318.4485941164894,
+        "median_ms": 306.37101898901165,
+        "p95_ms": 356.024955434259,
+        "min_ms": 297.33454692177474,
+        "max_ms": 367.6362429978326
+      },
+      "prepare_ms": {
+        "count": 24,
+        "mean_ms": 0.024517037672922015,
+        "median_ms": 0.023230037186294794,
+        "p95_ms": 0.03351768827997147,
+        "min_ms": 0.016619917005300522,
+        "max_ms": 0.03452901728451252
+      },
+      "backend_ms": {
+        "count": 24,
+        "mean_ms": 318.20760026554734,
+        "median_ms": 306.15958146518096,
+        "p95_ms": 355.7035999489017,
+        "min_ms": 297.2286680014804,
+        "max_ms": 367.3254270106554
+      },
+      "join_ms": {
+        "count": 24,
+        "mean_ms": 0.2106847920610259,
+        "median_ms": 0.24173199199140072,
+        "p95_ms": 0.36259767366573203,
+        "min_ms": 0.05759997293353081,
+        "max_ms": 0.5426030838862062
+      },
+      "residual_ms": {
+        "count": 24,
+        "mean_ms": 0.005792021208132307,
+        "median_ms": 0.005945214070379734,
+        "p95_ms": 0.007028452819213271,
+        "min_ms": 0.0042299507185816765,
+        "max_ms": 0.00721996184438467
+      }
+    }
+  },
+  "paired_npu_minus_gpu_ms": {
+    "count": 24,
+    "mean_ms": 209.3172804914894,
+    "median_ms": 202.26160147995103,
+    "p95_ms": 236.29731434579674,
+    "min_ms": 171.35795293007413,
+    "max_ms": 249.0184339978326
+  },
+  "paired_npu_over_gpu_ratio": {
+    "min": 2.355673915405777,
+    "mean": 2.925714932498305,
+    "max": 3.0993342913443342
+  },
+  "ratio_of_mean_call_times_npu_over_gpu": 2.9180313471782364,
+  "paired_npu_faster_recording_calls": 0,
+  "round_mean_ms": {
+    "1": {
+      "gpu": 108.69766083333333,
+      "npu": 318.67911414398503
+    },
+    "2": {
+      "npu": 316.6608386479008,
+      "gpu": 107.31706233333334
+    },
+    "3": {
+      "gpu": 114.25421033333333,
+      "npu": 321.85750582721084
+    },
+    "4": {
+      "npu": 316.596917846861,
+      "gpu": 106.25632100000001
+    }
+  },
+  "process_model_or_session_load_ms": {
+    "gpu": {
+      "count": 4,
+      "mean_ms": 179.47921025,
+      "median_ms": 154.7227595,
+      "p95_ms": 266.8570173499999,
+      "min_ms": 126.733043,
+      "max_ms": 281.738279
+    },
+    "npu": {
+      "count": 4,
+      "mean_ms": 44030.69505121675,
+      "median_ms": 43993.1933429325,
+      "p95_ms": 44529.22282785294,
+      "min_ms": 43522.23549305927,
+      "max_ms": 44614.15802594274
+    }
+  },
+  "npu_four_session_constructor_sum_ms": {
+    "count": 4,
+    "mean_ms": 43708.94376208889,
+    "median_ms": 43682.917034544516,
+    "p95_ms": 44211.11055674264,
+    "min_ms": 43176.92840110976,
+    "max_ms": 44293.01257815678
+  },
+  "npu_four_worker_library_import_sum_ms": {
+    "count": 4,
+    "mean_ms": 171.6609694994986,
+    "median_ms": 166.85499699087813,
+    "p95_ms": 194.7337142424658,
+    "min_ms": 154.1784971486777,
+    "max_ms": 198.75538686756045
+  },
+  "initialization_comparison_scope": "GPU one native context; NPU four process-isolated shape sessions; not identical initialization work",
+  "library_import_or_init_ms": {
+    "gpu": {
+      "count": 4,
+      "mean_ms": 0.309801,
+      "median_ms": 0.313946,
+      "p95_ms": 0.34642415,
+      "min_ms": 0.264537,
+      "max_ms": 0.346775
+    },
+    "npu": {
+      "count": 4,
+      "mean_ms": 26.62893626256846,
+      "median_ms": 26.738202548585832,
+      "p95_ms": 27.72776210331358,
+      "min_ms": 25.235171895474195,
+      "max_ms": 27.804168057627976
+    }
+  },
+  "first_forward_by_shape_pooled_ms": {
+    "gpu": {
+      "count": 16,
+      "mean_ms": 51.6869095625,
+      "median_ms": 52.0708685,
+      "p95_ms": 66.77846475,
+      "min_ms": 35.499928,
+      "max_ms": 68.291742
+    },
+    "npu": {
+      "count": 16,
+      "mean_ms": 190.52411981101613,
+      "median_ms": 159.9308464792557,
+      "p95_ms": 332.8503147640731,
+      "min_ms": 120.13716902583838,
+      "max_ms": 342.38122100941837
+    }
+  },
+  "warmup_by_shape_pooled_ms": {
+    "gpu": {
+      "count": 48,
+      "mean_ms": 50.53300460416667,
+      "median_ms": 51.9807045,
+      "p95_ms": 62.329625,
+      "min_ms": 35.135613,
+      "max_ms": 62.814494
+    },
+    "npu": {
+      "count": 48,
+      "mean_ms": 148.43876436255718,
+      "median_ms": 148.71671795845032,
+      "p95_ms": 180.3313319629524,
+      "min_ms": 115.35089102108032,
+      "max_ms": 180.82404090091586
+    }
+  },
+  "rtf": {
+    "gpu": {
+      "min": 0.007907909887631973,
+      "mean": 0.008711440078834601,
+      "max": 0.011158303795373166
+    },
+    "npu": {
+      "min": 0.023164859091933634,
+      "mean": 0.025406296062280384,
+      "max": 0.027173977233275106
+    }
+  },
+  "formal_npu_xrt_completed": 1516,
+  "diagnostic_npu_xrt_completed": 124,
+  "formal_profiling_enabled": false,
+  "diagnostic_cpu_ops": [
+    "Concat",
+    "Split"
+  ],
+  "model_arithmetic_cpu_fallback": false,
+  "all_outputs_bitwise_equal_to_backend_reference": true,
+  "finite_shapes_order_verified": true,
+  "peak_sampled_tree_rss_bytes": 2061848576,
+  "minimum_host_available_bytes": 20579758080,
+  "max_sampled_gpu_growth_bytes": 815996928,
+  "internal_handoff_timing": "NPU IPC serialization/transport, ORT, host/device copies, F32/BF16 conversion, device execution and synchronization are included in backend_ms; not separately attributed",
+  "scope": "Standalone Encoder API cost; excludes WAV/STFT/Mel generation, file IO, text model and FA; host output boundary",
+  "p95_scope": "Empirical percentile of 24 repeated calls on six recordings, not a population estimate",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "end_to_end_pipeline_measured": false,
+  "additional_device_inference_during_audit": false,
+  "latency_interpretation": "Current Python ORT NPU vs native C++ GPU implementation, including their real host overhead",
+  "audit_run": "results/encoder-call-cost/20261211T135540Z-758408/audit-848b07",
+  "invalid_preliminary_attempts": [
+    {
+      "run": "results/encoder-call-cost/20261211T135007Z-b8acae",
+      "classification": "GPU measurement helper const-interface compile error before inference"
+    },
+    {
+      "run": "results/encoder-call-cost/20261211T135209Z-1df5f0",
+      "classification": "same-process multi-shape ORT dispatcher incorrectly reused 104-token interface; aborted, excluded from paired results"
+    }
+  ],
+  "earlier_audit_tool_error": {
+    "run": "results/encoder-call-cost/20261211T135540Z-758408/audit-a866a8",
+    "classification": "audit report path shadowed by bytes variable; no additional inference; corrected in later audit"
+  },
+  "placement_scope": "No NPU model arithmetic CPU fallback in separate diagnostic graph profiles; GPU native device allocation and baseline-identical outputs verified"
+}

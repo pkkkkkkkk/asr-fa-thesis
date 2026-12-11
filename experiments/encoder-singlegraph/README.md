@@ -29,7 +29,7 @@ python3 -B scripts/run_encoder_context_single.py audit \
 
 ## 现阶段主线与下一步
 
-400／500／700帧[尾窗合成验证](../encoder-tail-windows/README.md)与同批6条录音的[真实Mel核查](../encoder-real-mel/README.md)均已完成。当前继续评估数值可接受性，并测量初始化、格式转换、缓冲交接、完整调用和读回成本，与同批GPU基线比较。最终识别质量留待人工标注具备后评价。
+400／500／700帧[尾窗合成验证](../encoder-tail-windows/README.md)、同批6条录音的[真实Mel核查](../encoder-real-mel/README.md)及[完整调用成本测量](../encoder-call-cost/README.md)均已完成。当前NPU按shape隔离进程的单请求Encoder耗时约为GPU的2.918倍，尚无完整调用延迟收益；GPU继续作为延迟基线。后续优化或协同价值需新证据，数值可接受性及最终识别质量仍待验证。
 
 原batch8标准算子图未完成编译的事实保持不变，相关断言、超时、退出码、工具及产物保留供复查；不安排例行重试。
 

@@ -1249,8 +1249,9 @@
   "recognition_quality_evaluated": false,
   "timing_scope": "feasibility with compilation and CPU reference generation; no deployment latency claim",
   "repetitions": "First outputs saved; three-run equality asserted during execution",
-  "remaining": "Current composed-session route: numerical acceptance, integrated quality and complete call costs",
+  "remaining": "Current composed-session route: numerical acceptance and quality; new performance optimization or collaboration evidence",
   "audit_run": "results/encoder-deployment/20261210T165040Z-c966bf/audit-9d2b3b",
   "historical_remaining_at_segmented_stage": "Original batch-eight single graph format assertion; integrated quality and full call costs",
-  "current_deployment_route": "experiments/encoder-singlegraph/README.md"
+  "current_deployment_route": "experiments/encoder-singlegraph/README.md",
+  "call_cost_evidence": "experiments/encoder-call-cost/summary.json"
 }
