@@ -1,0 +1,1145 @@
+{
+  "status": "passed_saved_evidence_audit",
+  "additional_npu_inference": false,
+  "date": "2026-12-11",
+  "experiments": [
+    {
+      "run": "20261210T121343Z-bf681f-identity-original",
+      "child_exit": 0,
+      "runner_sha256": "319c0ed04d670d6cf2566e8146f3324764feb6de1ccb62b9548ae4d2e92b09db",
+      "source": "identity",
+      "variant": "original",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 1024
+        },
+        "pattern": {
+          "max_abs": 0.984375,
+          "mean_abs": 0.24802803993225098,
+          "relative_l2": 0.7070894729797949,
+          "exact": false,
+          "output_sha256": "2bc2e9db9da46daff57d7f12ec2aa998f64d021bbf77b0bf2bfb074f4670cb7a",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 0.984375,
+          "mean_abs": 0.2484743595123291,
+          "relative_l2": 0.7080695420543451,
+          "exact": false,
+          "output_sha256": "e30f6677d86ba6504c6d88ba9b4b12d54ba4f1362e97648d2ac57ff7e99b8264",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 1,
+        "VAIML": 1
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_reproduces_data_loss",
+      "sampled_peak_tree_rss_bytes": 827899904,
+      "min_host_available_bytes": 24964300800
+    },
+    {
+      "run": "20261210T121412Z-fb298c-identity-split512",
+      "child_exit": 0,
+      "runner_sha256": "319c0ed04d670d6cf2566e8146f3324764feb6de1ccb62b9548ae4d2e92b09db",
+      "source": "identity",
+      "variant": "split512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 1024
+        },
+        "pattern": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "2f79560e70486a33cfca621b8a8299f3015249d2f50a47a225dcd8bbce7a1af7",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "8d54b10e14c8686745890391c5ce75c24f32ea71cd492176e65a16e65fd6da25",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 3,
+        "VAIML": 3
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_passed",
+      "sampled_peak_tree_rss_bytes": 842633216,
+      "min_host_available_bytes": 24960241664
+    },
+    {
+      "run": "20261210T121432Z-b16094-q-split512",
+      "child_exit": 0,
+      "runner_sha256": "319c0ed04d670d6cf2566e8146f3324764feb6de1ccb62b9548ae4d2e92b09db",
+      "source": "q",
+      "variant": "split512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.022083282470703125,
+          "mean_abs": 0.0027351343881036883,
+          "relative_l2": 0.0032906952118367523,
+          "exact": false,
+          "output_sha256": "625286f0e21bf542c0aa532c8d3ad2f49368de4e79cb3973098c451c8e523aff",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.022882699966430664,
+          "mean_abs": 0.002726061864094093,
+          "relative_l2": 0.0030896422996287342,
+          "exact": false,
+          "output_sha256": "6240ad5663bcc828381d9b889dce66b750b7c521c7a6e1ad5c7ef8b5d06b699c",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.020549774169921875,
+          "mean_abs": 0.002667616749057253,
+          "relative_l2": 0.0031225544042596514,
+          "exact": false,
+          "output_sha256": "12a7537dfc7e06ca68d6122fe697481edecfcecd4e79bdf0ac9403e8927dbaf3",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 3,
+        "VAIML": 3
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 835571712,
+      "min_host_available_bytes": 24851013632
+    },
+    {
+      "run": "20261210T121455Z-cb5b1a-q-original",
+      "child_exit": 0,
+      "runner_sha256": "319c0ed04d670d6cf2566e8146f3324764feb6de1ccb62b9548ae4d2e92b09db",
+      "source": "q",
+      "variant": "original",
+      "cases": {
+        "zero": {
+          "max_abs": 3.9529895782470703,
+          "mean_abs": 0.5005405149594865,
+          "relative_l2": 0.8570585352299541,
+          "exact": false,
+          "output_sha256": "b878ee9bcf8fd9552759b93a32c3971305c312a54c8376fd14f7f6073d501e9f",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "random": {
+          "max_abs": 4.1281962394714355,
+          "mean_abs": 0.526772041099513,
+          "relative_l2": 0.8443019637394423,
+          "exact": false,
+          "output_sha256": "9b5fdd0b6d9b8415595042d8acbdcd96d449c3265458f7ac52f648ff4f4cd0a1",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 4.709655284881592,
+          "mean_abs": 0.4649509869452861,
+          "relative_l2": 0.8357748275613865,
+          "exact": false,
+          "output_sha256": "b526d5dcc9302c9bc958e7e80755fc4a250f49382f2450b5e6fbad09d51a6dff",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 1,
+        "VAIML": 1
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "reproduces_missing_output_columns",
+      "sampled_peak_tree_rss_bytes": 840929280,
+      "min_host_available_bytes": 24937377792
+    },
+    {
+      "run": "20261210T121621Z-9459ae-ffn-up-split512",
+      "child_exit": 0,
+      "runner_sha256": "5158a6f26e56f7e365f04e8b13dd027adea17809b77000d20dd2b13da5b9e085",
+      "source": "ffn-up",
+      "variant": "split512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0305936336517334,
+          "mean_abs": 0.0013169279017543655,
+          "relative_l2": 0.006447617703827493,
+          "exact": false,
+          "output_sha256": "47fbf8e0166cf28c5b4136bf9725a9646ad67c8008085695f2f43c9b9653c6f0",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.03817391395568848,
+          "mean_abs": 0.0012917951997740429,
+          "relative_l2": 0.0065164410496882635,
+          "exact": false,
+          "output_sha256": "6d654def6cb3e4059eae44fc3c5d29a73ea30a7b215464e700ca881af8bc066b",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.023928403854370117,
+          "mean_abs": 0.0007113469156934116,
+          "relative_l2": 0.006044771113025664,
+          "exact": false,
+          "output_sha256": "16cbc137ed50dca536e9f9e07a7c7aadd7d207297782cbda6492b05f8cc19be1",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 9,
+        "VAIML": 9
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1036001280,
+      "min_host_available_bytes": 24767041536
+    },
+    {
+      "run": "20261210T121643Z-72c7fd-ffn-down-split512",
+      "child_exit": 0,
+      "runner_sha256": "5158a6f26e56f7e365f04e8b13dd027adea17809b77000d20dd2b13da5b9e085",
+      "source": "ffn-down",
+      "variant": "split512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.6613063216209412,
+          "mean_abs": 0.055252535934665906,
+          "relative_l2": 0.6168201270373567,
+          "exact": false,
+          "output_sha256": "4d99cb76f8256ace97d65b96577dabd339db2ab2170bd3399c4323b3f2d4281b",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "random": {
+          "max_abs": 0.8453631401062012,
+          "mean_abs": 0.06486735378259212,
+          "relative_l2": 0.7125454309588511,
+          "exact": false,
+          "output_sha256": "61276854526c31e91adcdfa6b066154a619e511138a1444235a20467d454bef0",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 2.6761527061462402,
+          "mean_abs": 0.12822046897634629,
+          "relative_l2": 0.6830649379931277,
+          "exact": false,
+          "output_sha256": "48117ac108c9f31af30c39e9680c169d2793aa9972d986064d43e568b62efa4a",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 3,
+        "VAIML": 3
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "reproduces_missing_output_columns",
+      "sampled_peak_tree_rss_bytes": 1024987136,
+      "min_host_available_bytes": 24751931392
+    },
+    {
+      "run": "20261210T121738Z-e26bc4-ffn-down-split256",
+      "child_exit": 0,
+      "runner_sha256": "5158a6f26e56f7e365f04e8b13dd027adea17809b77000d20dd2b13da5b9e085",
+      "source": "ffn-down",
+      "variant": "split256",
+      "cases": {
+        "zero": {
+          "max_abs": 1.8638169765472412,
+          "mean_abs": 0.056690452806700126,
+          "relative_l2": 0.7015769836414467,
+          "exact": false,
+          "output_sha256": "a6f471a8a5eff47289e9918a7240eb0e858110c8a42e54f94ff34584b31ee123",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "random": {
+          "max_abs": 2.223743438720703,
+          "mean_abs": 0.06092009536810203,
+          "relative_l2": 0.6968063789057267,
+          "exact": false,
+          "output_sha256": "4f9ca94d39c7c6ffd5d1494fb2b7e66b8d44be150c18ef08566baff24e8490de",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 5.298755645751953,
+          "mean_abs": 0.12774446249783558,
+          "relative_l2": 0.705821334967233,
+          "exact": false,
+          "output_sha256": "008b9d34c784a1b1228ceb32eff54409ee92f1a43bef693ca26d16aca8536c50",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 5,
+        "VAIML": 5
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "reproduces_missing_output_columns",
+      "sampled_peak_tree_rss_bytes": 1022861312,
+      "min_host_available_bytes": 24762068992
+    },
+    {
+      "run": "20261210T153844Z-403f68-ffn-down-split128",
+      "child_exit": 0,
+      "runner_sha256": "5158a6f26e56f7e365f04e8b13dd027adea17809b77000d20dd2b13da5b9e085",
+      "source": "ffn-down",
+      "variant": "split128",
+      "cases": {
+        "zero": {
+          "max_abs": 1.8638169765472412,
+          "mean_abs": 0.05789528074238494,
+          "relative_l2": 0.7155663552598905,
+          "exact": false,
+          "output_sha256": "92078e66e4d4edb0833f5a2f72eb22e0f891fd691620b1fc29bd33a26e70cd1e",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "random": {
+          "max_abs": 2.223743438720703,
+          "mean_abs": 0.06221543581621593,
+          "relative_l2": 0.7047868869971183,
+          "exact": false,
+          "output_sha256": "7f0b386430617781d0f20051959288672c89f34b230e1c112785e23aa8041b86",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 5.298755645751953,
+          "mean_abs": 0.12879310319366455,
+          "relative_l2": 0.7114374448286298,
+          "exact": false,
+          "output_sha256": "bef5150de39c66a4ac24f95ded7798882404d4005aca6c8ea6dc772fa2eedb05",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": null,
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 9,
+        "VAIML": 9
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "reproduces_missing_output_columns",
+      "sampled_peak_tree_rss_bytes": 1022599168,
+      "min_host_available_bytes": 24738021376
+    },
+    {
+      "run": "20261210T153913Z-1eb1dd-ffn-down-tile1024x512",
+      "child_exit": 0,
+      "runner_sha256": "67fda67ba090c297f77873456d7ba561cfd857524d3ad7a1b814b10bf649c32d",
+      "source": "ffn-down",
+      "variant": "tile1024x512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.010902881622314453,
+          "mean_abs": 0.0008509667275885791,
+          "relative_l2": 0.0071100410157905365,
+          "exact": false,
+          "output_sha256": "6c1909d325016bbcb37dbb0758c4f2d2f793a2f49dc1e56f46f50e89cfde7db3",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.014612793922424316,
+          "mean_abs": 0.0008651530233815007,
+          "relative_l2": 0.006897158167905352,
+          "exact": false,
+          "output_sha256": "b8e1220d70482e2fd67b927b04a6082d0409d3f5b958d2472ec58df6e861ad5c",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.03351879119873047,
+          "mean_abs": 0.0023057186720227317,
+          "relative_l2": 0.0089387475653094,
+          "exact": false,
+          "output_sha256": "c5ac46de6fac648657cbc14af4fdfe5c0e5c6689022dd0709ee160892a334759",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 19,
+        "VAIML": 19
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1087041536,
+      "min_host_available_bytes": 24590237696
+    },
+    {
+      "run": "20261210T154004Z-b52395-conv-out-tile1024x512",
+      "child_exit": 0,
+      "runner_sha256": "67fda67ba090c297f77873456d7ba561cfd857524d3ad7a1b814b10bf649c32d",
+      "source": "conv-out",
+      "variant": "tile1024x512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.03431129455566406,
+          "mean_abs": 0.002857608628941167,
+          "relative_l2": 0.0068020737430493725,
+          "exact": false,
+          "output_sha256": "597ba697b54d2b5b967d019af4563f7666c9d636aff248110f546ac881218987",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.0563969612121582,
+          "mean_abs": 0.0028575465063532045,
+          "relative_l2": 0.00700984360701634,
+          "exact": false,
+          "output_sha256": "dd0fdcbd9e2d49c495a8e41526b9741dc453f6c54ab9e5250073b630f863b08f",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.04288291931152344,
+          "mean_abs": 0.005520113983755856,
+          "relative_l2": 0.007859989040519481,
+          "exact": false,
+          "output_sha256": "32d3c9c8565c1cc03b4f759f4a69a5994e9edb4eeb528961e40db1e71599f34d",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 39,
+        "VAIML": 39
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1303830528,
+      "min_host_available_bytes": 24433467392
+    },
+    {
+      "run": "20261210T154132Z-9efd5f-block-tile1024x512",
+      "child_exit": 0,
+      "runner_sha256": "67fda67ba090c297f77873456d7ba561cfd857524d3ad7a1b814b10bf649c32d",
+      "source": "block",
+      "variant": "tile1024x512",
+      "cases": {
+        "zero": {
+          "max_abs": 2.0270376205444336,
+          "mean_abs": 0.13500070882393908,
+          "relative_l2": 0.2941680095713592,
+          "exact": false,
+          "output_sha256": "65056286bd22a1ae875359f3fd66f6b2538fadde79517961e98a1d867b361e6b",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 1.319883406162262,
+          "mean_abs": 0.12135877990222245,
+          "relative_l2": 0.2594546139017553,
+          "exact": false,
+          "output_sha256": "112798c0e26fdec9520a1801da9257721375b2048f0a5ff003565f5c846b7587",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 1.4993619918823242,
+          "mean_abs": 0.08330005801936452,
+          "relative_l2": 0.17451162307228643,
+          "exact": false,
+          "output_sha256": "2c4ae77ec538835b180d682a9ee212270e5276bf85715f1cee541e6454a9bf23",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": null,
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 61,
+        "VAIML": 61
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1843875840,
+      "min_host_available_bytes": 23737090048
+    },
+    {
+      "run": "20261210T154229Z-7e5f0d-sum-control-tile1024x512",
+      "child_exit": 0,
+      "runner_sha256": "d02b915946e5dc361a472d3ac60c1c45109e30ea8e2408c19ee6581e5ae61369",
+      "source": "sum-control",
+      "variant": "tile1024x512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "all_zero_columns_count": 1024
+        },
+        "pattern": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "65cfcfc04829b15444a8989bf7a2e39c89ce3a45dae4d075079c501705055b4a",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "65cfcfc04829b15444a8989bf7a2e39c89ce3a45dae4d075079c501705055b4a",
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "73c34d8e1500274ff0e7d26857f18be8b866f52a5d65465b99fa2f89a13ac3f7",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "73c34d8e1500274ff0e7d26857f18be8b866f52a5d65465b99fa2f89a13ac3f7",
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 19,
+        "VAIML": 19
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_passed",
+      "sampled_peak_tree_rss_bytes": 1066479616,
+      "min_host_available_bytes": 24483860480
+    },
+    {
+      "run": "20261210T154256Z-c4b6c6-block-tile1024x512-taps",
+      "child_exit": 0,
+      "runner_sha256": "12f31d9ec64ccc86ab3f8a65b5866e5774c825aa99c54f8fcf2b06a38f344558",
+      "source": "block",
+      "variant": "tile1024x512-taps",
+      "cases": {
+        "zero": {
+          "max_abs": 1.3707876205444336,
+          "mean_abs": 0.11382823283460872,
+          "relative_l2": 0.2553327244838222,
+          "exact": false,
+          "output_sha256": "807dbe71d2b8ba6bc4d9385c51836152c4418fcb71e0e13cb08a2a985c522dbb",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "ab9b6f3835dcfeee82f387dbf5ca66eed6f5bfd0ef026e219abd81b9598ffdc3",
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 1.1521581411361694,
+          "mean_abs": 0.09941289521931104,
+          "relative_l2": 0.21895528953347443,
+          "exact": false,
+          "output_sha256": "dc1e40b1417ebbf2585a6d00c104aaec4e946216c579aae4dc730773dd6801aa",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "bde01a473ddc7bbd22ea1ae9152cb90bbe2efd061779d35e66c1d8ac0dd81a8c",
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.9487767219543457,
+          "mean_abs": 0.06324015328203814,
+          "relative_l2": 0.13404800316153814,
+          "exact": false,
+          "output_sha256": "ff1edaf046451f0be9d7e475baf55ce04142100375f6cf0fa773a5b2ae3bdfcc",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "c94c4182185de97bd2dbc4e675b598fb8bc222f066892d8243f2cc06d1abc8f2",
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 62,
+        "CPU": 1,
+        "VAIML": 61
+      },
+      "kernel_providers": [
+        "CPUExecutionProvider",
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": false,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1952063488,
+      "min_host_available_bytes": 23729463296
+    },
+    {
+      "run": "20261210T154347Z-ac5399-sum-control-original",
+      "child_exit": 0,
+      "runner_sha256": "12f31d9ec64ccc86ab3f8a65b5866e5774c825aa99c54f8fcf2b06a38f344558",
+      "source": "sum-control",
+      "variant": "original",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "all_zero_columns_count": 1024
+        },
+        "pattern": {
+          "max_abs": 1.71875,
+          "mean_abs": 0.3308253288269043,
+          "relative_l2": 0.7071020731655908,
+          "exact": false,
+          "output_sha256": "0a797cfcc37b23ecec140f0017c41aebf45cf73d29a3844d6121dab5769f2e9a",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": "65cfcfc04829b15444a8989bf7a2e39c89ce3a45dae4d075079c501705055b4a",
+          "all_zero_columns_count": 512
+        },
+        "independent": {
+          "max_abs": 3.78125,
+          "mean_abs": 0.4611433744430542,
+          "relative_l2": 0.705835527943184,
+          "exact": false,
+          "output_sha256": "e676b2f28ac90fd85c6bb172b4a6c4928392575b84e1bfc1a95e3f3c0ada11d2",
+          "missing_nonzero_columns_count": 512,
+          "expected_sha256": "73c34d8e1500274ff0e7d26857f18be8b866f52a5d65465b99fa2f89a13ac3f7",
+          "all_zero_columns_count": 512
+        }
+      },
+      "assignment": {
+        "all": 1,
+        "VAIML": 1
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_reproduces_data_loss",
+      "sampled_peak_tree_rss_bytes": 999632896,
+      "min_host_available_bytes": 24663687168
+    },
+    {
+      "run": "20261210T154443Z-97c58a-block-tile1024x512-heads",
+      "child_exit": 0,
+      "runner_sha256": "3d57f931f71a58512e5dccb68961faf54944259f1bd5c93bf21eaacaece758af",
+      "source": "block",
+      "variant": "tile1024x512-heads",
+      "cases": {
+        "zero": {
+          "max_abs": 0.060550689697265625,
+          "mean_abs": 0.0034222799174061106,
+          "relative_l2": 0.007573466105727514,
+          "exact": false,
+          "output_sha256": "45c133f720966cd22ab0d84c055b1434552142a1b76ffeca998797cd666dbd99",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "ab9b6f3835dcfeee82f387dbf5ca66eed6f5bfd0ef026e219abd81b9598ffdc3",
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.06284475326538086,
+          "mean_abs": 0.003261747340808632,
+          "relative_l2": 0.006837708745762544,
+          "exact": false,
+          "output_sha256": "3d857222b19e57283684b237fc4a467b6cc74530bc043060b5fba2ed8f8ef4bf",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "bde01a473ddc7bbd22ea1ae9152cb90bbe2efd061779d35e66c1d8ac0dd81a8c",
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.15012073516845703,
+          "mean_abs": 0.0029477296420080935,
+          "relative_l2": 0.007283968321840079,
+          "exact": false,
+          "output_sha256": "57a4f7f14941a02235485b0bfcf03e44838fb02883ef07ccf48ac4db43215c06",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "c94c4182185de97bd2dbc4e675b598fb8bc222f066892d8243f2cc06d1abc8f2",
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 298,
+        "VAIML": 298
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1896005632,
+      "min_host_available_bytes": 23805100032
+    },
+    {
+      "run": "20261210T154557Z-b0d286-attention-control-original",
+      "child_exit": 0,
+      "runner_sha256": "5c6a116c771131b35dee7d2540c7a05705dcb960589db9648ffc1e563b82170c",
+      "source": "attention-control",
+      "variant": "original",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "all_zero_heads": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "all_zero_columns_count": 104
+        },
+        "pattern": {
+          "max_abs": 0.984375,
+          "mean_abs": 0.2480432634522929,
+          "relative_l2": 0.7071248863489898,
+          "exact": false,
+          "output_sha256": "cf8fd4ac432459e603162f3fd8a8872812ad077e0a2ea5ffb7c2d324812b12b0",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "8a8719a4fe9e2d5d9e505fbce95f6351c687ec5e31647655520f54dbe67a23cb",
+          "all_zero_heads": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.984375,
+          "mean_abs": 0.24793184720552885,
+          "relative_l2": 0.7077276846988101,
+          "exact": false,
+          "output_sha256": "d88d2d65e66833ecd6ac815ca9d9dbb77203c24a63a12c9665bb931bf78e2d50",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "2362d2b8431c1a536293c5140becfd1317c80e8c28d36b2dfd962057b6934d34",
+          "all_zero_heads": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 1,
+        "VAIML": 1
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_reproduces_data_loss",
+      "sampled_peak_tree_rss_bytes": 807518208,
+      "min_host_available_bytes": 24871723008
+    },
+    {
+      "run": "20261210T154633Z-21aa75-attention-control-tile1024x512-heads",
+      "child_exit": 1,
+      "runner_sha256": "a5c66e41d337f75fca47452a2d17e4af0f0cfedd40313ea412576dc02bc6fdc2",
+      "classification": "preparation_tool_error_before_npu"
+    },
+    {
+      "run": "20261210T154825Z-f2f9f3-attention-control-tile1024x512-heads",
+      "child_exit": 0,
+      "runner_sha256": "e6de9b0b0fc675fbff932e150dbc6585b4b0ad17c9129ac449f1618f2fcd7eb1",
+      "source": "attention-control",
+      "variant": "tile1024x512-heads",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "all_zero_heads": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "all_zero_columns_count": 104
+        },
+        "pattern": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "8a8719a4fe9e2d5d9e505fbce95f6351c687ec5e31647655520f54dbe67a23cb",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "8a8719a4fe9e2d5d9e505fbce95f6351c687ec5e31647655520f54dbe67a23cb",
+          "all_zero_heads": [],
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "2362d2b8431c1a536293c5140becfd1317c80e8c28d36b2dfd962057b6934d34",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "2362d2b8431c1a536293c5140becfd1317c80e8c28d36b2dfd962057b6934d34",
+          "all_zero_heads": [],
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 65,
+        "VAIML": 65
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_passed",
+      "sampled_peak_tree_rss_bytes": 840785920,
+      "min_host_available_bytes": 24885301248
+    },
+    {
+      "run": "20261210T155256Z-8f6620-block-original",
+      "child_exit": 1,
+      "runner_sha256": "5b30189ce2af35e23a128c2faf8fa788b52d29e90f9ddccf657192ce050767e1",
+      "classification": "original_block_repeat_consistency_failed",
+      "first_output_vs_fp32": {
+        "max_abs": 69.48698902130127,
+        "mean_abs": 0.45458844914985375,
+        "relative_l2": 2.4451273452382085
+      },
+      "returned_npu_kernel_events": 2,
+      "hardware_counters_saved": false
+    },
+    {
+      "run": "20261211T025724Z-23566d-identity-split512",
+      "child_exit": 0,
+      "runner_sha256": "afd47f17484b768101ed766e4550c9ae4dbb903ac869af5acda43230c0f613db",
+      "source": "identity",
+      "variant": "split512",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "07854d2fef297a06ba81685e660c332de36d5d18d546927d30daad6d7fda1541",
+          "all_zero_columns_count": 1024
+        },
+        "pattern": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "2f79560e70486a33cfca621b8a8299f3015249d2f50a47a225dcd8bbce7a1af7",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "2f79560e70486a33cfca621b8a8299f3015249d2f50a47a225dcd8bbce7a1af7",
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "8d54b10e14c8686745890391c5ce75c24f32ea71cd492176e65a16e65fd6da25",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "8d54b10e14c8686745890391c5ce75c24f32ea71cd492176e65a16e65fd6da25",
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 3,
+        "VAIML": 3
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_passed",
+      "sampled_peak_tree_rss_bytes": 852992000,
+      "min_host_available_bytes": 25002012672
+    },
+    {
+      "run": "20261211T025810Z-4ef0e2-attention-control-tile1024x512-heads3d",
+      "child_exit": -6,
+      "runner_sha256": "9d5cccc1c997c96ff1b9fec614d4413fe3c1d7150a6c24bf73af90707a09b3b7",
+      "classification": "split_external_shape_tool_error_before_execution",
+      "source": "attention-control",
+      "variant": "tile1024x512-heads3d"
+    },
+    {
+      "run": "20261211T030601Z-824776-attention-control-tile1024x512-heads3d",
+      "child_exit": 0,
+      "runner_sha256": "d9f271fc8605cf275c45fe2254ec83adcc4e471a207b72acbc389ab4f3dce8bc",
+      "source": "attention-control",
+      "variant": "tile1024x512-heads3d",
+      "cases": {
+        "zero": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "1f1bfcff6ec70f865f80e25d3a8f9119c9d30596fe1d20a6cf0edacec8281c6d",
+          "all_zero_heads": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "all_zero_columns_count": 104
+        },
+        "pattern": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "8a8719a4fe9e2d5d9e505fbce95f6351c687ec5e31647655520f54dbe67a23cb",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "8a8719a4fe9e2d5d9e505fbce95f6351c687ec5e31647655520f54dbe67a23cb",
+          "all_zero_heads": [],
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "exact": true,
+          "output_sha256": "2362d2b8431c1a536293c5140becfd1317c80e8c28d36b2dfd962057b6934d34",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "2362d2b8431c1a536293c5140becfd1317c80e8c28d36b2dfd962057b6934d34",
+          "all_zero_heads": [],
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 18,
+        "VAIML": 18
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "exact_control_passed",
+      "sampled_peak_tree_rss_bytes": 860479488,
+      "min_host_available_bytes": 24912650240
+    },
+    {
+      "run": "20261211T030836Z-9b4ab7-block-tile1024x512-heads3d",
+      "child_exit": 0,
+      "runner_sha256": "39110f756ae886a5de0dcfe0d93ce0b8a8df106ea0e09347bd78d78df712e3f7",
+      "source": "block",
+      "variant": "tile1024x512-heads3d",
+      "cases": {
+        "zero": {
+          "max_abs": 0.060550689697265625,
+          "mean_abs": 0.0034222799174061106,
+          "relative_l2": 0.007573466105727514,
+          "exact": false,
+          "output_sha256": "45c133f720966cd22ab0d84c055b1434552142a1b76ffeca998797cd666dbd99",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "ab9b6f3835dcfeee82f387dbf5ca66eed6f5bfd0ef026e219abd81b9598ffdc3",
+          "all_zero_columns_count": 0
+        },
+        "random": {
+          "max_abs": 0.06284475326538086,
+          "mean_abs": 0.003261747340808632,
+          "relative_l2": 0.006837708745762544,
+          "exact": false,
+          "output_sha256": "3d857222b19e57283684b237fc4a467b6cc74530bc043060b5fba2ed8f8ef4bf",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "bde01a473ddc7bbd22ea1ae9152cb90bbe2efd061779d35e66c1d8ac0dd81a8c",
+          "all_zero_columns_count": 0
+        },
+        "independent": {
+          "max_abs": 0.15012073516845703,
+          "mean_abs": 0.0029477296420080935,
+          "relative_l2": 0.007283968321840079,
+          "exact": false,
+          "output_sha256": "57a4f7f14941a02235485b0bfcf03e44838fb02883ef07ccf48ac4db43215c06",
+          "missing_nonzero_columns_count": 0,
+          "expected_sha256": "c94c4182185de97bd2dbc4e675b598fb8bc222f066892d8243f2cc06d1abc8f2",
+          "all_zero_columns_count": 0
+        }
+      },
+      "assignment": {
+        "all": 142,
+        "VAIML": 142
+      },
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_completed": 9,
+      "all_npu_kernels": true,
+      "classification": "measured_pending_numerical_acceptance",
+      "sampled_peak_tree_rss_bytes": 1874591744,
+      "min_host_available_bytes": 23932416000
+    }
+  ],
+  "regenerated_cpu_references": 11,
+  "measured_experiments": 20,
+  "npu_calls": 182,
+  "scope": "Synthetic inputs, same-source first-layer weights, static 104-token block and exact controls; includes rank-3 single-head lowering",
+  "repetition_evidence": "First output saved; three-run equality asserted during execution and recorded by worker",
+  "decision": "Gemm tiles K<=1024 and N<=512 plus individual attention heads remove demonstrated missing-data patterns",
+  "numerical_acceptance": "Learned-weight candidates pending; original M3 policy retained",
+  "quality_evaluated": false,
+  "whole_encoder_executed": false,
+  "remaining": "Numerical acceptance and full costs; full Encoder is recorded separately in experiments/encoder-deployment",
+  "audit_run": "results/wide-gemm/20261211T080957Z-39a30f-audit-original"
+}
