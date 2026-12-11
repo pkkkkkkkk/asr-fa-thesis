@@ -57,3 +57,5 @@ python3 -B scripts/run_encoder_tail_windows.py audit /absolute/completed-run
 75个新编译段另有1125次局部NPU调用，封装时78次源缓存输出验证另计。独立审计重算375份局部输出，未见参考非零却整行／整列丢失的模式；每窗核对390个原参数张量，并核对156份原生载荷与源缓存一致。另对既有800帧记录完成兼容性复核，没有新增设备推理。
 
 任务为`results/encoder-tail-windows/20261211T094442Z-2648b0/`，独立审计`audit-bcd822/audit.json`通过；各长度任务及审计子进程退出0，未留自己的子进程。所有阶段的采样子进程树RSS峰值约1.625 GiB，主机最低可用约21.723 GiB。既有800帧兼容性审计为`results/encoder-context-full/20261211T084511Z-5c8e00/audit-79b078/audit.json`。
+
+后续已完成同批六条录音的[真实Mel执行核查](../encoder-real-mel/README.md)，本页保留尾窗合成验证的原范围与数值。

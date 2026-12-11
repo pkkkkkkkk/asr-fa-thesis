@@ -1,0 +1,229 @@
+{
+  "status": "passed_real_mel_saved_evidence_audit",
+  "date": "2026-12-11",
+  "run": "results/encoder-real-mel/20261211T105235Z-03ba34",
+  "recordings": 6,
+  "windows": 12,
+  "window_shapes": {
+    "400": 3,
+    "500": 1,
+    "700": 2,
+    "800": 6
+  },
+  "counts": {
+    "smoke": {
+      "encoder_calls": 6,
+      "npu_events": 186,
+      "cpu_layout_events": 12
+    },
+    "full": {
+      "encoder_calls": 36,
+      "npu_events": 1137,
+      "cpu_layout_events": 72
+    }
+  },
+  "real_audio_tested": true,
+  "compiled_in_this_run": false,
+  "cached_models_executed": true,
+  "native_mel_reexport_bitwise_equal": true,
+  "pcm_source_verified": true,
+  "M4_engine_signatures_verified": true,
+  "missing_nonzero_rows_and_columns_checked": true,
+  "concatenated_metrics_independently_recomputed": true,
+  "all_outputs_finite": true,
+  "repeats_bitwise_stable": true,
+  "smoke_full_outputs_bitwise_equal": true,
+  "concatenation_shape_order_verified": true,
+  "model_arithmetic_cpu_fallback": false,
+  "cpu_ops": [
+    "Concat",
+    "Split"
+  ],
+  "window_diagnostics": {
+    "npu_vs_M2_cpu": {
+      "max_abs": {
+        "min": 0.004180688410997391,
+        "mean": 0.03321706418258449,
+        "max": 0.07287610694766045
+      },
+      "mean_abs": {
+        "min": 0.0004941440817808084,
+        "mean": 0.0007261712301628512,
+        "max": 0.0010081579439185852
+      },
+      "relative_l2": {
+        "min": 0.03268190463698939,
+        "mean": 0.07957220368783047,
+        "max": 0.14915891454079508
+      },
+      "cosine": {
+        "min": 0.9888192737993534,
+        "mean": 0.9963232467279745,
+        "max": 0.9995175733704794
+      },
+      "norm_ratio": {
+        "min": 0.9922744183797839,
+        "mean": 1.0036503067776457,
+        "max": 1.00969039830323
+      }
+    },
+    "npu_vs_M4_gpu": {
+      "max_abs": {
+        "min": 0.004241943359375,
+        "mean": 0.03369903564453125,
+        "max": 0.079132080078125
+      },
+      "mean_abs": {
+        "min": 0.0005193416562598521,
+        "mean": 0.0007695125919373168,
+        "max": 0.0010343940555405705
+      },
+      "relative_l2": {
+        "min": 0.034424008212318065,
+        "mean": 0.08292932151610123,
+        "max": 0.15479970333869053
+      },
+      "cosine": {
+        "min": 0.9879487222131912,
+        "mean": 0.9959714901811254,
+        "max": 0.9994522111003197
+      },
+      "norm_ratio": {
+        "min": 0.990320615217526,
+        "mean": 1.00249508064131,
+        "max": 1.0089250467222373
+      }
+    },
+    "M2_cpu_vs_M4_gpu": {
+      "max_abs": {
+        "min": 0.0012509822845458984,
+        "mean": 0.007654856541194022,
+        "max": 0.01885681413114071
+      },
+      "mean_abs": {
+        "min": 0.00014435560143989134,
+        "mean": 0.0002064715493221137,
+        "max": 0.000262580379443301
+      },
+      "relative_l2": {
+        "min": 0.009389668414941476,
+        "mean": 0.019831007545503147,
+        "max": 0.03275206721991362
+      },
+      "cosine": {
+        "min": 0.9994651456230313,
+        "mean": 0.9997739391903155,
+        "max": 0.9999561711276709
+      },
+      "norm_ratio": {
+        "min": 0.9976553880574297,
+        "mean": 0.9988478556567139,
+        "max": 0.9999089810143492
+      }
+    }
+  },
+  "recording_concatenation_diagnostics": {
+    "vs_cpu": {
+      "max_abs": {
+        "min": 0.02481626346707344,
+        "mean": 0.04613009157280127,
+        "max": 0.07287610694766045
+      },
+      "mean_abs": {
+        "min": 0.0006848466229543102,
+        "mean": 0.0007468465922411471,
+        "max": 0.0009238589437627328
+      },
+      "relative_l2": {
+        "min": 0.059406831297677015,
+        "mean": 0.08739240108134305,
+        "max": 0.12668025695535085
+      },
+      "cosine": {
+        "min": 0.9919525846742734,
+        "mean": 0.9959539366240797,
+        "max": 0.9982554344954062
+      },
+      "norm_ratio": {
+        "min": 0.9961736916677146,
+        "mean": 1.0031204178665443,
+        "max": 1.007437794940204
+      }
+    },
+    "vs_gpu": {
+      "max_abs": {
+        "min": 0.024566650390625,
+        "mean": 0.04692204793294271,
+        "max": 0.079132080078125
+      },
+      "mean_abs": {
+        "min": 0.0007132943054714884,
+        "mean": 0.0007920480797572564,
+        "max": 0.0009577274696102205
+      },
+      "relative_l2": {
+        "min": 0.06105711470118427,
+        "mean": 0.09156410670659419,
+        "max": 0.13116916850411384
+      },
+      "cosine": {
+        "min": 0.9913662195450246,
+        "mean": 0.9955379216678829,
+        "max": 0.9981532399491783
+      },
+      "norm_ratio": {
+        "min": 0.994877917290397,
+        "mean": 1.0018961626926608,
+        "max": 1.0056763118741192
+      }
+    }
+  },
+  "diagnostic_aggregation": "Unweighted distribution of per-window or per-recording metrics; not per-recording results",
+  "sources": {
+    "400": {
+      "model_sha256": "5843f560c541799a88b06d9951092aa9b72b506cf6ccab709f962412d51f9218",
+      "context_sha256": "26fea0300bb249112514db7d164141594612c390b7b46ee1e74b25eba113b1ea"
+    },
+    "800": {
+      "model_sha256": "634f098d778ad4b515954c3feeace3233841bce4f80535fd6ae35c3565d430a2",
+      "context_sha256": "aabcd9790f883f739d6702816aaac551cccad414e07a9a261c1837dcd30b8942"
+    },
+    "500": {
+      "model_sha256": "33a3674263152efca3d023d7f04c26b1f874e7cc25674fc87315c57f14fc3563",
+      "context_sha256": "16c62239ff26f4eea0acb4ea4df7eb5abc14db9ac0be623bed35413bb1777096"
+    },
+    "700": {
+      "model_sha256": "138478ba88f81bca7667219eaf4fdacf7372651c581f2a654986ee82b40ddd60",
+      "context_sha256": "72c8fab81b112abb413196673a5cbfd74e76857c9d6708f03d519ad50dc5a00e"
+    }
+  },
+  "peak_sampled_tree_rss_bytes": 1566486528,
+  "minimum_host_available_bytes": 23563837440,
+  "additional_npu_inference_during_audit": false,
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "transcription_generated": false,
+  "performance_evaluated": false,
+  "raw_data_location": "Server private directory only",
+  "policy": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "address_space_gib": {
+      "cpu": 6,
+      "npu": 12
+    },
+    "sampled_tree_rss_stop_gib": {
+      "cpu": 4,
+      "npu": 8
+    },
+    "per_child_deadline_s": {
+      "cpu": 180,
+      "npu": 300,
+      "audit": 240
+    },
+    "outer_deadline_s": 2400
+  },
+  "audit_run": "results/encoder-real-mel/20261211T105235Z-03ba34/audit-8bf9b4",
+  "native_export_binary_sha256": "93a60a3dc684c8206e407412e8f0d0ece88f7ebd506e5df2ce7657e536a35b2e"
+}
