@@ -33,7 +33,9 @@ SOURCES = ['scripts/run_encoder_c1.py','npu/asr_encoder/c1.py','configs/encoder-
 def group_path():
     if os.environ.get('THESIS_C1_SUPERVISED') == '1':
         assert len(os.sched_getaffinity(0)) <= 2
-        assert resource.getrlimit(resource.RLIMIT_AS) == (6*1024**3,6*1024**3)
+        address_gib = int(os.environ.get('THESIS_EXPERIMENT_AS_GIB','6'))
+        assert address_gib in (6,12)
+        assert resource.getrlimit(resource.RLIMIT_AS) == (address_gib*1024**3,address_gib*1024**3)
         return None
     rel = next(s.split(':',2)[2] for s in Path('/proc/self/cgroup').read_text().splitlines() if s.startswith('0::'))
     group = Path('/sys/fs/cgroup')/rel.lstrip('/')

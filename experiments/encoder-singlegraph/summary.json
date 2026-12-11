@@ -1,0 +1,511 @@
+{
+  "date": "2026-12-11",
+  "status": "single_session_precompiled_context_execution_verified",
+  "standard_operator_joint_compilation": "not_completed",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "real_audio_tested": false,
+  "standard_graph_attempts": [
+    {
+      "status": "passed_saved_evidence_audit",
+      "run": "results/encoder-singlegraph/20261211T021213Z-c3d3ec",
+      "experiment_date": "2026-12-11",
+      "additional_model_inference": false,
+      "input_shape": [
+        1,
+        128,
+        800
+      ],
+      "output_shape": [
+        104,
+        2048
+      ],
+      "graph_nodes": 6360,
+      "external_bytes": 1270330240,
+      "model_sha256": "147620f9c58f9c544adf4d070cd8c468e8b2e19777b83ef8294d9825a3d98bdf",
+      "weights_sha256": "399e9b5b884a508057de1ab87ac05661fc7a95341d430ed9412d8a6f9aa635cb",
+      "cpu_vs_M2": {
+        "zero": {
+          "max_abs": 1.043081283569336e-07,
+          "mean_abs": 1.468905199185035e-08,
+          "relative_l2": 6.946643844239458e-07
+        },
+        "random": {
+          "max_abs": 1.6391277313232422e-06,
+          "mean_abs": 2.1215270121862552e-08,
+          "relative_l2": 2.0268876484839126e-06
+        }
+      },
+      "launch": {
+        "frontend": "/home/aup/work/asr-fa-thesis/results/frontend-npu/20261211T020257Z-861dbb-front800-flat3-ctile-tile1024x512/model.onnx",
+        "storage": "auto",
+        "runner_sha256": "41cbd08d0aa426ac7f381c1b40a4a9e25cd7a531f237db40b4626c0527ed4136",
+        "child_timeouts_s": {
+          "prepare": 540,
+          "cpu": 540,
+          "npu": 1800
+        },
+        "outer_timeout_s": 3000,
+        "process_address_space_gib": 6,
+        "sampled_rss_stop_gib": 4,
+        "logical_cpus": 2
+      },
+      "child_exit": -15,
+      "elapsed_s": 4.144923640997149,
+      "peak_sampled_tree_rss_bytes": 4668989440,
+      "minimum_host_available_bytes": 21069758464,
+      "compiled": false,
+      "executed": false,
+      "numerical_acceptance": "pending",
+      "classification": "stopped_at_rss_budget",
+      "stop_reason": "RuntimeError: Aggregate sampled RSS stop threshold",
+      "npu_status": "creating_session"
+    },
+    {
+      "status": "passed_saved_evidence_audit",
+      "run": "results/encoder-singlegraph/20261211T022009Z-1cccd3",
+      "experiment_date": "2026-12-11",
+      "additional_model_inference": false,
+      "input_shape": [
+        1,
+        128,
+        800
+      ],
+      "output_shape": [
+        104,
+        2048
+      ],
+      "graph_nodes": 6360,
+      "external_bytes": 1270330240,
+      "model_sha256": "147620f9c58f9c544adf4d070cd8c468e8b2e19777b83ef8294d9825a3d98bdf",
+      "weights_sha256": "399e9b5b884a508057de1ab87ac05661fc7a95341d430ed9412d8a6f9aa635cb",
+      "cpu_vs_M2": {
+        "zero": {
+          "max_abs": 1.043081283569336e-07,
+          "mean_abs": 1.468905199185035e-08,
+          "relative_l2": 6.946643844239458e-07
+        },
+        "random": {
+          "max_abs": 1.6391277313232422e-06,
+          "mean_abs": 2.1215270121862552e-08,
+          "relative_l2": 2.0268876484839126e-06
+        }
+      },
+      "launch": {
+        "frontend": "/home/aup/work/asr-fa-thesis/results/frontend-npu/20261211T020257Z-861dbb-front800-flat3-ctile-tile1024x512/model.onnx",
+        "storage": "auto",
+        "runner_sha256": "2428009f12867617a2ffcc083e267ba629c19b8b70bc282aa674cee5e70e27b3",
+        "child_timeouts_s": {
+          "prepare": 540,
+          "cpu": 540,
+          "npu": 1800
+        },
+        "outer_timeout_s": 3000,
+        "process_address_space_gib": 12,
+        "sampled_rss_stop_gib": 8,
+        "host_reserve_gib": 8,
+        "logical_cpus": 2,
+        "reuse": "/home/aup/work/asr-fa-thesis/results/encoder-singlegraph/20261211T021213Z-c3d3ec"
+      },
+      "child_exit": -15,
+      "elapsed_s": 1800.2331481840229,
+      "peak_sampled_tree_rss_bytes": 5151256576,
+      "minimum_host_available_bytes": 20208480256,
+      "compiled": false,
+      "executed": false,
+      "numerical_acceptance": "pending",
+      "classification": "compile_timeout",
+      "stop_reason": "TimeoutError: C1 child deadline",
+      "npu_status": "creating_session"
+    },
+    {
+      "status": "passed_saved_evidence_audit",
+      "run": "results/encoder-singlegraph/20261211T032311Z-552eb3",
+      "experiment_date": "2026-12-11",
+      "additional_model_inference": false,
+      "input_shape": [
+        1,
+        128,
+        800
+      ],
+      "output_shape": [
+        104,
+        2048
+      ],
+      "graph_nodes": 2616,
+      "external_bytes": 1270330240,
+      "model_sha256": "7a982a1fa4abdb4c2f572785991ede543572d03509590c69ac04764e0e926a61",
+      "weights_sha256": "399e9b5b884a508057de1ab87ac05661fc7a95341d430ed9412d8a6f9aa635cb",
+      "cpu_vs_M2": {
+        "zero": {
+          "max_abs": 1.043081283569336e-07,
+          "mean_abs": 1.468905199185035e-08,
+          "relative_l2": 6.946643844239458e-07
+        },
+        "random": {
+          "max_abs": 1.6391277313232422e-06,
+          "mean_abs": 2.1215270121862552e-08,
+          "relative_l2": 2.0268876484839126e-06
+        }
+      },
+      "launch": {
+        "frontend": "/home/aup/work/asr-fa-thesis/results/frontend-npu/20261211T031304Z-c69940-front800-flat3-ctile-tile1024x512/model.onnx",
+        "storage": "auto",
+        "runner_sha256": "0ff4c786e44e2c4c1ec1fe29ee128024158e8fb01632a6b4fab3797d53384193",
+        "child_timeouts_s": {
+          "prepare": 540,
+          "cpu": 540,
+          "npu": 1800
+        },
+        "outer_timeout_s": 3000,
+        "process_address_space_gib": 12,
+        "sampled_rss_stop_gib": 8,
+        "host_reserve_gib": 8,
+        "logical_cpus": 2,
+        "reuse": null,
+        "compact_heads": true
+      },
+      "child_exit": -15,
+      "elapsed_s": 1800.3412763389642,
+      "peak_sampled_tree_rss_bytes": 5385363456,
+      "minimum_host_available_bytes": 20587560960,
+      "compiled": false,
+      "executed": false,
+      "numerical_acceptance": "pending",
+      "classification": "compile_timeout",
+      "stop_reason": "TimeoutError: C1 child deadline",
+      "npu_status": "creating_session"
+    }
+  ],
+  "precompiled_context_execution": {
+    "status": "passed_saved_evidence_audit",
+    "additional_device_inference": false,
+    "date": "2026-12-11",
+    "run": "results/encoder-context-full/20261211T084511Z-5c8e00",
+    "audit_run": "results/encoder-context-full/20261211T084511Z-5c8e00/audit-a9983c",
+    "input_shape": [
+      1,
+      128,
+      800
+    ],
+    "output_shape": [
+      104,
+      2048
+    ],
+    "execution": "one ONNX model and one ORT session with precompiled NPU contexts",
+    "joint_standard_operator_compilation": false,
+    "original_batch8_frontend_compiled": false,
+    "raw_graph_nodes": 42,
+    "npu_context_nodes": 33,
+    "native_subgraphs": 26,
+    "verified_native_payload_files": 156,
+    "native_payloads_match_originals": true,
+    "model_sha256": "634f098d778ad4b515954c3feeace3233841bce4f80535fd6ae35c3565d430a2",
+    "context_sha256": "aabcd9790f883f739d6702816aaac551cccad414e07a9a261c1837dcd30b8942",
+    "rai_sha256": "4a8729b3960cb8453ccd20f8be6ce767fad96b337650c8d58e295f9afff0fa88",
+    "npu_kernel_events": 198,
+    "cpu_kernel_events": 12,
+    "cpu_op_types": [
+      "Concat",
+      "Split"
+    ],
+    "cpu_layout_only": true,
+    "model_arithmetic_cpu_fallback": false,
+    "xrt_submitted": 198,
+    "xrt_completed": 198,
+    "full_encoder_calls": 6,
+    "cases": {
+      "zero": {
+        "vs_M2": {
+          "max_abs": 0.010728968307375908,
+          "mean_abs": 0.001384876020262109,
+          "relative_l2": 0.06704245749950698
+        },
+        "same_as_segmented_npu": true,
+        "repeats": 3,
+        "output_sha256": "fe3844fedc8ea5ce8e75a31f40973db8f4e7c45667af57de6b23d1e6cad0882c"
+      },
+      "random": {
+        "vs_M2": {
+          "max_abs": 0.04971001669764519,
+          "mean_abs": 0.0011463070887890703,
+          "relative_l2": 0.10158155898877289
+        },
+        "same_as_segmented_npu": true,
+        "repeats": 3,
+        "output_sha256": "caa7d6e94e344f5390f1ab68465e8f2306c318691cecc7b9a41a5df78e297244"
+      }
+    },
+    "sources": {
+      "frontend": {
+        "model_sha256": "3469ea4f8f87f36065b4be90a4c30f5f4f6fd99b60f3d2a84a20c79358902d0f",
+        "rai_sha256": "da21dbe033262e27a58c6ec067eee6060b3e5e5fa08f615ca57ba8810e8f1d86",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/frontend",
+        "same_export_output": true
+      },
+      "block00": {
+        "model_sha256": "2418e5d0153c232cd3db56e4eaf6aa4de1a9e2616336e5295aa41c3b50032508",
+        "rai_sha256": "3fdca2f1a2a0aa1106e99eed37e294765a8944e796c149d5b80ae7d7548d0ccd",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block00/run",
+        "same_export_output": true
+      },
+      "block01": {
+        "model_sha256": "3806d1255ce912ef77fd389c8632665010f33fe74ea7fe3d94e6d87fc188ba0d",
+        "rai_sha256": "94811e7608ff87840b81321ca0b5865405c8401ba6b9763427d4470cbe997004",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block01/run",
+        "same_export_output": true
+      },
+      "block02": {
+        "model_sha256": "a48e7760cc758ec4ce62e47cb9547c760dfdac7b14103265da73ece3e9e962c2",
+        "rai_sha256": "a8cd20380888bc84c8b869870a42847bcc0d7d936fa6bb1d742f610ad1dfaf19",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block02/run",
+        "same_export_output": true
+      },
+      "block03": {
+        "model_sha256": "f19316909ccac92461604d0700c7118826a67c0dc4a29b914fd285dd0c4f7556",
+        "rai_sha256": "cd39fee98c4f714c30019c0c898a75896005d762def2fefb8502f6eddc588758",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block03/run",
+        "same_export_output": true
+      },
+      "block04": {
+        "model_sha256": "302e7020b1b7f26ec7a938ee79b7deb57f384ff846086118d95c4599729472e3",
+        "rai_sha256": "ff846778b29ba8f652c226df664ed45939e23f32a88906dd7ed9c9e0f7734dd6",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block04/run",
+        "same_export_output": true
+      },
+      "block05": {
+        "model_sha256": "1dc9cea13e6b0476fa885ad90016592a04431b21bf0be71acff368468eb58ce8",
+        "rai_sha256": "4f900db0ee89976639ce1e0303fba6e6cd86534add0e3b79be17213820d41ffd",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block05/run",
+        "same_export_output": true
+      },
+      "block06": {
+        "model_sha256": "ce8ba6d78ad6e3d1639b69996a09f76ca1d23b06ffe537d9c5a7e785b9dc45aa",
+        "rai_sha256": "d717da4dbf10f35c92b83e9c1a245ca77fdfbf7c30fced32881596664db845cf",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block06/run",
+        "same_export_output": true
+      },
+      "block07": {
+        "model_sha256": "cd2e4068279af9893fc6a037648911ae9b813cb0efdbc76069c1ac24e94a1c60",
+        "rai_sha256": "f53cb0d6212b29fe6ac0f150e95ed7da374a4c36979942fe4cd39f080bc77c25",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block07/run",
+        "same_export_output": true
+      },
+      "block08": {
+        "model_sha256": "8e7342d4d6db73d0a7902f640521490736f57197a4e5e31caa7f9e23c5173771",
+        "rai_sha256": "85d504900d3ebed14a633f586325d415147a534bc37d0d1628f2f691e35f3567",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block08/run",
+        "same_export_output": true
+      },
+      "block09": {
+        "model_sha256": "c2bb065f283e5ed8ce74be48058d8f9c995bdbd75975ae229aac36a4125078f5",
+        "rai_sha256": "cb34c62babb354d4bf40b68ae0333b3af8feb0ff6ef364a3990dbd3fa77462ae",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block09/run",
+        "same_export_output": true
+      },
+      "block10": {
+        "model_sha256": "a5af3d3f812a250a9a9482701805de1292590a3334c4ae555a20d20ab8ab0214",
+        "rai_sha256": "1135bb8de6ff9decae08543e7c655e7c5b8deb1ddea8e46ad913d0790eeecd17",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block10/run",
+        "same_export_output": true
+      },
+      "block11": {
+        "model_sha256": "1de46aa38fd9ad2adb4583e6cdd10a774fc5f849f37133f9b448c1cdd75fca50",
+        "rai_sha256": "c119bffba35e98bb952df1822a186f21ac8a00ca6a3defc8cbd33c7610c111bd",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block11/run",
+        "same_export_output": true
+      },
+      "block12": {
+        "model_sha256": "88371a043e4f4989752df2b7b086d73a21683f803fe62bd6bc7c949b1b931a4e",
+        "rai_sha256": "5cd260713ab29c50ffbb3d72d80adb0a54d09bb25e6f94ad297ab36d593a6170",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block12/run",
+        "same_export_output": true
+      },
+      "block13": {
+        "model_sha256": "f60ed02955c73e78a753356d7d1c61fe618e9b66029a914a3a2b6d3ab7f8c437",
+        "rai_sha256": "571ff08710667f8c0b0b506ea328dbb9780e14eceec3ee7890fa1f0c6c9de800",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block13/run",
+        "same_export_output": true
+      },
+      "block14": {
+        "model_sha256": "745fc3530826fdeaac1db6e57f06ac68a4ecb442daddc0d831ff4310039976e2",
+        "rai_sha256": "089a63eb41a1447d33817b9e126e9fa9d0f4ed97dd9fb0eedf45270530cf02dd",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block14/run",
+        "same_export_output": true
+      },
+      "block15": {
+        "model_sha256": "1077b65db93c821e2f9ef5346f5553f75dfd27fa879a52dd9c66d4471f9a85e1",
+        "rai_sha256": "f39bbe621f8c665fad88260ad2469365c3d48973274a7d309fb66540648243ab",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block15/run",
+        "same_export_output": true
+      },
+      "block16": {
+        "model_sha256": "5175cc6a04d1f5309888198d58c48a1ede9d0bf376bdacc93de142911954e6c5",
+        "rai_sha256": "999e7410d195c9a1f9a20eab341dc7c81470298b23db6c55ab6a57a5c6a1f4ff",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block16/run",
+        "same_export_output": true
+      },
+      "block17": {
+        "model_sha256": "4e79432427ddb3e54abc6c69c294df801df0b3fe3ce31e91d867b918cd1a1a27",
+        "rai_sha256": "9fe4e0bb4421ec8a84608dc7b6fde9847a91dbc9033d00aee3d16a1d896c10b0",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block17/run",
+        "same_export_output": true
+      },
+      "block18": {
+        "model_sha256": "45876918e4d33921f56f07a7125011046566ae312afd7388a23031342face0a7",
+        "rai_sha256": "c45246e555e9f93a98dea3d69e9404d480cd82245a85eea05220ed9410d4a592",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block18/run",
+        "same_export_output": true
+      },
+      "block19": {
+        "model_sha256": "ef55000a06564354a91baa8009560afede7707008b316c031038df2adaf7e74c",
+        "rai_sha256": "bfb54a57e8e12b7725e482e2b5e0d59450d1ffd4b69c18d91fd860d40f2f1abd",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block19/run",
+        "same_export_output": true
+      },
+      "block20": {
+        "model_sha256": "eb0fcf5faaecd20039f9f3befb40e807ee9827b3234d6cbecbb690e8631935d2",
+        "rai_sha256": "5aad58c5711082f1ddfba9fd98888492d6e604d13256048ec57f6fdc9aaede42",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block20/run",
+        "same_export_output": true
+      },
+      "block21": {
+        "model_sha256": "2dc00f4d898ab77b6d626718440d620412aa98e364407f5e69b1a4613570b914",
+        "rai_sha256": "2da07a17bf214e8df60bc2148fc2d3c1bc844e04122241ab4e0b9cb496e1c3c0",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block21/run",
+        "same_export_output": true
+      },
+      "block22": {
+        "model_sha256": "a7abc942650c36d5defa53cf5862b3cb726237aefae467f0e3912a8c1736c407",
+        "rai_sha256": "5f6de7d70cf8cbeeab86dfe9ad60cd8eb950b0eb058f8805de6406f2bcf6caf7",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block22/run",
+        "same_export_output": true
+      },
+      "block23": {
+        "model_sha256": "cb67e287a7e6a7f30dba1669c795e8c025bbd1dbca3077c5eb2306baf94b2604",
+        "rai_sha256": "996788941827fb3f374e2971cb2e87f0ac499811021aacf4ba037d15db49a3d8",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/block23/run",
+        "same_export_output": true
+      },
+      "projection": {
+        "model_sha256": "fbb4598c4cfa29783aa3f77011e7ff745cb2aceec77ba95299d6e42dcd0aaa3e",
+        "rai_sha256": "ca8a88e3062482134a80eaf0edeb5eaa972ffea721c277520995236fc0a4a451",
+        "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf/projection/run",
+        "same_export_output": true
+      }
+    },
+    "launch": {
+      "runner_sha256": "8a3b95dccb32f5fc992f1ce177247de5428970b259a9bd8eed94d433bf2141eb",
+      "source": "/home/aup/work/asr-fa-thesis/results/encoder-deployment/20261210T165040Z-c966bf",
+      "logical_cpus": 2,
+      "address_space_gib_per_process": 12,
+      "rss_stop_gib": 8,
+      "host_reserve_gib": 8,
+      "child_timeout_s": 1200,
+      "outer_timeout_s": 1500,
+      "method": "precompiled EPContext composition, not joint compilation"
+    },
+    "peak_sampled_tree_rss_bytes": 922394624,
+    "minimum_host_available_bytes": 23470718976,
+    "elapsed_s": 19.833986837998964,
+    "numerical_acceptance": "pending",
+    "recognition_quality_evaluated": false,
+    "real_audio_tested": false,
+    "timing_scope": "feasibility calls only; no warmed latency or speedup claim"
+  },
+  "context_packaging_attempts": [
+    {
+      "run": "results/encoder-context-full/20261211T045544Z-b6d32f",
+      "child_exit": -11,
+      "saved_status": "executing",
+      "source_contexts_exported": 26,
+      "classification": "child_process_segfault"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T051049Z-53260f",
+      "child_exit": 1,
+      "saved_status": "executing",
+      "source_contexts_exported": 26,
+      "classification": "runtime_dispatcher_missing_subgraph"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T051712Z-32e321",
+      "child_exit": 1,
+      "saved_status": "exporting",
+      "source_contexts_exported": 26,
+      "classification": "cache_packaging_missing_model_signature"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T052830Z-33455b",
+      "child_exit": 1,
+      "saved_status": "exporting",
+      "source_contexts_exported": 26,
+      "classification": "cache_packaging_missing_gops"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T080035Z-61052b",
+      "child_exit": 1,
+      "saved_status": "executing",
+      "source_contexts_exported": 26,
+      "classification": "runtime_dispatcher_missing_subgraph"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T080238Z-67020d",
+      "child_exit": 1,
+      "saved_status": "creating_combined_session",
+      "source_contexts_exported": 26,
+      "classification": "runtime_native_root_missing_hsi"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T080631Z-283ced",
+      "child_exit": 1,
+      "saved_status": "creating_combined_session",
+      "source_contexts_exported": 26,
+      "classification": "runtime_model_path_is_not_directory"
+    },
+    {
+      "run": "results/encoder-context-full/20261211T083825Z-36618e",
+      "child_exit": 0,
+      "saved_status": "completed_single_onnx_single_session",
+      "source_contexts_exported": 26,
+      "classification": "single_onnx_single_session_executed",
+      "npu_kernel_events": 198,
+      "cpu_kernel_events": 12,
+      "cpu_ops": [
+        "join_frontend_kernel_time",
+        "mel_chunk7/GatherSliceToSplitFusion_kernel_time"
+      ],
+      "full_encoder_calls": 6
+    },
+    {
+      "run": "results/encoder-context-full/20261211T084511Z-5c8e00",
+      "child_exit": 0,
+      "saved_status": "completed_single_onnx_single_session",
+      "source_contexts_exported": 26,
+      "classification": "single_onnx_single_session_executed",
+      "npu_kernel_events": 198,
+      "cpu_kernel_events": 12,
+      "cpu_ops": [
+        "join_frontend_kernel_time",
+        "mel_chunk7/GatherSliceToSplitFusion_kernel_time"
+      ],
+      "full_encoder_calls": 6
+    }
+  ],
+  "previous_context_unit_control": {
+    "run": "results/encoder-context-single/20261211T044909Z-1e7dd7",
+    "scope": "Two contexts of the same identity model; not two independently compiled models",
+    "cases": 3,
+    "repeats": 3,
+    "all_elements_exact": true,
+    "xrt_completed": 18
+  },
+  "frontend_evidence": "experiments/encoder-deployment/summary.json",
+  "remaining": [
+    "Original batch8 standard-operator compilation",
+    "Numerical acceptance",
+    "Other window sizes and real Mel",
+    "Complete deployment cost and recognition quality"
+  ],
+  "artifact_scope": "Source and public summaries only; models, weights and raw arrays remain on server"
+}

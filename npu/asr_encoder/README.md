@@ -1,6 +1,8 @@
-# ASR Encoder：M2同源表示、M3阻塞与C1核查
+# ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前结论（2026-12-05）：整Encoder路线保持关闭；C1单100帧三层卷积的CPU语义通过，但batch1仍遇AIE资源映射失败，已停止。可部署NPU候选为0，详见本文末尾及[C1可行性汇总](../../experiments/c1/c1-feasibility-summary.json)。下列M2／M3入口作为历史复现工具保留，不是要求重跑整图或底层诊断。
+当前进展（2026-12-11）：Gemm两维分块、逐head注意力和卷积通道分块已使完整Encoder完成分段NPU执行；26份预编译子图进一步合并成一个ONNX、一个ORT session，固定800帧的两种合成Mel各调用三次，198次NPU提交全部完成，CPU仅拆分输入与拼接。数值可接受性、真实输入和识别质量待验证；原batch8标准算子整图的一次性编译仍未完成。当前执行入口、完整误差及独立载荷审计见[单session实验](../../experiments/encoder-singlegraph/README.md)，前一阶段见[分段执行](../../experiments/encoder-deployment/README.md)。
+
+本文下列M2／M3及C1段落保留各轮历史证据。2026-12-05的C1原表示因AIE资源映射失败停止，其原记录见[C1可行性汇总](../../experiments/c1/c1-feasibility-summary.json)，不以新图的成功覆盖原失败。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 
@@ -40,7 +42,7 @@ python3 scripts/run_encoder_export.py
 
 每阶段独立用户服务：4 GiB、禁用swap、2核配额、600秒、禁用core dump。阶段间释放模型，运行前至少8 GiB主机可用内存，运行中保留4 GiB，M1/M2共享任务锁。自己的服务使用唯一名称并在finally清理。既有生产服务仅记录，不启停，不启动另一份llama-server。
 
-CPU是验证后端，当前工作服务于GPU→NPU主线。M2不调用NPU，不修改SDK/驱动/固件，也不证明GPU一致、真实转写质量或加速收益。历史M3从静态800帧图开始；当前整图路线已关闭，精度转换、设备放置、回退和真实执行仍须分别登记。
+CPU是验证后端，当前工作服务于GPU→NPU主线。M2不调用NPU，不修改SDK/驱动/固件，也不证明GPU一致、真实转写质量或加速收益。历史M3从静态800帧图开始；后续重新适配按本文顶部的新阶段记录追溯，精度转换、设备放置、回退和真实执行仍分别登记。
 
 接口依据：[ONNX外部数据格式](https://onnx.ai/onnx/repo-docs/ExternalData.html)、[ONNX Runtime Python API](https://onnxruntime.ai/docs/api/python/api_summary.html)。具体版本以运行记录为准。
 
