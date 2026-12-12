@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "candidate": {
+    "in_tile": 160,
+    "out_tile": 96,
+    "conv_out_K": 1024,
+    "conv_out_N": 512
+  },
+  "hypothesis": "Three equal160-channel input partials and five96-channel outputs reduce partial sums, with per-Conv tile weight size near120x120; mapping and accuracy require measurement.",
+  "scope": "Original single100-frame pure-NPU frontend with unchanged SFT Conv/pad/Erf GELU/conv_out/position semantics, mel[1,128,100] to positioned[13,1024]. No shared graph/SDK changes.",
+  "sources": {
+    "baseline": "results/encoder-deployment/20261210T165040Z-c966bf/frontend",
+    "existing_context": "results/encoder-context-full/20261211T084511Z-5c8e00/parts/frontend",
+    "real_mel": "results/encoder-real-mel/20261211T105235Z-03ba34/private/windows.json"
+  },
+  "cpu_controls": "Original full-window M2 frontend prefix then split, independent original single100 graph, and rewritten candidate: all95 blocks check max_abs<=1e-4, mean_abs<=1e-5, relative_l2<=1e-4; record weights/tile coverage/bias once/full sum before GELU/position first13.",
+  "cohorts": {
+    "synthetic_blocks": 16,
+    "fixed_recordings": 6,
+    "real_blocks": 79,
+    "real_windows": 12
+  },
+  "npu_design": "Candidate alone compiled once. Do not execute old graph; reuse first run old384 saved results. Candidate first/cold1, warmup3, nonprofiled formal3x95, separate cached profile95, all real tensors/logs retained server only.",
+  "counts_per_model": {
+    "cold": 1,
+    "warmup": 3,
+    "formal": 285,
+    "independent_profile": 95,
+    "total": 384
+  },
+  "acceptance_scope": "Local frontend candidate screening only. Never choose/filter by one synthetic case. Final six complete recordings, equal weight after concatenation: M2 CPU relative L2 primary, GPU parallel; both means must improve to call both references improved. Report max/mean absolute errors, worst values and improved/tied/worse counts. Full-call timing only after full model packaging.",
+  "timing_scope": "session.run local includes host/device/synchronization, loads and disk writes excluded. Cold/warm/profile separately. Sequential old-new order is a screening limitation; no complete Encoder performance claim.",
+  "resource_policy": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_tree_rss_stop_gib": 4,
+    "cpu_deadline_s": 240,
+    "npu_as_gib": 12,
+    "npu_tree_rss_stop_gib": 8,
+    "npu_deadline_s": 420,
+    "outer_deadline_s": 1200,
+    "summary_deadline_s": 120
+  },
+  "stop_conditions": [
+    "Shared lock unavailable, startup available<16GiB, runtime available<8GiB",
+    "Address-space/tree RSS/deadline stop",
+    "CPU semantic failure, CPU fallback, nonfinite/shape/whole-row-column absence, repetition byte mismatch or XRT incomplete",
+    "Preserve failed compile; do not run backup without separate decision"
+  ],
+  "privacy": "Raw recording paths/IDs, windows/blocks, timing/profile/logs and tensors stay server; public only across-six-recording aggregates and synthetic aggregate results. No WAV/PCM reading.",
+  "cleanup": "Detached private tmux, shared lock, durable resources, project guarded supervisor, TERM only verified owned processes.",
+  "numerical_acceptance": "pending; historical gates unchanged",
+  "recognition_quality_evaluated": false,
+  "baseline_reuse": {
+    "source_run": "results/encoder-frontopt/20261212T090940Z-ae19e5",
+    "old_model_new_calls": 0,
+    "old_outputs_and_timing": "Reuse384 saved old-cache calls as historical noncontemporaneous local screening baseline; compare all95 input and CPU expected SHA exactly"
+  }
+}

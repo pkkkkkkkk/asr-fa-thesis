@@ -1,0 +1,673 @@
+{
+  "schema_version": 1,
+  "status": "completed_two_local_frontend_screens",
+  "variants": [
+    {
+      "name": "in120-out120",
+      "run": "results/encoder-frontopt/20261212T090940Z-ae19e5",
+      "candidate_directory": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/20261212T090940Z-ae19e5/candidate",
+      "candidate_graph_sha256": "72ade1e65e979793328fb59ddf008d9d9caa6dde3361159c97108ed49cd251dc",
+      "candidate_rai_sha256": "ecd7780d0a068ed202fc806927167b1ae7c6141b051d348b2e2afc9638da1567",
+      "portable": {
+        "model": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/20261212T090940Z-ae19e5/candidate/portable/context.onnx",
+        "archive": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/20261212T090940Z-ae19e5/candidate/portable/context.bin",
+        "model_sha256": "abc9c2c4ac98d3a6c9d324f97f858afc11dd3cd7a465cd0f4c5e618d9ba62850",
+        "archive_sha256": "40a01efe20b1637225e7082645956c9812d8154a40ce0b8190f6b14b884baae9",
+        "rai_sha256": "ecd7780d0a068ed202fc806927167b1ae7c6141b051d348b2e2afc9638da1567",
+        "archive_members": [
+          "context.json",
+          "compiled.rai"
+        ]
+      },
+      "contract": {
+        "input_name": "mel",
+        "input_shape": [
+          1,
+          128,
+          100
+        ],
+        "input_dtype": "float32",
+        "output_name": "positioned",
+        "output_shape": [
+          13,
+          1024
+        ],
+        "output_dtype": "float32"
+      },
+      "assignment": {
+        "all": 175,
+        "VAIML": 175
+      },
+      "assignment_op_counts": {
+        "Reshape": 2,
+        "Transpose": 2,
+        "Conv": 36,
+        "Div": 12,
+        "Erf": 12,
+        "Add": 51,
+        "Mul": 24,
+        "Concat": 4,
+        "Slice": 16,
+        "Gemm": 16
+      },
+      "synthetic": {
+        "old": {
+          "max_abs": {
+            "mean": 0.1037602424621582,
+            "min": 0.06467199325561523,
+            "max": 0.14284849166870117
+          },
+          "mean_abs": {
+            "mean": 0.01015649666038653,
+            "min": 0.0059052542448304515,
+            "max": 0.014407739075942607
+          },
+          "relative_l2": {
+            "mean": 0.019319626965359264,
+            "min": 0.010851104253245352,
+            "max": 0.02778814967747318
+          },
+          "absolute_l2": {
+            "mean": 4.362973605973494,
+            "min": 2.4541403923332625,
+            "max": 6.271806819613724
+          },
+          "reference_l2": {
+            "mean": 225.93290410984457,
+            "min": 225.7007714586353,
+            "max": 226.1650367610538
+          },
+          "actual_l2": {
+            "mean": 226.33597270697612,
+            "min": 226.21327114144475,
+            "max": 226.45867427250752
+          },
+          "cosine": {
+            "mean": 0.999780991393681,
+            "min": 0.9996208207285087,
+            "max": 0.9999411620588533
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 97.77973316666666,
+            "min": 97.70569766666667,
+            "max": 97.85376866666667
+          }
+        },
+        "candidate": {
+          "max_abs": {
+            "mean": 0.09947264194488525,
+            "min": 0.056096792221069336,
+            "max": 0.14284849166870117
+          },
+          "mean_abs": {
+            "mean": 0.010090027290607723,
+            "min": 0.005910908794956089,
+            "max": 0.014269145786259357
+          },
+          "relative_l2": {
+            "mean": 0.019215941578223802,
+            "min": 0.010855841217444536,
+            "max": 0.027576041939003065
+          },
+          "absolute_l2": {
+            "mean": 4.33957283371209,
+            "min": 2.455211728015507,
+            "max": 6.223933939408673
+          },
+          "reference_l2": {
+            "mean": 225.93290410984457,
+            "min": 225.7007714586353,
+            "max": 226.1650367610538
+          },
+          "actual_l2": {
+            "mean": 226.35764601533907,
+            "min": 226.20344377494342,
+            "max": 226.5118482557347
+          },
+          "cosine": {
+            "mean": 0.9997843380144624,
+            "min": 0.9996275762516779,
+            "max": 0.9999410997772469
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 78.37193983333333,
+            "min": 77.17726066666667,
+            "max": 79.566619
+          }
+        },
+        "groups": 2,
+        "blocks": 16,
+        "relative_l2_improved": 1,
+        "relative_l2_tied": 0,
+        "relative_l2_worse": 1
+      },
+      "real": {
+        "old": {
+          "max_abs": {
+            "mean": 0.1885347863038381,
+            "min": 0.1721172332763672,
+            "max": 0.22437286376953125
+          },
+          "mean_abs": {
+            "mean": 0.011587233558486771,
+            "min": 0.011030713863172923,
+            "max": 0.012587116582136123
+          },
+          "relative_l2": {
+            "mean": 0.02049516597823241,
+            "min": 0.019834193526127003,
+            "max": 0.021926784431605336
+          },
+          "absolute_l2": {
+            "mean": 6.69103780153291,
+            "min": 6.120529671470505,
+            "max": 7.400778305350354
+          },
+          "reference_l2": {
+            "mean": 326.4131358878665,
+            "min": 308.58475104662614,
+            "max": 353.55260876838236
+          },
+          "actual_l2": {
+            "mean": 328.74166889687626,
+            "min": 310.5790576426665,
+            "max": 356.3295077060987
+          },
+          "cosine": {
+            "mean": 0.9998165229267301,
+            "min": 0.9997925331890603,
+            "max": 0.9998253149091088
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 161.78507672222221,
+            "min": 146.74436266666666,
+            "max": 184.41891999999999
+          }
+        },
+        "candidate": {
+          "max_abs": {
+            "mean": 0.1841934621334076,
+            "min": 0.1715388298034668,
+            "max": 0.22437286376953125
+          },
+          "mean_abs": {
+            "mean": 0.01160611599875429,
+            "min": 0.011070966082933108,
+            "max": 0.01262319528430931
+          },
+          "relative_l2": {
+            "mean": 0.020524393512447475,
+            "min": 0.01976620496964925,
+            "max": 0.022010428670996483
+          },
+          "absolute_l2": {
+            "mean": 6.700794940556361,
+            "min": 6.099549439695798,
+            "max": 7.410940128004605
+          },
+          "reference_l2": {
+            "mean": 326.4131358878665,
+            "min": 308.58475104662614,
+            "max": 353.55260876838236
+          },
+          "actual_l2": {
+            "mean": 328.7536524561328,
+            "min": 310.5742972619133,
+            "max": 356.331716957068
+          },
+          "cosine": {
+            "mean": 0.9998161790173162,
+            "min": 0.999791302378718,
+            "max": 0.9998265508541464
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 128.37519755555556,
+            "min": 115.98331266666668,
+            "max": 145.714369
+          }
+        },
+        "groups": 6,
+        "blocks": 79,
+        "relative_l2_improved": 1,
+        "relative_l2_tied": 0,
+        "relative_l2_worse": 5
+      },
+      "historical_baseline_noncontemporaneous": false,
+      "local_real_time_reduction_fraction": 0.20650779320041945,
+      "same_recording_residual_cosine_from_saved_l2": {
+        "mean": 0.9614989339891636,
+        "min": 0.96011813139372,
+        "max": 0.9647048519060571,
+        "method": "(old_delta_l2^2 + new_delta_l2^2 - new_minus_old_l2^2)/(2*old_delta_l2*new_delta_l2), six original-recording frontend concatenations"
+      },
+      "cold_and_warmup": {
+        "cold_calls": 1,
+        "warmup_calls": 3,
+        "timings": "server-only because these are one original real block; excluded from formal and profile aggregates"
+      },
+      "independent_profile": {
+        "synthetic": {
+          "groups": 2,
+          "sum_per_group_ms_mean": 77.95468650000001,
+          "min": 77.168856,
+          "max": 78.740517
+        },
+        "real": {
+          "groups": 6,
+          "sum_per_group_ms_mean": 128.11556199999998,
+          "min": 116.534878,
+          "max": 146.155541
+        }
+      },
+      "xrt": {
+        "unprofiled": {
+          "submitted": 289,
+          "completed": 289
+        },
+        "profile": {
+          "submitted": 95,
+          "completed": 95
+        }
+      },
+      "formal_calls": 285,
+      "profile_calls": 95,
+      "source_cache_unchanged": true,
+      "repeated_outputs_byte_stable": true,
+      "resources": {
+        "supervise-candidate": {
+          "elapsed_s": 54.19100154307671,
+          "peak_sampled_bytes": 1434800128,
+          "min_host_available_bytes": 23669391360,
+          "exit_code": 0,
+          "remaining_processes": {}
+        },
+        "supervise-cpu": {
+          "elapsed_s": 15.765330626047216,
+          "peak_sampled_bytes": 938131456,
+          "min_host_available_bytes": 23995801600,
+          "exit_code": 0,
+          "remaining_processes": {}
+        },
+        "supervise-summary": {
+          "elapsed_s": 0.2756251390092075,
+          "peak_sampled_bytes": 11464704,
+          "min_host_available_bytes": 24719106048,
+          "exit_code": 0,
+          "remaining_processes": {}
+        },
+        "supervise-old": {
+          "elapsed_s": 8.20687061001081,
+          "peak_sampled_bytes": 269533184,
+          "min_host_available_bytes": 24568901632,
+          "exit_code": 0,
+          "remaining_processes": {}
+        }
+      },
+      "whole_encoder_evaluated_here": false,
+      "local_real_relative_l2_mean_improved": false
+    },
+    {
+      "name": "in160-out96",
+      "run": "results/encoder-frontopt/in160-out96-20261212T091343Z-45c168",
+      "candidate_directory": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/in160-out96-20261212T091343Z-45c168/candidate",
+      "candidate_graph_sha256": "9c001aee754407121aee8da35698d486f9c3bbfcfe6cc5a6b65e7851e7a8b9be",
+      "candidate_rai_sha256": "1e5b67ffea3cdb26be3f68f7d5402102ef6d5a99a923807b5bb5691aab4c91b0",
+      "portable": {
+        "model": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/in160-out96-20261212T091343Z-45c168/candidate/portable/context.onnx",
+        "archive": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/in160-out96-20261212T091343Z-45c168/candidate/portable/context.bin",
+        "model_sha256": "50c83962181c1164ee97f1a36c3569ba7c2cc33490d30e87028c2e7cb9291054",
+        "archive_sha256": "e98ddba56638fda7301fa091f62419913fa9440464228ae1c1e624ed96622aff",
+        "rai_sha256": "1e5b67ffea3cdb26be3f68f7d5402102ef6d5a99a923807b5bb5691aab4c91b0",
+        "archive_members": [
+          "context.json",
+          "compiled.rai"
+        ]
+      },
+      "contract": {
+        "input_name": "mel",
+        "input_shape": [
+          1,
+          128,
+          100
+        ],
+        "input_dtype": "float32",
+        "output_name": "positioned",
+        "output_shape": [
+          13,
+          1024
+        ],
+        "output_dtype": "float32"
+      },
+      "assignment": {
+        "all": 183,
+        "VAIML": 183
+      },
+      "assignment_op_counts": {
+        "Reshape": 2,
+        "Transpose": 2,
+        "Conv": 35,
+        "Div": 15,
+        "Erf": 15,
+        "Add": 50,
+        "Mul": 30,
+        "Concat": 4,
+        "Slice": 14,
+        "Gemm": 16
+      },
+      "synthetic": {
+        "old": {
+          "max_abs": {
+            "mean": 0.1037602424621582,
+            "min": 0.06467199325561523,
+            "max": 0.14284849166870117
+          },
+          "mean_abs": {
+            "mean": 0.01015649666038653,
+            "min": 0.0059052542448304515,
+            "max": 0.014407739075942607
+          },
+          "relative_l2": {
+            "mean": 0.019319626965359264,
+            "min": 0.010851104253245352,
+            "max": 0.02778814967747318
+          },
+          "absolute_l2": {
+            "mean": 4.362973605973494,
+            "min": 2.4541403923332625,
+            "max": 6.271806819613724
+          },
+          "reference_l2": {
+            "mean": 225.93290410984457,
+            "min": 225.7007714586353,
+            "max": 226.1650367610538
+          },
+          "actual_l2": {
+            "mean": 226.33597270697612,
+            "min": 226.21327114144475,
+            "max": 226.45867427250752
+          },
+          "cosine": {
+            "mean": 0.999780991393681,
+            "min": 0.9996208207285087,
+            "max": 0.9999411620588533
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 97.77973316666666,
+            "min": 97.70569766666667,
+            "max": 97.85376866666667
+          }
+        },
+        "candidate": {
+          "max_abs": {
+            "mean": 0.1037602424621582,
+            "min": 0.06467199325561523,
+            "max": 0.14284849166870117
+          },
+          "mean_abs": {
+            "mean": 0.009869317893522779,
+            "min": 0.005907790899093776,
+            "max": 0.01383084488795178
+          },
+          "relative_l2": {
+            "mean": 0.018683720517354112,
+            "min": 0.010876346543360022,
+            "max": 0.026491094491348198
+          },
+          "absolute_l2": {
+            "mean": 4.219454889642936,
+            "min": 2.45984931580498,
+            "max": 5.979060463480892
+          },
+          "reference_l2": {
+            "mean": 225.93290410984457,
+            "min": 225.7007714586353,
+            "max": 226.1650367610538
+          },
+          "actual_l2": {
+            "mean": 226.3077069854583,
+            "min": 226.2073634782183,
+            "max": 226.4080504926983
+          },
+          "cosine": {
+            "mean": 0.9997979914646321,
+            "min": 0.9996551018097453,
+            "max": 0.999940881119519
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 81.74050933333334,
+            "min": 81.39861233333333,
+            "max": 82.08240633333332
+          }
+        },
+        "groups": 2,
+        "blocks": 16,
+        "relative_l2_improved": 1,
+        "relative_l2_tied": 0,
+        "relative_l2_worse": 1
+      },
+      "real": {
+        "old": {
+          "max_abs": {
+            "mean": 0.1885347863038381,
+            "min": 0.1721172332763672,
+            "max": 0.22437286376953125
+          },
+          "mean_abs": {
+            "mean": 0.011587233558486771,
+            "min": 0.011030713863172923,
+            "max": 0.012587116582136123
+          },
+          "relative_l2": {
+            "mean": 0.02049516597823241,
+            "min": 0.019834193526127003,
+            "max": 0.021926784431605336
+          },
+          "absolute_l2": {
+            "mean": 6.69103780153291,
+            "min": 6.120529671470505,
+            "max": 7.400778305350354
+          },
+          "reference_l2": {
+            "mean": 326.4131358878665,
+            "min": 308.58475104662614,
+            "max": 353.55260876838236
+          },
+          "actual_l2": {
+            "mean": 328.74166889687626,
+            "min": 310.5790576426665,
+            "max": 356.3295077060987
+          },
+          "cosine": {
+            "mean": 0.9998165229267301,
+            "min": 0.9997925331890603,
+            "max": 0.9998253149091088
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 161.78507672222221,
+            "min": 146.74436266666666,
+            "max": 184.41891999999999
+          }
+        },
+        "candidate": {
+          "max_abs": {
+            "mean": 0.1784995198249817,
+            "min": 0.16275036334991455,
+            "max": 0.19409966468811035
+          },
+          "mean_abs": {
+            "mean": 0.011615555124256353,
+            "min": 0.01107550475519886,
+            "max": 0.012608946224756251
+          },
+          "relative_l2": {
+            "mean": 0.020522070774047732,
+            "min": 0.01976372946372264,
+            "max": 0.02195326450818462
+          },
+          "absolute_l2": {
+            "mean": 6.700261516438008,
+            "min": 6.098785536315721,
+            "max": 7.42472295217228
+          },
+          "reference_l2": {
+            "mean": 326.4131358878665,
+            "min": 308.58475104662614,
+            "max": 353.55260876838236
+          },
+          "actual_l2": {
+            "mean": 328.74997657259684,
+            "min": 310.5733104243382,
+            "max": 356.3326749704211
+          },
+          "cosine": {
+            "mean": 0.999816152157364,
+            "min": 0.9997922759142303,
+            "max": 0.9998265784369232
+          },
+          "per_group_unprofiled_sum_ms": {
+            "mean": 135.48757294444445,
+            "min": 123.29272166666668,
+            "max": 155.90295233333333
+          }
+        },
+        "groups": 6,
+        "blocks": 79,
+        "relative_l2_improved": 1,
+        "relative_l2_tied": 0,
+        "relative_l2_worse": 5
+      },
+      "historical_baseline_noncontemporaneous": true,
+      "local_real_time_reduction_fraction": 0.1625459177729316,
+      "same_recording_residual_cosine_from_saved_l2": {
+        "mean": 0.9595358617793991,
+        "min": 0.9584471767863687,
+        "max": 0.9620813769957992,
+        "method": "(old_delta_l2^2 + new_delta_l2^2 - new_minus_old_l2^2)/(2*old_delta_l2*new_delta_l2), six original-recording frontend concatenations"
+      },
+      "cold_and_warmup": {
+        "cold_calls": 1,
+        "warmup_calls": 3,
+        "timings": "server-only because these are one original real block; excluded from formal and profile aggregates"
+      },
+      "independent_profile": {
+        "synthetic": {
+          "groups": 2,
+          "sum_per_group_ms_mean": 82.8316335,
+          "min": 82.164082,
+          "max": 83.499185
+        },
+        "real": {
+          "groups": 6,
+          "sum_per_group_ms_mean": 135.093583,
+          "min": 122.957155,
+          "max": 153.863773
+        }
+      },
+      "xrt": {
+        "unprofiled": {
+          "submitted": 289,
+          "completed": 289
+        },
+        "profile": {
+          "submitted": 95,
+          "completed": 95
+        }
+      },
+      "formal_calls": 285,
+      "profile_calls": 95,
+      "source_cache_unchanged": true,
+      "repeated_outputs_byte_stable": true,
+      "resources": {
+        "supervise-candidate": {
+          "elapsed_s": 56.195453886990435,
+          "peak_sampled_bytes": 1459896320,
+          "min_host_available_bytes": 23742988288,
+          "exit_code": 0,
+          "remaining_processes": {}
+        },
+        "supervise-cpu": {
+          "elapsed_s": 14.458658965071663,
+          "peak_sampled_bytes": 928473088,
+          "min_host_available_bytes": 23978962944,
+          "exit_code": 0,
+          "remaining_processes": {}
+        },
+        "supervise-summary": {
+          "elapsed_s": 0.27588436496444046,
+          "peak_sampled_bytes": 10063872,
+          "min_host_available_bytes": 24758595584,
+          "exit_code": 0,
+          "remaining_processes": {}
+        }
+      },
+      "whole_encoder_evaluated_here": false,
+      "local_real_relative_l2_mean_improved": false
+    }
+  ],
+  "cohort": {
+    "synthetic_blocks": 16,
+    "original_recordings": 6,
+    "real_blocks": 79,
+    "real_windows": 12
+  },
+  "new_npu_calls_total": 1152,
+  "call_accounting": "First old384 + first candidate384 + second candidate384; second old data reused, not recounted. Each384=cold1+warmup3+formal285+profile95.",
+  "cpu_gate": {
+    "max_abs": 0.0001,
+    "mean_abs": 1e-05,
+    "relative_l2": 0.0001
+  },
+  "historical_npu_gate": {
+    "policy": "configs/encoder-npu-policy.json",
+    "policy_sha256": "127d2fca0ed9f093f7ba53841815f777d8403a73adb4366c7f16b333cb8251ac",
+    "thresholds": {
+      "max_abs": 0.02,
+      "mean_abs": 0.002,
+      "relative_l2": 0.05
+    },
+    "scope": "Original M3 full [1,128,800] to [104,2048] synthetic Encoder engineering gate; unchanged, not reassigned as this frontend acceptance threshold."
+  },
+  "selection_boundary": "Neither candidate reduced the mean local real frontend relative L2; each had1 improved and5 worse original recordings. Complete Encoder six-recording CPU-primary/GPU-parallel numerical and latency screening is separate; development set, no recognition quality acceptance.",
+  "static_gelu_review": {
+    "old_assignment": {
+      "Conv": 68,
+      "Erf": 12,
+      "Div": 12,
+      "Mul": 24,
+      "Gemm": 16
+    },
+    "candidate_assignment": [
+      {
+        "Reshape": 2,
+        "Transpose": 2,
+        "Conv": 36,
+        "Div": 12,
+        "Erf": 12,
+        "Add": 51,
+        "Mul": 24,
+        "Concat": 4,
+        "Slice": 16,
+        "Gemm": 16
+      },
+      {
+        "Reshape": 2,
+        "Transpose": 2,
+        "Conv": 35,
+        "Div": 15,
+        "Erf": 15,
+        "Add": 50,
+        "Mul": 30,
+        "Concat": 4,
+        "Slice": 14,
+        "Gemm": 16
+      }
+    ],
+    "visible_backend_ir": "No saved MLIR/IR or optimized ONNX found in these compiled artifacts. Assignment retains expanded Erf GELU; it does not prove hardware fusion or accumulator boundaries.",
+    "hypothesis_only": "A future exact Erf-GELU fused expression may address a common bias; native support and a distinct lowering need evidence before another candidate. No third graph was coded or executed.",
+    "standard_semantics_reference": "https://onnx.ai/onnx/operators/onnx__Gelu.html"
+  },
+  "full_encoder_findings": "pending separate complete-call experiment",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "privacy": "Only synthetic and across-six-recording aggregates; no recording IDs, per-recording results, tensor values or raw logs."
+}

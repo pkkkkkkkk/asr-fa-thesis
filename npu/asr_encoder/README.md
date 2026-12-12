@@ -1,6 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-12）：四种窗口与6条真实录音已完成执行核验，误差传播和完整调用内部成本的[独立保存证据审计](../../experiments/encoder-diagnostics/README.md)已完成。原四轮GPU109.131 ms／录音、NPU318.449 ms／录音及24组均未更快的结论保留。新轻探针两窗session.run约315.899 ms／录音，独立profile的前端及24层Transformer均为主要成本，不能解释成纯设备时间；方法见[调用内部诊断](../../experiments/encoder-latency/README.md)。[数值来源分析](../../experiments/encoder-error/README.md)与独立二维加权V图补充传播、反事实和head边界证据，数值可接受性与识别质量仍待验证。当前保留现有图、四进程隔离与GPU基线，暂停将IPC、合进程、单层高精度或分块求和顺序作为主要改造方向；继续性能迁移需前端和Transformer可验证的联合节省或新的协同收益。真实输入与原边界见[真实Mel核查](../../experiments/encoder-real-mel/README.md)及[原调用成本](../../experiments/encoder-call-cost/README.md)，原batch8一次性编译仍非当前前置条件。
+当前进展（2026-12-12）：[同语义前端分块](../../experiments/encoder-frontopt/README.md)及[完整调用配对](../../experiments/encoder-optcall/README.md)已完成，见[独立核验与范围](../../experiments/encoder-optaudit/README.md)。首选in120/out120仅替换前端，四种shape的24层Transformer／末投影原生载荷不变；同轮原图NPU重测322.815 ms／录音降至285.538 ms，约减少11.55%，两轮各6组均更快。固定6条开发录音的CPU／GPU相对L2均值均下降、各1条变差，两种描述性差值区间均跨0，原800帧合成门槛仍未通过。保留首选为实验候选，原默认部署不切换；原四进程隔离、GPU路径和旧NPU工件保留，数值接受与识别质量未验收。历史四轮NPU318.449 ms及GPU109.131 ms来自另一批测量，本轮未重跑GPU。既有[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)和[数值来源](../../experiments/encoder-error/README.md)继续保留；原batch8一次性编译仍非当前前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 

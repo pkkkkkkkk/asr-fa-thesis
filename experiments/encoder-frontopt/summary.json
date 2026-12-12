@@ -1,0 +1,215 @@
+{
+  "synthetic": {
+    "old": {
+      "max_abs": {
+        "mean": 0.1037602424621582,
+        "min": 0.06467199325561523,
+        "max": 0.14284849166870117
+      },
+      "mean_abs": {
+        "mean": 0.01015649666038653,
+        "min": 0.0059052542448304515,
+        "max": 0.014407739075942607
+      },
+      "relative_l2": {
+        "mean": 0.019319626965359264,
+        "min": 0.010851104253245352,
+        "max": 0.02778814967747318
+      },
+      "absolute_l2": {
+        "mean": 4.362973605973494,
+        "min": 2.4541403923332625,
+        "max": 6.271806819613724
+      },
+      "reference_l2": {
+        "mean": 225.93290410984457,
+        "min": 225.7007714586353,
+        "max": 226.1650367610538
+      },
+      "actual_l2": {
+        "mean": 226.33597270697612,
+        "min": 226.21327114144475,
+        "max": 226.45867427250752
+      },
+      "cosine": {
+        "mean": 0.999780991393681,
+        "min": 0.9996208207285087,
+        "max": 0.9999411620588533
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 97.77973316666666,
+        "min": 97.70569766666667,
+        "max": 97.85376866666667
+      }
+    },
+    "candidate": {
+      "max_abs": {
+        "mean": 0.09947264194488525,
+        "min": 0.056096792221069336,
+        "max": 0.14284849166870117
+      },
+      "mean_abs": {
+        "mean": 0.010090027290607723,
+        "min": 0.005910908794956089,
+        "max": 0.014269145786259357
+      },
+      "relative_l2": {
+        "mean": 0.019215941578223802,
+        "min": 0.010855841217444536,
+        "max": 0.027576041939003065
+      },
+      "absolute_l2": {
+        "mean": 4.33957283371209,
+        "min": 2.455211728015507,
+        "max": 6.223933939408673
+      },
+      "reference_l2": {
+        "mean": 225.93290410984457,
+        "min": 225.7007714586353,
+        "max": 226.1650367610538
+      },
+      "actual_l2": {
+        "mean": 226.35764601533907,
+        "min": 226.20344377494342,
+        "max": 226.5118482557347
+      },
+      "cosine": {
+        "mean": 0.9997843380144624,
+        "min": 0.9996275762516779,
+        "max": 0.9999410997772469
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 78.37193983333333,
+        "min": 77.17726066666667,
+        "max": 79.566619
+      }
+    },
+    "groups": 2,
+    "blocks": 16,
+    "relative_l2_improved": 1,
+    "relative_l2_tied": 0,
+    "relative_l2_worse": 1
+  },
+  "real": {
+    "old": {
+      "max_abs": {
+        "mean": 0.1885347863038381,
+        "min": 0.1721172332763672,
+        "max": 0.22437286376953125
+      },
+      "mean_abs": {
+        "mean": 0.011587233558486771,
+        "min": 0.011030713863172923,
+        "max": 0.012587116582136123
+      },
+      "relative_l2": {
+        "mean": 0.02049516597823241,
+        "min": 0.019834193526127003,
+        "max": 0.021926784431605336
+      },
+      "absolute_l2": {
+        "mean": 6.69103780153291,
+        "min": 6.120529671470505,
+        "max": 7.400778305350354
+      },
+      "reference_l2": {
+        "mean": 326.4131358878665,
+        "min": 308.58475104662614,
+        "max": 353.55260876838236
+      },
+      "actual_l2": {
+        "mean": 328.74166889687626,
+        "min": 310.5790576426665,
+        "max": 356.3295077060987
+      },
+      "cosine": {
+        "mean": 0.9998165229267301,
+        "min": 0.9997925331890603,
+        "max": 0.9998253149091088
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 161.78507672222221,
+        "min": 146.74436266666666,
+        "max": 184.41891999999999
+      }
+    },
+    "candidate": {
+      "max_abs": {
+        "mean": 0.1841934621334076,
+        "min": 0.1715388298034668,
+        "max": 0.22437286376953125
+      },
+      "mean_abs": {
+        "mean": 0.01160611599875429,
+        "min": 0.011070966082933108,
+        "max": 0.01262319528430931
+      },
+      "relative_l2": {
+        "mean": 0.020524393512447475,
+        "min": 0.01976620496964925,
+        "max": 0.022010428670996483
+      },
+      "absolute_l2": {
+        "mean": 6.700794940556361,
+        "min": 6.099549439695798,
+        "max": 7.410940128004605
+      },
+      "reference_l2": {
+        "mean": 326.4131358878665,
+        "min": 308.58475104662614,
+        "max": 353.55260876838236
+      },
+      "actual_l2": {
+        "mean": 328.7536524561328,
+        "min": 310.5742972619133,
+        "max": 356.331716957068
+      },
+      "cosine": {
+        "mean": 0.9998161790173162,
+        "min": 0.999791302378718,
+        "max": 0.9998265508541464
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 128.37519755555556,
+        "min": 115.98331266666668,
+        "max": 145.714369
+      }
+    },
+    "groups": 6,
+    "blocks": 79,
+    "relative_l2_improved": 1,
+    "relative_l2_tied": 0,
+    "relative_l2_worse": 5
+  },
+  "schema_version": 1,
+  "status": "completed_local_frontend_screen",
+  "in_tile": 120,
+  "out_tile": 120,
+  "source_run": "results/encoder-frontopt/20261212T090940Z-ae19e5",
+  "candidate_graph_sha256": "72ade1e65e979793328fb59ddf008d9d9caa6dde3361159c97108ed49cd251dc",
+  "candidate_rai_sha256": "ecd7780d0a068ed202fc806927167b1ae7c6141b051d348b2e2afc9638da1567",
+  "candidate_contract": {
+    "input_name": "mel",
+    "input_shape": [
+      1,
+      128,
+      100
+    ],
+    "input_dtype": "float32",
+    "output_name": "positioned",
+    "output_shape": [
+      13,
+      1024
+    ],
+    "output_dtype": "float32"
+  },
+  "formal_calls_per_model": 285,
+  "cold_calls_per_model": 1,
+  "warmup_calls_per_model": 3,
+  "profile_calls_per_model": 95,
+  "total_npu_calls_per_model": 384,
+  "model_arithmetic_cpu_fallback": false,
+  "interpretation": "Front100 local screening only; full six-recording Encoder CPU-primary/GPU-parallel and latency outcome requires replacement in original complete call. Development set, no quality acceptance.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false
+}

@@ -1,0 +1,220 @@
+{
+  "synthetic": {
+    "old": {
+      "max_abs": {
+        "mean": 0.1037602424621582,
+        "min": 0.06467199325561523,
+        "max": 0.14284849166870117
+      },
+      "mean_abs": {
+        "mean": 0.01015649666038653,
+        "min": 0.0059052542448304515,
+        "max": 0.014407739075942607
+      },
+      "relative_l2": {
+        "mean": 0.019319626965359264,
+        "min": 0.010851104253245352,
+        "max": 0.02778814967747318
+      },
+      "absolute_l2": {
+        "mean": 4.362973605973494,
+        "min": 2.4541403923332625,
+        "max": 6.271806819613724
+      },
+      "reference_l2": {
+        "mean": 225.93290410984457,
+        "min": 225.7007714586353,
+        "max": 226.1650367610538
+      },
+      "actual_l2": {
+        "mean": 226.33597270697612,
+        "min": 226.21327114144475,
+        "max": 226.45867427250752
+      },
+      "cosine": {
+        "mean": 0.999780991393681,
+        "min": 0.9996208207285087,
+        "max": 0.9999411620588533
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 97.77973316666666,
+        "min": 97.70569766666667,
+        "max": 97.85376866666667
+      }
+    },
+    "candidate": {
+      "max_abs": {
+        "mean": 0.1037602424621582,
+        "min": 0.06467199325561523,
+        "max": 0.14284849166870117
+      },
+      "mean_abs": {
+        "mean": 0.009869317893522779,
+        "min": 0.005907790899093776,
+        "max": 0.01383084488795178
+      },
+      "relative_l2": {
+        "mean": 0.018683720517354112,
+        "min": 0.010876346543360022,
+        "max": 0.026491094491348198
+      },
+      "absolute_l2": {
+        "mean": 4.219454889642936,
+        "min": 2.45984931580498,
+        "max": 5.979060463480892
+      },
+      "reference_l2": {
+        "mean": 225.93290410984457,
+        "min": 225.7007714586353,
+        "max": 226.1650367610538
+      },
+      "actual_l2": {
+        "mean": 226.3077069854583,
+        "min": 226.2073634782183,
+        "max": 226.4080504926983
+      },
+      "cosine": {
+        "mean": 0.9997979914646321,
+        "min": 0.9996551018097453,
+        "max": 0.999940881119519
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 81.74050933333334,
+        "min": 81.39861233333333,
+        "max": 82.08240633333332
+      }
+    },
+    "groups": 2,
+    "blocks": 16,
+    "relative_l2_improved": 1,
+    "relative_l2_tied": 0,
+    "relative_l2_worse": 1
+  },
+  "real": {
+    "old": {
+      "max_abs": {
+        "mean": 0.1885347863038381,
+        "min": 0.1721172332763672,
+        "max": 0.22437286376953125
+      },
+      "mean_abs": {
+        "mean": 0.011587233558486771,
+        "min": 0.011030713863172923,
+        "max": 0.012587116582136123
+      },
+      "relative_l2": {
+        "mean": 0.02049516597823241,
+        "min": 0.019834193526127003,
+        "max": 0.021926784431605336
+      },
+      "absolute_l2": {
+        "mean": 6.69103780153291,
+        "min": 6.120529671470505,
+        "max": 7.400778305350354
+      },
+      "reference_l2": {
+        "mean": 326.4131358878665,
+        "min": 308.58475104662614,
+        "max": 353.55260876838236
+      },
+      "actual_l2": {
+        "mean": 328.74166889687626,
+        "min": 310.5790576426665,
+        "max": 356.3295077060987
+      },
+      "cosine": {
+        "mean": 0.9998165229267301,
+        "min": 0.9997925331890603,
+        "max": 0.9998253149091088
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 161.78507672222221,
+        "min": 146.74436266666666,
+        "max": 184.41891999999999
+      }
+    },
+    "candidate": {
+      "max_abs": {
+        "mean": 0.1784995198249817,
+        "min": 0.16275036334991455,
+        "max": 0.19409966468811035
+      },
+      "mean_abs": {
+        "mean": 0.011615555124256353,
+        "min": 0.01107550475519886,
+        "max": 0.012608946224756251
+      },
+      "relative_l2": {
+        "mean": 0.020522070774047732,
+        "min": 0.01976372946372264,
+        "max": 0.02195326450818462
+      },
+      "absolute_l2": {
+        "mean": 6.700261516438008,
+        "min": 6.098785536315721,
+        "max": 7.42472295217228
+      },
+      "reference_l2": {
+        "mean": 326.4131358878665,
+        "min": 308.58475104662614,
+        "max": 353.55260876838236
+      },
+      "actual_l2": {
+        "mean": 328.74997657259684,
+        "min": 310.5733104243382,
+        "max": 356.3326749704211
+      },
+      "cosine": {
+        "mean": 0.999816152157364,
+        "min": 0.9997922759142303,
+        "max": 0.9998265784369232
+      },
+      "per_group_unprofiled_sum_ms": {
+        "mean": 135.48757294444445,
+        "min": 123.29272166666668,
+        "max": 155.90295233333333
+      }
+    },
+    "groups": 6,
+    "blocks": 79,
+    "relative_l2_improved": 1,
+    "relative_l2_tied": 0,
+    "relative_l2_worse": 5
+  },
+  "schema_version": 1,
+  "status": "completed_local_frontend_screen",
+  "in_tile": 160,
+  "out_tile": 96,
+  "source_run": "results/encoder-frontopt/in160-out96-20261212T091343Z-45c168",
+  "candidate_graph_sha256": "9c001aee754407121aee8da35698d486f9c3bbfcfe6cc5a6b65e7851e7a8b9be",
+  "candidate_rai_sha256": "1e5b67ffea3cdb26be3f68f7d5402102ef6d5a99a923807b5bb5691aab4c91b0",
+  "candidate_contract": {
+    "input_name": "mel",
+    "input_shape": [
+      1,
+      128,
+      100
+    ],
+    "input_dtype": "float32",
+    "output_name": "positioned",
+    "output_shape": [
+      13,
+      1024
+    ],
+    "output_dtype": "float32"
+  },
+  "formal_calls_per_model": 285,
+  "cold_calls_per_model": 1,
+  "warmup_calls_per_model": 3,
+  "profile_calls_per_model": 95,
+  "total_npu_calls_per_model": 384,
+  "model_arithmetic_cpu_fallback": false,
+  "interpretation": "Front100 local screening only; full six-recording Encoder CPU-primary/GPU-parallel and latency outcome requires replacement in original complete call. Development set, no quality acceptance.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "baseline_comparison": {
+    "source_run": "/home/aup/work/asr-fa-thesis/results/encoder-frontopt/20261212T090940Z-ae19e5",
+    "historical_noncontemporaneous": true,
+    "new_old_npu_calls_this_run": 0
+  }
+}
