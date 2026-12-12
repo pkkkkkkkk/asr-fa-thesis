@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "stage": "saved-800-synthetic-arrays",
+  "source_run": "results/encoder-deployment/20261210T165040Z-c966bf",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "claim": "Cumulative error growth is concentrated at specific stages rather than equal local error at all stages.",
+      "control": "Compare cumulative, actual-chain-input local, and original-CPU-input local errors independently at all 26 boundaries."
+    },
+    {
+      "id": "H2",
+      "claim": "A relative-L2 jump can reflect output norm contraction, propagated error gain, local residual alignment, or their combination.",
+      "control": "Record both signal norms, absolute L2, propagated/local vectors and their dot product and angle."
+    },
+    {
+      "id": "H3",
+      "claim": "The prior missing-data failure pattern is absent from these saved stage outputs.",
+      "control": "Check byte lengths, finite values, wholly zero rows/columns against nonzero CPU references, and input/output SHA chain; per-head tensors are unavailable."
+    }
+  ],
+  "allowed_work": "CPU saved-array analysis only; no model loading, no new model/device execution, no real audio",
+  "timing_scope": "array loading, SHA checks, reductions and report writing; no Encoder latency claim",
+  "acceptance": [
+    "All 142 saved first outputs and contracts match recorded SHA/shape/finite metrics; all links match bytewise.",
+    "52 stage/case records distinguish the three comparisons and give norms, absolute and relative errors, cosine, quantiles and token/channel aggregates.",
+    "Propagation plus local residual reconstructs cumulative delta; squared norms and cross term close within FP64 diagnostic tolerance.",
+    "Child exits zero, resource evidence is durable, and no owned descendants remain."
+  ],
+  "stop_conditions": [
+    "Startup MemAvailable below 16GiB, host reserve below 8GiB, shared lock unavailable, or preexisting model processes",
+    "6GiB per-process address-space limit or 4GiB sampled child-tree RSS stop threshold",
+    "240 seconds per analysis child or 600 seconds outer deadline",
+    "Any provenance, finite/shape, metric, chain-link, or decomposition assertion failure"
+  ],
+  "resource_policy": {
+    "logical_cpus": 2,
+    "address_space_gib": 6,
+    "sampled_tree_rss_stop_gib": 4,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "child_deadline_s": 240,
+    "outer_deadline_s": 600,
+    "cleanup": "Only TERM owned processes verified by proc start identity; project guarded supervisor; private tmux independent of SSH."
+  },
+  "numerical_acceptance": "pending; historical thresholds unchanged",
+  "quality_evaluated": false
+}

@@ -1,6 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-11）：四种窗口及6条真实录音已完成实际执行核验。完整调用四轮配对结果为GPU109.131 ms／录音、NPU进程隔离方案318.449 ms／录音，24组配对中NPU均未更快；当前实现未获得调用延迟收益，GPU保留为延迟基线。功能执行与性能、最终识别质量分别判读。方法、初始化开销和边界见[完整调用成本](../../experiments/encoder-call-cost/README.md)，真实数据与数值诊断见[真实Mel核查](../../experiments/encoder-real-mel/README.md)；原batch8一次性编译不作为当前前置条件。
+当前进展（2026-12-12）：四种窗口与6条真实录音已完成执行核验，误差传播和完整调用内部成本的[独立保存证据审计](../../experiments/encoder-diagnostics/README.md)已完成。原四轮GPU109.131 ms／录音、NPU318.449 ms／录音及24组均未更快的结论保留。新轻探针两窗session.run约315.899 ms／录音，独立profile的前端及24层Transformer均为主要成本，不能解释成纯设备时间；方法见[调用内部诊断](../../experiments/encoder-latency/README.md)。[数值来源分析](../../experiments/encoder-error/README.md)与独立二维加权V图补充传播、反事实和head边界证据，数值可接受性与识别质量仍待验证。当前保留现有图、四进程隔离与GPU基线，暂停将IPC、合进程、单层高精度或分块求和顺序作为主要改造方向；继续性能迁移需前端和Transformer可验证的联合节省或新的协同收益。真实输入与原边界见[真实Mel核查](../../experiments/encoder-real-mel/README.md)及[原调用成本](../../experiments/encoder-call-cost/README.md)，原batch8一次性编译仍非当前前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 

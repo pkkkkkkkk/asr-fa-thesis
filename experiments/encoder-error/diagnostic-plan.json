@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "hypothesis": "Inspect candidate Softmax, weighted-V and GELU for numerical discrepancy and missing-head patterns suggested by CPU perturbation response",
+  "source_run": "results/encoder-deployment/20261210T165040Z-c966bf",
+  "stage": "block23",
+  "main": "v699",
+  "taps": {
+    "v685": [
+      16,
+      104,
+      104
+    ],
+    "v686": [
+      16,
+      104,
+      64
+    ],
+    "v697": [
+      104,
+      4096
+    ]
+  },
+  "lowering": "existing tile1024x512-heads, independent new graph with additional outputs only",
+  "inputs": "zero/reference, random/reference, zero/chain, random/chain, original same-input saved cases",
+  "controls": [
+    "CPU plain final vs saved expected, diagnostic final vs plain, taps vs saved original CPU taps",
+    "Save all three repeated main and tap arrays with SHA/shape/dtype",
+    "Diagnostic main vs original untapped NPU main bytewise and three metrics",
+    "Actual head axis/shape, missing whole heads, Softmax row sums, GELU missing rows/columns"
+  ],
+  "cpu_semantic_gate": {
+    "max_abs": 0.0001,
+    "mean_abs": 1e-05,
+    "relative_l2": 0.0001
+  },
+  "placement_evidence": "Raw operator_assignment, ORT profile, strict no CPU-only retry, XRT before/after own PID; record changed placement independently",
+  "interpretation": "Tap outputs represent separate diagnostic graph; additional outputs may change placement/precision/synchronization. Equal main bytes do not prove original intermediate values. No root-cause inference.",
+  "timing_scope": "CPU semantic checks and NPU compile/session/inference diagnostics; no stable deployment latency claim",
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_rss_stop_gib": 4,
+    "cpu_deadline_s": 180,
+    "npu_as_gib": 12,
+    "npu_rss_stop_gib": 8,
+    "npu_deadline_s": 300,
+    "outer_deadline_s": 600
+  },
+  "stop_conditions": [
+    "Shared lock busy, model process preexists, startup or host reserve threshold",
+    "CPU semantic gate failure, resource/deadline stop, requested provider fails",
+    "Finite/shape/repeat or XRT assertion failure; preserve evidence and do not retry"
+  ],
+  "cleanup": "Project guarded supervisor; TERM verified owned processes only; private detached tmux shared lock",
+  "raw_data": "Server-only ignored results; anonymous synthetic aggregate publication",
+  "numerical_acceptance": "pending; historical thresholds unchanged",
+  "quality_evaluated": false,
+  "scope": "One independent block23 three-tap graph, four synthetic inputs x3; its original failed run remains preserved and is not retried."
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "hypothesis": "Exposing only existing v688 [104,1024], same dimensionality as the main output, may avoid the independent three-tap output-layout compiler failure",
+  "not_a_retry_of_previous_graph": true,
+  "preserved_negative_run": "results/encoder-error/block23-taps-20261212T025719Z-8f93a8",
+  "source_run": "results/encoder-deployment/20261210T165040Z-c966bf",
+  "main": "v699",
+  "taps": {
+    "v688": [
+      104,
+      1024
+    ]
+  },
+  "head_mapping": "Verify original v686->[Transpose perm1,0,2]v687->[Reshape -1,1024]v688; prove CPU saved values bitwise satisfy v688.reshape(104,16,64).transpose(1,0,2)==v686 for all four inputs",
+  "controls": [
+    "Original CPU plain vs saved expected; new lowered diagnostic vs plain and saved original CPU v688",
+    "Four same original synthetic reference/chain inputs each three complete repetitions; save every main/tap array",
+    "Diagnostic main vs original untapped NPU main bytewise/three metrics; infer head values only using verified inverse layout",
+    "Finite/shape and three-run all-output byte equality; per-head errors and whole-head absence against corresponding CPU tensor"
+  ],
+  "cpu_gate": {
+    "max_abs": 0.0001,
+    "mean_abs": 1e-05,
+    "relative_l2": 0.0001
+  },
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_rss_stop_gib": 4,
+    "cpu_deadline_s": 180,
+    "npu_as_gib": 12,
+    "npu_rss_stop_gib": 8,
+    "npu_deadline_s": 300,
+    "outer_deadline_s": 600
+  },
+  "placement_evidence": "raw assignment, ORT profile, strict requested provider, XRT own PID before/after, durable resources, exit and owned-process cleanup",
+  "stop_conditions": [
+    "Shared lock busy or host/resource thresholds",
+    "CPU semantics or mapping proof fails",
+    "Provider/compile/finite/shape/repeat/XRT failure; stop and preserve; no further retry/scope expansion"
+  ],
+  "interpretation": "New diagnostic graph only. Same main bytes do not prove original internal outputs; no hardware root-cause or quality acceptance claim.",
+  "raw_data": "Server-only ignored results; publish synthetic aggregates only",
+  "numerical_acceptance": "pending; historical thresholds unchanged",
+  "quality_evaluated": false,
+  "scope": "One separate smaller existing-v688 output graph; preserve prior three-tap failure, no subsequent scope expansion after this boundary."
+}

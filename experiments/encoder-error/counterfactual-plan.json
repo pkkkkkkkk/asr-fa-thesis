@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "source_run": "results/encoder-deployment/20261210T165040Z-c966bf",
+  "hypotheses": [
+    {
+      "id": "CF1",
+      "claim": "FP32 suffix replay from saved actual NPU cuts localizes recoverable earlier versus later error",
+      "controls": "cuts hidden0/21/23/24, original CPU input control per cut, common final CPU embedding denominator"
+    },
+    {
+      "id": "CF2",
+      "claim": "CPU stage maps amplify incoming perturbation near block18/23 and post-LN/projector nodes",
+      "controls": "Same original CPU stage with CPU reference input versus actual NPU chain input; expose nodes only in separate diagnostic CPU graph; final semantic comparison to saved CPU expected"
+    },
+    {
+      "id": "CF3",
+      "claim": "Explicit BF16 boundary models may account for part of the visible projector residual",
+      "controls": "Block23 FFN-down actual K=4x1024 and N=2x512 FP32 partial sums forward/reverse/tree with bias early/late and explicit partial/add BF16. MLP2 actual K=1024 unsplit, N=4x512; input/weight/bias/output RNE separately and full post-LN/GELU/MLP projector boundaries. Compare residual norm and direction against actual same-input NPU stage; no hardware root-cause inference."
+    }
+  ],
+  "timing_scope": "CPU loading and diagnostic/reference forwards only; no deployment latency claim",
+  "acceptance": [
+    "Original CPU control suffix replay max/mean/relative L2 <=1e-4/1e-5/1e-4",
+    "Diagnostic CPU final output and pure FP32 projector baseline agree with saved CPU expected under same gate",
+    "BF16 positive/negative midpoint tie tests match exact even-bit expected values",
+    "All simulated residuals share same actual/CPU target inputs and denominator and are marked diagnostic",
+    "Each child exits zero with durable resource and cleanup evidence"
+  ],
+  "stop_conditions": [
+    "Shared lock busy or preexisting model processes",
+    "Startup MemAvailable <16GiB or runtime reserve <8GiB",
+    "6GiB address space or 4GiB sampled tree RSS",
+    "Each child >240s or each outer task >600s",
+    "Any provenance, finite, shape or CPU semantic gate assertion failure"
+  ],
+  "resource_policy": {
+    "logical_cpus": 2,
+    "address_space_gib": 6,
+    "sampled_tree_rss_stop_gib": 4,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "child_deadline_s": 240,
+    "outer_deadline_s": 600,
+    "cleanup": "Project guarded supervisor, TERM verified owned processes only, shared lock, detached private tmux"
+  },
+  "model_placement": "CPU only; no NPU/GPU; deployment graphs unchanged",
+  "numerical_acceptance": "pending; historical thresholds unchanged",
+  "quality_evaluated": false
+}

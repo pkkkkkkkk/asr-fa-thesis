@@ -1,0 +1,899 @@
+{
+  "status": "passed_saved_encoder_latency_audit",
+  "version": "latency-probe-v1",
+  "source_run": "results/encoder-latency/20261212T025052Z-1187bb",
+  "recordings": 6,
+  "formal_windows_per_mode": 24,
+  "inference_window_calls": 92,
+  "control_windows_without_inference": 48,
+  "xrt_submitted_completed": 2887,
+  "initialization": {
+    "main": {
+      "four_worker_spawn_to_ready_sum_ms": 44180.841576,
+      "four_session_constructor_sum_ms": 43873.653297,
+      "scope": "fresh four shape-isolated processes/sessions, sequential initialization, OS file cache unchanged"
+    },
+    "diagnostic": {
+      "four_worker_spawn_to_ready_sum_ms": 45637.589067,
+      "four_session_constructor_sum_ms": 45315.858776,
+      "scope": "fresh four shape-isolated processes/sessions, sequential initialization, OS file cache unchanged"
+    }
+  },
+  "probe_perturbation_AB_BA": {
+    "formal": {
+      "B_minus_A_ms": {
+        "count": 12,
+        "mean_ms": 0.18411574999999894,
+        "median_ms": -0.2905164999999954,
+        "p95_ms": 3.961124950000003,
+        "min_ms": -2.8719019999999773,
+        "max_ms": 7.280754999999999
+      },
+      "ratio_of_mean_B_over_A": 1.0005806721881996
+    },
+    "control": {
+      "B_minus_A_ms": {
+        "count": 12,
+        "mean_ms": -0.11804075,
+        "median_ms": -0.09010300000000004,
+        "p95_ms": 0.14655154999999986,
+        "min_ms": -0.5233929999999999,
+        "max_ms": 0.21537799999999996
+      },
+      "ratio_of_mean_B_over_A": 0.8661170222871284
+    }
+  },
+  "diagnostic_formal_recording_profile_ms": {
+    "model_run_ms": {
+      "count": 6,
+      "mean_ms": 318.8835,
+      "median_ms": 308.004,
+      "p95_ms": 351.7985,
+      "min_ms": 297.854,
+      "max_ms": 353.451
+    },
+    "provider_union_ms": {
+      "count": 6,
+      "mean_ms": 318.53933333333333,
+      "median_ms": 307.666,
+      "p95_ms": 351.391,
+      "min_ms": 297.53499999999997,
+      "max_ms": 353.017
+    },
+    "provider_sum_ms": {
+      "count": 6,
+      "mean_ms": 318.53933333333333,
+      "median_ms": 307.666,
+      "p95_ms": 351.391,
+      "min_ms": 297.53499999999997,
+      "max_ms": 353.017
+    },
+    "provider_overlap_ms": {
+      "count": 6,
+      "mean_ms": 0.0,
+      "median_ms": 0.0,
+      "p95_ms": 0.0,
+      "min_ms": 0.0,
+      "max_ms": 0.0
+    },
+    "outside_provider_union_ms": {
+      "count": 6,
+      "mean_ms": 0.3441666666666666,
+      "median_ms": 0.3245,
+      "p95_ms": 0.41425,
+      "min_ms": 0.308,
+      "max_ms": 0.434
+    },
+    "frontend_union_ms": {
+      "count": 6,
+      "mean_ms": 163.41400000000002,
+      "median_ms": 156.04950000000002,
+      "p95_ms": 185.4935,
+      "min_ms": 148.727,
+      "max_ms": 185.578
+    },
+    "transformer_union_ms": {
+      "count": 6,
+      "mean_ms": 153.3575,
+      "median_ms": 150.253,
+      "p95_ms": 163.57925,
+      "min_ms": 147.10899999999998,
+      "max_ms": 164.91199999999998
+    },
+    "projection_union_ms": {
+      "count": 6,
+      "mean_ms": 1.5883333333333334,
+      "median_ms": 1.4405000000000001,
+      "p95_ms": 2.12125,
+      "min_ms": 1.413,
+      "max_ms": 2.333
+    },
+    "cpu_split_union_ms": {
+      "count": 6,
+      "mean_ms": 0.10683333333333334,
+      "median_ms": 0.10450000000000001,
+      "p95_ms": 0.11725000000000001,
+      "min_ms": 0.099,
+      "max_ms": 0.11800000000000001
+    },
+    "cpu_concat_union_ms": {
+      "count": 6,
+      "mean_ms": 0.07266666666666666,
+      "median_ms": 0.072,
+      "p95_ms": 0.08725,
+      "min_ms": 0.059,
+      "max_ms": 0.091
+    }
+  },
+  "diagnostic_formal_profile_event_counts": {
+    "cpu_split": 12,
+    "frontend": 79,
+    "cpu_concat": 12,
+    "transformer": 288,
+    "projection": 12
+  },
+  "diagnostic_formal_xrt_completed": 379,
+  "same_machine_clock_checks": {
+    "count": 72,
+    "roundtrip_ms": {
+      "count": 72,
+      "mean_ms": 0.02978502777777778,
+      "median_ms": 0.01318,
+      "p95_ms": 0.07485250000000011,
+      "min_ms": 0.00743,
+      "max_ms": 0.588682
+    },
+    "zero_offset_in_all_brackets": true
+  },
+  "ort_profile_clock_api_agrees_all_workers": false,
+  "ort_profile_clock_mapping": {
+    "formula": "profiling_start_time_ns - clock_samples.realtime_ns + clock_samples.perf_ns",
+    "all_mapped_api_starts_within_feasible_perf_offset_intervals": true,
+    "distance_to_interval_center_us": {
+      "min": 5.334,
+      "max": 7.88
+    },
+    "feasible_offset_interval_width_us": {
+      "min": 38.618,
+      "max": 43.551
+    },
+    "scope": "API start agrees with a realtime epoch; direct comparison to perf offsets is a different-domain comparison. Mapping uses adjacent sampled clocks and is bounded, not exact. Attribution uses same-domain worker/parent durations or ordinal-linked relative ORT events."
+  },
+  "model_sha256_by_shape": {
+    "800": "634f098d778ad4b515954c3feeace3233841bce4f80535fd6ae35c3565d430a2",
+    "400": "5843f560c541799a88b06d9951092aa9b72b506cf6ccab709f962412d51f9218",
+    "500": "33a3674263152efca3d023d7f04c26b1f874e7cc25674fc87315c57f14fc3563",
+    "700": "138478ba88f81bca7667219eaf4fdacf7372651c581f2a654986ee82b40ddd60"
+  },
+  "all_output_bytes_finite_shapes_order_missing_row_column_checks": true,
+  "peak_sampled_tree_rss_bytes": 2080292864,
+  "minimum_host_available_bytes": 20646297600,
+  "own_accel_engine_counter_available": false,
+  "intervals": "external_envelope = parent synchronous backend wall minus nested worker session.run (or cached-output lookup); includes dispatch, serialization, transfer, return and scheduling; receive spans overlap the worker run and must not be added",
+  "cpu_time": "process_time_ns includes host process threads; reported beside wall time, never subtracted as pure device time",
+  "profile_scope": "separate group, profile enabled, four fresh sessions, one first + three warmups per shape then 12 formal windows; ordinal/request association and PID XRT intervals verified",
+  "control_scope": "cached same-byte outputs in the same resident worker processes; no inference; a counterfactual scale comparison, not removable/recoverable overhead",
+  "receive_intervals": "worker request_receive begins while idle; parent response_receive includes worker execution; clip to request parent_backend before union/exclusive analysis; raw spans are not transfer cost",
+  "device_time_separated": false,
+  "os_file_cache_cleared": false,
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "end_to_end_pipeline_measured": false,
+  "extra_inference_during_audit": false,
+  "gpu_comparison": "historical same-batch four-round 109.131313625 ms mean; no new GPU inference; new NPU A/B is not a simultaneous GPU comparison",
+  "p95_scope": "empirical on repeated fixed six recordings; no population-tail claim",
+  "round_mode_recording_call_ms": {
+    "formal_r1_A": {
+      "count": 6,
+      "mean_ms": 317.10140966666665,
+      "median_ms": 307.04891050000003,
+      "p95_ms": 346.01465625000003,
+      "min_ms": 298.276744,
+      "max_ms": 346.235221
+    },
+    "formal_r1_B": {
+      "count": 6,
+      "mean_ms": 316.4610078333333,
+      "median_ms": 306.133287,
+      "p95_ms": 345.36754975,
+      "min_ms": 297.972738,
+      "max_ms": 345.471381
+    },
+    "formal_r2_B": {
+      "count": 6,
+      "mean_ms": 318.05417866666664,
+      "median_ms": 306.0021635,
+      "p95_ms": 351.67248275,
+      "min_ms": 297.258668,
+      "max_ms": 352.546289
+    },
+    "formal_r2_A": {
+      "count": 6,
+      "mean_ms": 317.04554533333334,
+      "median_ms": 306.7799085,
+      "p95_ms": 347.1708835,
+      "min_ms": 297.695572,
+      "max_ms": 347.806
+    },
+    "control_r1_A": {
+      "count": 6,
+      "mean_ms": 0.9181265,
+      "median_ms": 0.911958,
+      "p95_ms": 1.12169825,
+      "min_ms": 0.694401,
+      "max_ms": 1.186605
+    },
+    "control_r1_B": {
+      "count": 6,
+      "mean_ms": 0.8729006666666667,
+      "median_ms": 0.8959785,
+      "p95_ms": 0.954923,
+      "min_ms": 0.663212,
+      "max_ms": 0.955218
+    },
+    "control_r2_B": {
+      "count": 6,
+      "mean_ms": 0.6543599999999999,
+      "median_ms": 0.686071,
+      "p95_ms": 0.787455,
+      "min_ms": 0.494134,
+      "max_ms": 0.79502
+    },
+    "control_r2_A": {
+      "count": 6,
+      "mean_ms": 0.8452156666666667,
+      "median_ms": 0.782185,
+      "p95_ms": 1.17898,
+      "min_ms": 0.642781,
+      "max_ms": 1.271264
+    }
+  },
+  "arithmetic_scenarios": {
+    "measured_B_full_call_mean_ms": 317.25759325,
+    "measured_B_session_run_sum_mean_ms": 315.8988576666667,
+    "all_session_external_wall_mean_ms": 1.3587355833333277,
+    "backend_external_envelope_mean_ms": 1.2131593333333335,
+    "zero_all_session_external_time_other_terms_fixed_ms": 315.8988576666667,
+    "historical_GPU_mean_ms": 109.131313625,
+    "zero_external_still_above_historical_GPU_by_ms": 206.76754404166667,
+    "zero_one_profile_EPContext_class_other_terms_fixed_ms": {
+      "frontend": 157.58675916666667,
+      "transformer": 167.6432591666667,
+      "projection": 319.4124258333334
+    },
+    "scope": "arithmetic scenarios only, holding other measured terms fixed; not physical lower bounds or achievable/recoverable speedups; profile group and historical GPU have different sampling/diagnostic conditions"
+  },
+  "profile_vs_nonprofile_scale": {
+    "profile_complete_recording_mean_ms": 321.0007591666667,
+    "nonprofile_B_complete_recording_mean_ms": 317.25759325,
+    "difference_ms": 3.743165916666669,
+    "ratio": 1.0117985069429594,
+    "scope": "separate fresh-session diagnostic group vs two-round B; difference includes group/order/state/counter sampling effects and cannot be attributed solely to profiling"
+  },
+  "measurements": {
+    "main_formal_A": {
+      "total_ms": {
+        "count": 12,
+        "mean_ms": 317.0734775,
+        "median_ms": 306.894482,
+        "p95_ms": 346.94207155,
+        "min_ms": 297.695572,
+        "max_ms": 347.806
+      },
+      "prepare_ms": {
+        "count": 12,
+        "mean_ms": 0.0244265,
+        "median_ms": 0.02506,
+        "p95_ms": 0.028314,
+        "min_ms": 0.01882,
+        "max_ms": 0.02871
+      },
+      "backend_ms": {
+        "count": 12,
+        "mean_ms": 316.8528166666667,
+        "median_ms": 306.759839,
+        "p95_ms": 346.4043962,
+        "min_ms": 297.558084,
+        "max_ms": 347.401005
+      },
+      "join_ms": {
+        "count": 12,
+        "mean_ms": 0.16118533333333335,
+        "median_ms": 0.0864635,
+        "p95_ms": 0.45426864999999983,
+        "min_ms": 0.05193,
+        "max_ms": 0.591052
+      },
+      "orchestration_residual_ms": {
+        "count": 12,
+        "mean_ms": 0.03504900000000791,
+        "median_ms": 0.03505000000000551,
+        "p95_ms": 0.04142500000002393,
+        "min_ms": 0.023639999999995776,
+        "max_ms": 0.04280000000003148
+      },
+      "parent_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 0.9349667500000001,
+        "median_ms": 0.8658935,
+        "p95_ms": 1.3691031,
+        "min_ms": 0.632162,
+        "max_ms": 1.375801
+      }
+    },
+    "main_formal_B": {
+      "total_ms": {
+        "count": 12,
+        "mean_ms": 317.25759325,
+        "median_ms": 306.133287,
+        "p95_ms": 350.62391525,
+        "min_ms": 297.258668,
+        "max_ms": 352.546289
+      },
+      "prepare_ms": {
+        "count": 12,
+        "mean_ms": 0.02346125,
+        "median_ms": 0.0225295,
+        "p95_ms": 0.027662049999999997,
+        "min_ms": 0.018680000000000002,
+        "max_ms": 0.027689
+      },
+      "backend_ms": {
+        "count": 12,
+        "mean_ms": 317.112017,
+        "median_ms": 306.0053385,
+        "p95_ms": 350.50004184999995,
+        "min_ms": 297.13106,
+        "max_ms": 352.43440999999996
+      },
+      "join_ms": {
+        "count": 12,
+        "mean_ms": 0.09814283333333333,
+        "median_ms": 0.086979,
+        "p95_ms": 0.16922559999999987,
+        "min_ms": 0.068769,
+        "max_ms": 0.263577
+      },
+      "orchestration_residual_ms": {
+        "count": 12,
+        "mean_ms": 0.023972166666674635,
+        "median_ms": 0.023465000000024258,
+        "p95_ms": 0.030918049999986597,
+        "min_ms": 0.019579999999925907,
+        "max_ms": 0.03461899999998877
+      },
+      "parent_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 0.8179944166666666,
+        "median_ms": 0.7927,
+        "p95_ms": 1.02792855,
+        "min_ms": 0.603571,
+        "max_ms": 1.032427
+      },
+      "worker_body_ms": {
+        "count": 12,
+        "mean_ms": 315.8988576666667,
+        "median_ms": 304.9375325,
+        "p95_ms": 348.93827175,
+        "min_ms": 296.163261,
+        "max_ms": 351.276836
+      },
+      "worker_body_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 5.243867083333333,
+        "median_ms": 5.1305525,
+        "p95_ms": 6.11191855,
+        "min_ms": 4.629509,
+        "max_ms": 6.1150970000000004
+      },
+      "external_envelope_ms": {
+        "count": 12,
+        "mean_ms": 1.2131593333333335,
+        "median_ms": 1.1812795,
+        "p95_ms": 1.5944678499999996,
+        "min_ms": 0.953417,
+        "max_ms": 1.892476
+      },
+      "dispatch_to_body_ms": {
+        "count": 12,
+        "mean_ms": 0.43820016666666667,
+        "median_ms": 0.426275,
+        "p95_ms": 0.4975635,
+        "min_ms": 0.387786,
+        "max_ms": 0.516093
+      },
+      "body_to_parent_return_ms": {
+        "count": 12,
+        "mean_ms": 0.7749591666666666,
+        "median_ms": 0.7300705000000001,
+        "p95_ms": 1.1588568999999995,
+        "min_ms": 0.548193,
+        "max_ms": 1.485041
+      }
+    },
+    "main_control_A": {
+      "total_ms": {
+        "count": 12,
+        "mean_ms": 0.8816710833333333,
+        "median_ms": 0.8894935,
+        "p95_ms": 1.2247015499999998,
+        "min_ms": 0.642781,
+        "max_ms": 1.271264
+      },
+      "prepare_ms": {
+        "count": 12,
+        "mean_ms": 0.011724083333333333,
+        "median_ms": 0.011419499999999999,
+        "p95_ms": 0.017811499999999997,
+        "min_ms": 0.0077800000000000005,
+        "max_ms": 0.02126
+      },
+      "backend_ms": {
+        "count": 12,
+        "mean_ms": 0.757437,
+        "median_ms": 0.82134,
+        "p95_ms": 0.950082,
+        "min_ms": 0.447514,
+        "max_ms": 0.9713780000000001
+      },
+      "join_ms": {
+        "count": 12,
+        "mean_ms": 0.0980835,
+        "median_ms": 0.047493999999999995,
+        "p95_ms": 0.24944104999999997,
+        "min_ms": 0.03553,
+        "max_ms": 0.278926
+      },
+      "orchestration_residual_ms": {
+        "count": 12,
+        "mean_ms": 0.014426500000000033,
+        "median_ms": 0.014614000000000078,
+        "p95_ms": 0.019728000000000055,
+        "min_ms": 0.010139999999999982,
+        "max_ms": 0.02360000000000005
+      },
+      "parent_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 0.50237525,
+        "median_ms": 0.4214795,
+        "p95_ms": 0.92996905,
+        "min_ms": 0.310356,
+        "max_ms": 0.983808
+      }
+    },
+    "main_control_B": {
+      "total_ms": {
+        "count": 12,
+        "mean_ms": 0.7636303333333333,
+        "median_ms": 0.77989,
+        "p95_ms": 0.954569,
+        "min_ms": 0.494134,
+        "max_ms": 0.955218
+      },
+      "prepare_ms": {
+        "count": 12,
+        "mean_ms": 0.010116666666666666,
+        "median_ms": 0.01008,
+        "p95_ms": 0.014088999999999996,
+        "min_ms": 0.0063,
+        "max_ms": 0.01696
+      },
+      "backend_ms": {
+        "count": 12,
+        "mean_ms": 0.6508383333333333,
+        "median_ms": 0.6360520000000001,
+        "p95_ms": 0.84716505,
+        "min_ms": 0.447874,
+        "max_ms": 0.881699
+      },
+      "join_ms": {
+        "count": 12,
+        "mean_ms": 0.09106983333333334,
+        "median_ms": 0.042729500000000004,
+        "p95_ms": 0.21429205,
+        "min_ms": 0.02947,
+        "max_ms": 0.220567
+      },
+      "orchestration_residual_ms": {
+        "count": 12,
+        "mean_ms": 0.011605500000000005,
+        "median_ms": 0.01124449999999998,
+        "p95_ms": 0.016139050000000016,
+        "min_ms": 0.008489999999999998,
+        "max_ms": 0.016419000000000024
+      },
+      "parent_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 0.43830558333333336,
+        "median_ms": 0.407211,
+        "p95_ms": 0.6032876,
+        "min_ms": 0.273856,
+        "max_ms": 0.646951
+      },
+      "worker_body_ms": {
+        "count": 12,
+        "mean_ms": 0.002519166666666667,
+        "median_ms": 0.002535,
+        "p95_ms": 0.0033064999999999995,
+        "min_ms": 0.0017699999999999999,
+        "max_ms": 0.00395
+      },
+      "worker_body_process_cpu_ms": {
+        "count": 12,
+        "mean_ms": 0.0025991666666666667,
+        "median_ms": 0.002565,
+        "p95_ms": 0.003303999999999999,
+        "min_ms": 0.0018,
+        "max_ms": 0.00392
+      },
+      "external_envelope_ms": {
+        "count": 12,
+        "mean_ms": 0.6483191666666667,
+        "median_ms": 0.633422,
+        "p95_ms": 0.84380905,
+        "min_ms": 0.446104,
+        "max_ms": 0.879069
+      },
+      "dispatch_to_body_ms": {
+        "count": 12,
+        "mean_ms": 0.2889463333333333,
+        "median_ms": 0.28107150000000003,
+        "p95_ms": 0.38364155,
+        "min_ms": 0.200008,
+        "max_ms": 0.398315
+      },
+      "body_to_parent_return_ms": {
+        "count": 12,
+        "mean_ms": 0.35937283333333336,
+        "median_ms": 0.3506705,
+        "p95_ms": 0.46016749999999995,
+        "min_ms": 0.246096,
+        "max_ms": 0.480754
+      }
+    },
+    "diagnostic_formal_P": {
+      "total_ms": {
+        "count": 6,
+        "mean_ms": 321.0007591666667,
+        "median_ms": 309.5247185,
+        "p95_ms": 354.45595175,
+        "min_ms": 299.240072,
+        "max_ms": 356.242501
+      },
+      "prepare_ms": {
+        "count": 6,
+        "mean_ms": 0.02853,
+        "median_ms": 0.027655,
+        "p95_ms": 0.03355,
+        "min_ms": 0.02409,
+        "max_ms": 0.03425
+      },
+      "backend_ms": {
+        "count": 6,
+        "mean_ms": 320.73185033333334,
+        "median_ms": 309.404919,
+        "p95_ms": 353.93997075,
+        "min_ms": 299.126873,
+        "max_ms": 355.692298
+      },
+      "join_ms": {
+        "count": 6,
+        "mean_ms": 0.21366066666666667,
+        "median_ms": 0.158528,
+        "p95_ms": 0.45971375,
+        "min_ms": 0.05581,
+        "max_ms": 0.496683
+      },
+      "orchestration_residual_ms": {
+        "count": 6,
+        "mean_ms": 0.026718166666666692,
+        "median_ms": 0.02699000000000576,
+        "p95_ms": 0.029716749999969365,
+        "min_ms": 0.0235100000000297,
+        "max_ms": 0.030258999999968672
+      },
+      "parent_process_cpu_ms": {
+        "count": 6,
+        "mean_ms": 1.4706685,
+        "median_ms": 1.267128,
+        "p95_ms": 2.4940145,
+        "min_ms": 0.827419,
+        "max_ms": 2.723414
+      },
+      "worker_body_ms": {
+        "count": 6,
+        "mean_ms": 318.99962816666664,
+        "median_ms": 308.118021,
+        "p95_ms": 351.92449049999993,
+        "min_ms": 297.968408,
+        "max_ms": 353.58016699999996
+      },
+      "worker_body_process_cpu_ms": {
+        "count": 6,
+        "mean_ms": 6.797010333333334,
+        "median_ms": 6.4415515,
+        "p95_ms": 8.72058275,
+        "min_ms": 5.66108,
+        "max_ms": 9.309722
+      },
+      "external_envelope_ms": {
+        "count": 6,
+        "mean_ms": 1.7322221666666666,
+        "median_ms": 1.528685,
+        "p95_ms": 2.6455925,
+        "min_ms": 1.158465,
+        "max_ms": 2.823413
+      },
+      "dispatch_to_body_ms": {
+        "count": 6,
+        "mean_ms": 0.561091,
+        "median_ms": 0.5076579999999999,
+        "p95_ms": 0.8175742500000001,
+        "min_ms": 0.44040500000000005,
+        "max_ms": 0.901008
+      },
+      "body_to_parent_return_ms": {
+        "count": 6,
+        "mean_ms": 1.1711311666666666,
+        "median_ms": 1.0237765,
+        "p95_ms": 1.8323985,
+        "min_ms": 0.7180599999999999,
+        "max_ms": 1.922405
+      }
+    }
+  },
+  "nested_clipped_recording_interval_ms": {
+    "main_formal_B": {
+      "parent_request_serialize_ms": {
+        "count": 12,
+        "mean_ms": 0.15126725,
+        "median_ms": 0.139348,
+        "p95_ms": 0.20076004999999997,
+        "min_ms": 0.12453800000000001,
+        "max_ms": 0.224877
+      },
+      "parent_request_send_ms": {
+        "count": 12,
+        "mean_ms": 0.09819775,
+        "median_ms": 0.1015585,
+        "p95_ms": 0.1092495,
+        "min_ms": 0.07902899999999999,
+        "max_ms": 0.109288
+      },
+      "parent_response_receive_ms": {
+        "count": 12,
+        "mean_ms": 316.67684441666665,
+        "median_ms": 305.604284,
+        "p95_ms": 350.0875863,
+        "min_ms": 296.76496499999996,
+        "max_ms": 352.020646
+      },
+      "parent_response_deserialize_ms": {
+        "count": 12,
+        "mean_ms": 0.1384765,
+        "median_ms": 0.1416025,
+        "p95_ms": 0.17444795,
+        "min_ms": 0.095859,
+        "max_ms": 0.176038
+      },
+      "worker_request_receive_ms": {
+        "count": 12,
+        "mean_ms": 0.30993766666666667,
+        "median_ms": 0.3018055,
+        "p95_ms": 0.36024704999999996,
+        "min_ms": 0.269177,
+        "max_ms": 0.385475
+      },
+      "worker_request_deserialize_ms": {
+        "count": 12,
+        "mean_ms": 0.08105883333333333,
+        "median_ms": 0.0826935,
+        "p95_ms": 0.09398804999999999,
+        "min_ms": 0.07184,
+        "max_ms": 0.102298
+      },
+      "worker_session_run_ms": {
+        "count": 12,
+        "mean_ms": 315.8988576666667,
+        "median_ms": 304.9375325,
+        "p95_ms": 348.93827175,
+        "min_ms": 296.163261,
+        "max_ms": 351.276836
+      },
+      "worker_response_serialize_ms": {
+        "count": 12,
+        "mean_ms": 0.21637116666666667,
+        "median_ms": 0.2114915,
+        "p95_ms": 0.24266054999999997,
+        "min_ms": 0.184918,
+        "max_ms": 0.24426599999999998
+      },
+      "worker_response_send_ms": {
+        "count": 12,
+        "mean_ms": 0.27363,
+        "median_ms": 0.2057775,
+        "p95_ms": 0.5996143999999994,
+        "min_ms": 0.158468,
+        "max_ms": 0.9657779999999999
+      },
+      "worker_received_to_body_start_ms": {
+        "count": 12,
+        "mean_ms": 0.027533,
+        "median_ms": 0.02582,
+        "p95_ms": 0.03700344999999999,
+        "min_ms": 0.02262,
+        "max_ms": 0.04356
+      }
+    },
+    "main_control_B": {
+      "parent_request_serialize_ms": {
+        "count": 12,
+        "mean_ms": 0.08717391666666667,
+        "median_ms": 0.08496899999999999,
+        "p95_ms": 0.11456,
+        "min_ms": 0.06791900000000001,
+        "max_ms": 0.116089
+      },
+      "parent_request_send_ms": {
+        "count": 12,
+        "mean_ms": 0.07025408333333333,
+        "median_ms": 0.0766395,
+        "p95_ms": 0.103742,
+        "min_ms": 0.032519,
+        "max_ms": 0.106778
+      },
+      "parent_response_receive_ms": {
+        "count": 12,
+        "mean_ms": 0.4162713333333333,
+        "median_ms": 0.39834499999999995,
+        "p95_ms": 0.58494195,
+        "min_ms": 0.291346,
+        "max_ms": 0.585663
+      },
+      "parent_response_deserialize_ms": {
+        "count": 12,
+        "mean_ms": 0.049043583333333335,
+        "median_ms": 0.046689999999999995,
+        "p95_ms": 0.06657955,
+        "min_ms": 0.034989,
+        "max_ms": 0.068119
+      },
+      "worker_request_receive_ms": {
+        "count": 12,
+        "mean_ms": 0.20006166666666667,
+        "median_ms": 0.19446200000000002,
+        "p95_ms": 0.26762355,
+        "min_ms": 0.133428,
+        "max_ms": 0.286576
+      },
+      "worker_request_deserialize_ms": {
+        "count": 12,
+        "mean_ms": 0.05663591666666667,
+        "median_ms": 0.054724,
+        "p95_ms": 0.07764099999999997,
+        "min_ms": 0.039488999999999996,
+        "max_ms": 0.089609
+      },
+      "worker_cached_output_lookup_ms": {
+        "count": 12,
+        "mean_ms": 0.002519166666666667,
+        "median_ms": 0.002535,
+        "p95_ms": 0.0033064999999999995,
+        "min_ms": 0.0017699999999999999,
+        "max_ms": 0.00395
+      },
+      "worker_response_serialize_ms": {
+        "count": 12,
+        "mean_ms": 0.15965791666666668,
+        "median_ms": 0.16058250000000002,
+        "p95_ms": 0.20385804999999999,
+        "min_ms": 0.11473799999999999,
+        "max_ms": 0.216777
+      },
+      "worker_response_send_ms": {
+        "count": 12,
+        "mean_ms": 0.096712,
+        "median_ms": 0.0894535,
+        "p95_ms": 0.15609645,
+        "min_ms": 0.062269,
+        "max_ms": 0.156449
+      },
+      "worker_received_to_body_start_ms": {
+        "count": 12,
+        "mean_ms": 0.018626416666666666,
+        "median_ms": 0.01687,
+        "p95_ms": 0.0242695,
+        "min_ms": 0.013399,
+        "max_ms": 0.025759999999999998
+      }
+    },
+    "diagnostic_formal_P": {
+      "parent_request_serialize_ms": {
+        "count": 6,
+        "mean_ms": 0.176656,
+        "median_ms": 0.16913250000000002,
+        "p95_ms": 0.21288225,
+        "min_ms": 0.149448,
+        "max_ms": 0.217587
+      },
+      "parent_request_send_ms": {
+        "count": 6,
+        "mean_ms": 0.19756233333333334,
+        "median_ms": 0.1225335,
+        "p95_ms": 0.4790660000000001,
+        "min_ms": 0.099739,
+        "max_ms": 0.5889620000000001
+      },
+      "parent_response_receive_ms": {
+        "count": 6,
+        "mean_ms": 320.0885608333333,
+        "median_ms": 308.84192199999995,
+        "p95_ms": 353.2923625,
+        "min_ms": 298.69340900000003,
+        "max_ms": 355.08774700000004
+      },
+      "parent_response_deserialize_ms": {
+        "count": 6,
+        "mean_ms": 0.16688416666666667,
+        "median_ms": 0.1463925,
+        "p95_ms": 0.24404625000000002,
+        "min_ms": 0.11613799999999999,
+        "max_ms": 0.25713600000000003
+      },
+      "worker_request_receive_ms": {
+        "count": 6,
+        "mean_ms": 0.4306625,
+        "median_ms": 0.37854450000000006,
+        "p95_ms": 0.6903254999999999,
+        "min_ms": 0.303216,
+        "max_ms": 0.7759189999999999
+      },
+      "worker_request_deserialize_ms": {
+        "count": 6,
+        "mean_ms": 0.08764433333333334,
+        "median_ms": 0.0868695,
+        "p95_ms": 0.0947065,
+        "min_ms": 0.07804900000000001,
+        "max_ms": 0.09473899999999999
+      },
+      "worker_session_run_ms": {
+        "count": 6,
+        "mean_ms": 318.99962816666664,
+        "median_ms": 308.118021,
+        "p95_ms": 351.92449049999993,
+        "min_ms": 297.968408,
+        "max_ms": 353.58016699999996
+      },
+      "worker_response_serialize_ms": {
+        "count": 6,
+        "mean_ms": 0.27131,
+        "median_ms": 0.24867150000000002,
+        "p95_ms": 0.3862685,
+        "min_ms": 0.205958,
+        "max_ms": 0.42404600000000003
+      },
+      "worker_response_send_ms": {
+        "count": 6,
+        "mean_ms": 0.35589533333333334,
+        "median_ms": 0.258587,
+        "p95_ms": 0.6098215,
+        "min_ms": 0.215007,
+        "max_ms": 0.640011
+      },
+      "worker_received_to_body_start_ms": {
+        "count": 6,
+        "mean_ms": 0.025766333333333336,
+        "median_ms": 0.02563,
+        "p95_ms": 0.02809975,
+        "min_ms": 0.023599000000000002,
+        "max_ms": 0.02843
+      }
+    }
+  },
+  "nested_interval_scope": "sum first and tail windows per complete recording after clipping each interval to its parent_backend; intervals overlap across processes and include blocking; never sum these columns or interpret receive as pure transfer",
+  "formal_recording_calls_per_mode": 12,
+  "diagnostic_formal_recording_calls": 6,
+  "aggregation": "equal weight per complete recording from the same six-recording cohort; both serial windows are summed before duration aggregation; repeated rounds are not independent new recordings",
+  "first_warmup_scope": "four first explicit calls and twelve warmups per group are outside formal measurements; their window-level timings remain private; no first/steady profile durations by shape are published",
+  "public_scope": "only whole-recording duration aggregates, model/method provenance, resource/clock metadata and execution totals; no per-recording/window IDs, timings, private record/profile digests, audio or tensors"
+}

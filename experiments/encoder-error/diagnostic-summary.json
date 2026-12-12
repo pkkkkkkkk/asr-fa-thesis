@@ -1,0 +1,1202 @@
+{
+  "sections": {
+    "saved_arrays": {
+      "new_device_inference": false,
+      "verified_outputs": 142,
+      "boundaries": 52,
+      "historical_xrt_completed": 426
+    },
+    "cpu_counterfactuals": {
+      "new_device_inference": false,
+      "suffix_final_outputs": 16,
+      "suffix_cpu_stage_forwards": 128,
+      "cpu_node_comparisons": 130,
+      "rounding_variants": 116
+    },
+    "three_tap_diagnostic": {
+      "status": "failed_compile_before_inference",
+      "run": "results/encoder-error/block23-taps-20261212T025719Z-8f93a8",
+      "cpu_semantic_checks_passed": true,
+      "npu_child_exit": 1,
+      "successful_forward_calls": 0,
+      "saved_output_arrays": 0,
+      "assignment": {
+        "all": 298,
+        "CPU": 298
+      },
+      "compiler_error": "VAIML-BE-TPGEN 9042 Out of boundary dimension access L2L3 transfer tiling; VAIML-COMPILE 1000",
+      "graph_sha256": "6ca4477d70f748745adddab75f0c063c82b6dd4ffc5d684b186b1e5367332dcc",
+      "source_model_sha256": "66a49db5fd4148e0fede88fb09f07e59ce1d005e346221c526746b26bb00ed9f",
+      "cpu_elapsed_s": 1.0798446380067617,
+      "npu_elapsed_s": 13.776704655960202,
+      "cpu_peak_sampled_tree_rss_bytes": 515100672,
+      "npu_peak_sampled_tree_rss_bytes": 832983040,
+      "minimum_host_available_bytes": 24432316416,
+      "remaining_processes": {},
+      "interpretation": "separate diagnostic negative; no NPU tap/head numerical evidence; original deployment evidence unchanged"
+    },
+    "weighted_v_2d_diagnostic": {
+      "schema_version": 1,
+      "status": "completed_independent_diagnostic_graph",
+      "diagnostic_only": true,
+      "stage": "block23",
+      "frames": 800,
+      "graph_sha256": "148e8cf1910295f89a5cac11cf52f1ba2a7dacacaaa8c142b42a57c63e7656ad",
+      "source_model_sha256": "66a49db5fd4148e0fede88fb09f07e59ce1d005e346221c526746b26bb00ed9f",
+      "main_output": "v699",
+      "taps": {
+        "v688": [
+          104,
+          1024
+        ]
+      },
+      "expected_call_count": 12,
+      "ort_version": "1.30.0",
+      "original_deployment_unchanged": true,
+      "numerical_acceptance": "pending",
+      "quality_evaluated": false,
+      "assignment": {
+        "all": 298,
+        "VAIML": 298
+      },
+      "session_providers": [
+        "VitisAIExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "kernel_providers": [
+        "VitisAIExecutionProvider"
+      ],
+      "xrt_submitted": 12,
+      "xrt_completed": 12,
+      "all_main_outputs_same_as_original": true,
+      "interpretation": "Separate diagnostic graph; outputs may change placement/precision/synchronization. Equal main bytes do not prove original internal values. No root-cause/quality acceptance claim.",
+      "run": "results/encoder-error/block23-heads2d-20261212T041210Z-55cefe",
+      "cases": {
+        "zero_reference": {
+          "case": "zero",
+          "input_kind": "reference",
+          "repeats": 3,
+          "outputs": {
+            "v699": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.5999011993408203,
+                "mean_abs": 0.023829660888553077,
+                "absolute_l2": 10.807354030424634,
+                "actual_l2": 548.2707956991023,
+                "reference_l2": 544.9899100373738,
+                "relative_l2": 0.01983037452873852,
+                "cosine": 0.9998225669973865
+              },
+              "vs_original_untapped_npu_main": {
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "absolute_l2": 0.0,
+                "actual_l2": 548.2707956991023,
+                "reference_l2": 548.2707956991023,
+                "relative_l2": 0.0,
+                "cosine": 1.0
+              },
+              "same_bytes_as_original_untapped_npu_main": true
+            },
+            "v688": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.14259910583496094,
+                "mean_abs": 0.01117560115983868,
+                "absolute_l2": 5.005216148470813,
+                "actual_l2": 277.00533469690504,
+                "reference_l2": 274.206878073286,
+                "relative_l2": 0.0182534303429584,
+                "cosine": 0.9998866405873778
+              },
+              "head_axis": 0,
+              "mapped_shape": [
+                16,
+                104,
+                64
+              ],
+              "inverse_mapping": "reshape(104,16,64).transpose(1,0,2)",
+              "heads": [
+                {
+                  "head": 0,
+                  "vs_cpu": {
+                    "max_abs": 0.07958158850669861,
+                    "mean_abs": 0.011853344530690126,
+                    "absolute_l2": 1.382036862195346,
+                    "actual_l2": 40.773618006219884,
+                    "reference_l2": 40.40425442240006,
+                    "relative_l2": 0.03420523115578509,
+                    "cosine": 0.9994617073329843
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 1,
+                  "vs_cpu": {
+                    "max_abs": 0.0894780158996582,
+                    "mean_abs": 0.01587045453099843,
+                    "absolute_l2": 1.6970446476079708,
+                    "actual_l2": 108.53272484636383,
+                    "reference_l2": 107.33008826455445,
+                    "relative_l2": 0.015811453014228226,
+                    "cosine": 0.9999384648001141
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 2,
+                  "vs_cpu": {
+                    "max_abs": 0.033129334449768066,
+                    "mean_abs": 0.00696794662186361,
+                    "absolute_l2": 0.7258565957990695,
+                    "actual_l2": 25.87402375366895,
+                    "reference_l2": 25.54703742874136,
+                    "relative_l2": 0.02841255459947986,
+                    "cosine": 0.9996823413126528
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 3,
+                  "vs_cpu": {
+                    "max_abs": 0.038825392723083496,
+                    "mean_abs": 0.00919912024311578,
+                    "absolute_l2": 0.9662099043545667,
+                    "actual_l2": 52.99427993334713,
+                    "reference_l2": 52.427440327347135,
+                    "relative_l2": 0.018429469345093576,
+                    "cosine": 0.9998898170748906
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 4,
+                  "vs_cpu": {
+                    "max_abs": 0.14259910583496094,
+                    "mean_abs": 0.016095737992215548,
+                    "absolute_l2": 1.8335439065650052,
+                    "actual_l2": 104.69765576491706,
+                    "reference_l2": 103.36819985838679,
+                    "relative_l2": 0.017737988173122284,
+                    "cosine": 0.9999263366239951
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 5,
+                  "vs_cpu": {
+                    "max_abs": 0.05408644676208496,
+                    "mean_abs": 0.012907520271710382,
+                    "absolute_l2": 1.3272190296618884,
+                    "actual_l2": 66.0778555544581,
+                    "reference_l2": 65.39678702359629,
+                    "relative_l2": 0.020294866002866545,
+                    "cosine": 0.999849852801123
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 6,
+                  "vs_cpu": {
+                    "max_abs": 0.0422360897064209,
+                    "mean_abs": 0.008713100935263075,
+                    "absolute_l2": 0.8892006614055188,
+                    "actual_l2": 55.69356537123541,
+                    "reference_l2": 55.20013334170335,
+                    "relative_l2": 0.01610866872188755,
+                    "cosine": 0.9999110034754852
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 7,
+                  "vs_cpu": {
+                    "max_abs": 0.04742598533630371,
+                    "mean_abs": 0.01072644127339664,
+                    "absolute_l2": 1.1651910158045629,
+                    "actual_l2": 58.48051964018946,
+                    "reference_l2": 57.7454935875649,
+                    "relative_l2": 0.02017804236165502,
+                    "cosine": 0.9998789739295554
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 8,
+                  "vs_cpu": {
+                    "max_abs": 0.06364762783050537,
+                    "mean_abs": 0.011645211109260764,
+                    "absolute_l2": 1.301721008326903,
+                    "actual_l2": 75.16913051634322,
+                    "reference_l2": 74.32007383358368,
+                    "relative_l2": 0.017515066134644805,
+                    "cosine": 0.9999128642974031
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 9,
+                  "vs_cpu": {
+                    "max_abs": 0.08443546295166016,
+                    "mean_abs": 0.011231666212902032,
+                    "absolute_l2": 1.211795557801666,
+                    "actual_l2": 72.07993489143193,
+                    "reference_l2": 71.64634827910618,
+                    "relative_l2": 0.01691357043182416,
+                    "cosine": 0.999876027726897
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 10,
+                  "vs_cpu": {
+                    "max_abs": 0.04910093545913696,
+                    "mean_abs": 0.009214521291841474,
+                    "absolute_l2": 0.9911094379019489,
+                    "actual_l2": 61.27658410925868,
+                    "reference_l2": 60.61142876180666,
+                    "relative_l2": 0.016351857366650315,
+                    "cosine": 0.9999273213019082
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 11,
+                  "vs_cpu": {
+                    "max_abs": 0.05285072326660156,
+                    "mean_abs": 0.006869316152670553,
+                    "absolute_l2": 0.7443162361509421,
+                    "actual_l2": 68.99178937115356,
+                    "reference_l2": 68.60663139462437,
+                    "relative_l2": 0.010849042155555572,
+                    "cosine": 0.9999571482386261
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 12,
+                  "vs_cpu": {
+                    "max_abs": 0.08147960901260376,
+                    "mean_abs": 0.013135948594358874,
+                    "absolute_l2": 1.4602808580483124,
+                    "actual_l2": 71.34513211974071,
+                    "reference_l2": 70.79349495382687,
+                    "relative_l2": 0.020627331070471107,
+                    "cosine": 0.9998190259931781
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 13,
+                  "vs_cpu": {
+                    "max_abs": 0.11402702331542969,
+                    "mean_abs": 0.010823285348753696,
+                    "absolute_l2": 1.242664606854498,
+                    "actual_l2": 87.95408003459154,
+                    "reference_l2": 87.12818398612879,
+                    "relative_l2": 0.01426248717696602,
+                    "cosine": 0.9999437505138364
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 14,
+                  "vs_cpu": {
+                    "max_abs": 0.06397567689418793,
+                    "mean_abs": 0.011958165551522352,
+                    "absolute_l2": 1.2722957876614862,
+                    "actual_l2": 53.348501885826686,
+                    "reference_l2": 52.68987438440037,
+                    "relative_l2": 0.02414687456605834,
+                    "cosine": 0.9997892248953847
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 15,
+                  "vs_cpu": {
+                    "max_abs": 0.05528321862220764,
+                    "mean_abs": 0.011597837896855569,
+                    "absolute_l2": 1.2391241448876438,
+                    "actual_l2": 54.12870911682972,
+                    "reference_l2": 53.62836464757732,
+                    "relative_l2": 0.023105760412994836,
+                    "cosine": 0.9997786501067681
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                }
+              ]
+            }
+          }
+        },
+        "zero_chain": {
+          "case": "zero",
+          "input_kind": "chain",
+          "repeats": 3,
+          "outputs": {
+            "v699": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.5688047409057617,
+                "mean_abs": 0.025563847288559864,
+                "absolute_l2": 11.860862045405673,
+                "actual_l2": 545.3572848348016,
+                "reference_l2": 541.177889635698,
+                "relative_l2": 0.02191675283221565,
+                "cosine": 0.999791260648338
+              },
+              "vs_original_untapped_npu_main": {
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "absolute_l2": 0.0,
+                "actual_l2": 545.3572848348016,
+                "reference_l2": 545.3572848348016,
+                "relative_l2": 0.0,
+                "cosine": 1.0
+              },
+              "same_bytes_as_original_untapped_npu_main": true
+            },
+            "v688": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.12011498212814331,
+                "mean_abs": 0.009958376672041521,
+                "absolute_l2": 4.592871207942,
+                "actual_l2": 273.87348048961917,
+                "reference_l2": 272.3506259280744,
+                "relative_l2": 0.016863817339472318,
+                "cosine": 0.9998741421295042
+              },
+              "head_axis": 0,
+              "mapped_shape": [
+                16,
+                104,
+                64
+              ],
+              "inverse_mapping": "reshape(104,16,64).transpose(1,0,2)",
+              "heads": [
+                {
+                  "head": 0,
+                  "vs_cpu": {
+                    "max_abs": 0.09143924713134766,
+                    "mean_abs": 0.010798737367552418,
+                    "absolute_l2": 1.303942038099165,
+                    "actual_l2": 46.02093700263166,
+                    "reference_l2": 45.997243636258126,
+                    "relative_l2": 0.028348264700611542,
+                    "cosine": 0.9995985274104782
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 1,
+                  "vs_cpu": {
+                    "max_abs": 0.11528635025024414,
+                    "mean_abs": 0.01462858137808955,
+                    "absolute_l2": 1.6080190006301884,
+                    "actual_l2": 105.26929141151805,
+                    "reference_l2": 104.51045510057499,
+                    "relative_l2": 0.015386202261608384,
+                    "cosine": 0.9999086557091988
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 2,
+                  "vs_cpu": {
+                    "max_abs": 0.025966107845306396,
+                    "mean_abs": 0.006864218849071991,
+                    "absolute_l2": 0.709083079750739,
+                    "actual_l2": 24.75839831483683,
+                    "reference_l2": 24.619350113379042,
+                    "relative_l2": 0.028801860182547944,
+                    "cosine": 0.9996034158209187
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 3,
+                  "vs_cpu": {
+                    "max_abs": 0.04574739933013916,
+                    "mean_abs": 0.010249020273057305,
+                    "absolute_l2": 1.0865852132281684,
+                    "actual_l2": 52.51515628902987,
+                    "reference_l2": 51.98091979392354,
+                    "relative_l2": 0.020903539559051585,
+                    "cosine": 0.9998360203416602
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 4,
+                  "vs_cpu": {
+                    "max_abs": 0.09212291240692139,
+                    "mean_abs": 0.014680655113457201,
+                    "absolute_l2": 1.6343024862893376,
+                    "actual_l2": 104.34091413213571,
+                    "reference_l2": 103.38472138976476,
+                    "relative_l2": 0.01580796914979292,
+                    "cosine": 0.9999185779960525
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 5,
+                  "vs_cpu": {
+                    "max_abs": 0.05551668629050255,
+                    "mean_abs": 0.009490535799928833,
+                    "absolute_l2": 1.0257845406971091,
+                    "actual_l2": 63.972118857491935,
+                    "reference_l2": 63.63822907837963,
+                    "relative_l2": 0.016118998840047985,
+                    "cosine": 0.999884459000305
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 6,
+                  "vs_cpu": {
+                    "max_abs": 0.06064414978027344,
+                    "mean_abs": 0.007120324421486237,
+                    "absolute_l2": 0.7723640659680971,
+                    "actual_l2": 54.52814983952927,
+                    "reference_l2": 54.21370118948741,
+                    "relative_l2": 0.01424665811449646,
+                    "cosine": 0.999915825574674
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 7,
+                  "vs_cpu": {
+                    "max_abs": 0.06821495294570923,
+                    "mean_abs": 0.010212668882104481,
+                    "absolute_l2": 1.1058927961537672,
+                    "actual_l2": 58.00906390545849,
+                    "reference_l2": 57.48751700874243,
+                    "relative_l2": 0.019237094480625914,
+                    "cosine": 0.9998574144546969
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 8,
+                  "vs_cpu": {
+                    "max_abs": 0.04543423652648926,
+                    "mean_abs": 0.008439092940187938,
+                    "absolute_l2": 0.9044708747790268,
+                    "actual_l2": 72.83607499172258,
+                    "reference_l2": 72.45446568269485,
+                    "relative_l2": 0.0124833005979237,
+                    "cosine": 0.9999362891971971
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 9,
+                  "vs_cpu": {
+                    "max_abs": 0.04798388481140137,
+                    "mean_abs": 0.008382725361465978,
+                    "absolute_l2": 0.9324820289550921,
+                    "actual_l2": 70.10713309025165,
+                    "reference_l2": 69.85913373436071,
+                    "relative_l2": 0.013348033093293916,
+                    "cosine": 0.9999175090694945
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 10,
+                  "vs_cpu": {
+                    "max_abs": 0.04905831813812256,
+                    "mean_abs": 0.009150896512437612,
+                    "absolute_l2": 1.0259475351107612,
+                    "actual_l2": 59.531073113457765,
+                    "reference_l2": 59.12043489107556,
+                    "relative_l2": 0.01735351806868443,
+                    "cosine": 0.9998744219550041
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 11,
+                  "vs_cpu": {
+                    "max_abs": 0.08210992813110352,
+                    "mean_abs": 0.007889935431684045,
+                    "absolute_l2": 0.9774759447716225,
+                    "actual_l2": 66.89642915517477,
+                    "reference_l2": 67.3870564389878,
+                    "relative_l2": 0.014505396086808283,
+                    "cosine": 0.9999207241046987
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 12,
+                  "vs_cpu": {
+                    "max_abs": 0.12011498212814331,
+                    "mean_abs": 0.013223609711985773,
+                    "absolute_l2": 1.5931840676475093,
+                    "actual_l2": 70.02817752834856,
+                    "reference_l2": 70.20772147856573,
+                    "relative_l2": 0.022692433739412907,
+                    "cosine": 0.9997451449334719
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 13,
+                  "vs_cpu": {
+                    "max_abs": 0.10180306434631348,
+                    "mean_abs": 0.010624907928454027,
+                    "absolute_l2": 1.255824341659644,
+                    "actual_l2": 91.60074095241697,
+                    "reference_l2": 90.8233558568623,
+                    "relative_l2": 0.013827107904257846,
+                    "cosine": 0.9999415368263516
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 14,
+                  "vs_cpu": {
+                    "max_abs": 0.051441848278045654,
+                    "mean_abs": 0.0093886120964201,
+                    "absolute_l2": 1.0240387797805013,
+                    "actual_l2": 53.61829446680112,
+                    "reference_l2": 53.192968337022315,
+                    "relative_l2": 0.019251393779951366,
+                    "cosine": 0.9998478755715332
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 15,
+                  "vs_cpu": {
+                    "max_abs": 0.039371490478515625,
+                    "mean_abs": 0.008189504685280834,
+                    "absolute_l2": 0.8501073710830327,
+                    "actual_l2": 52.05512785202908,
+                    "reference_l2": 51.69817387722536,
+                    "relative_l2": 0.0164436634280719,
+                    "cosine": 0.999889403176149
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                }
+              ]
+            }
+          }
+        },
+        "random_reference": {
+          "case": "random",
+          "input_kind": "reference",
+          "repeats": 3,
+          "outputs": {
+            "v699": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.7406675815582275,
+                "mean_abs": 0.016261540678923526,
+                "absolute_l2": 7.745894645511656,
+                "actual_l2": 412.71627949034536,
+                "reference_l2": 411.26217410372254,
+                "relative_l2": 0.01883444462742664,
+                "cosine": 0.9998294853751187
+              },
+              "vs_original_untapped_npu_main": {
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "absolute_l2": 0.0,
+                "actual_l2": 412.71627949034536,
+                "reference_l2": 412.71627949034536,
+                "relative_l2": 0.0,
+                "cosine": 0.9999999999999998
+              },
+              "same_bytes_as_original_untapped_npu_main": true
+            },
+            "v688": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.24709391593933105,
+                "mean_abs": 0.007875172874819604,
+                "absolute_l2": 3.887351663433873,
+                "actual_l2": 235.9254547430221,
+                "reference_l2": 233.60867753828018,
+                "relative_l2": 0.01664044206062026,
+                "cosine": 0.9999116013620846
+              },
+              "head_axis": 0,
+              "mapped_shape": [
+                16,
+                104,
+                64
+              ],
+              "inverse_mapping": "reshape(104,16,64).transpose(1,0,2)",
+              "heads": [
+                {
+                  "head": 0,
+                  "vs_cpu": {
+                    "max_abs": 0.04682856798171997,
+                    "mean_abs": 0.005731865071020628,
+                    "absolute_l2": 0.629753099049647,
+                    "actual_l2": 33.16852671172529,
+                    "reference_l2": 32.91569007481603,
+                    "relative_l2": 0.019132307346989955,
+                    "cosine": 0.9998476491656126
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 1,
+                  "vs_cpu": {
+                    "max_abs": 0.11719560623168945,
+                    "mean_abs": 0.01212890455703731,
+                    "absolute_l2": 1.4027519017533077,
+                    "actual_l2": 97.22687057787189,
+                    "reference_l2": 96.15547521870667,
+                    "relative_l2": 0.014588372618020276,
+                    "cosine": 0.9999561539198265
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 2,
+                  "vs_cpu": {
+                    "max_abs": 0.03325533866882324,
+                    "mean_abs": 0.0050775534907135,
+                    "absolute_l2": 0.521251506193078,
+                    "actual_l2": 25.584862173284144,
+                    "reference_l2": 25.491517751603723,
+                    "relative_l2": 0.020448037314697947,
+                    "cosine": 0.9997983814978856
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 3,
+                  "vs_cpu": {
+                    "max_abs": 0.0616917610168457,
+                    "mean_abs": 0.0060663363567855936,
+                    "absolute_l2": 0.7264383185460024,
+                    "actual_l2": 40.40351336568617,
+                    "reference_l2": 39.94072537263813,
+                    "relative_l2": 0.018187910003348552,
+                    "cosine": 0.9999028533685747
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 4,
+                  "vs_cpu": {
+                    "max_abs": 0.17603731155395508,
+                    "mean_abs": 0.010913282209029464,
+                    "absolute_l2": 1.2535319615849196,
+                    "actual_l2": 97.79709289697243,
+                    "reference_l2": 96.98327989138005,
+                    "relative_l2": 0.012925237865628573,
+                    "cosine": 0.9999520779562879
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 5,
+                  "vs_cpu": {
+                    "max_abs": 0.04265034198760986,
+                    "mean_abs": 0.007169118377037948,
+                    "absolute_l2": 0.7660690293769157,
+                    "actual_l2": 44.72110271701227,
+                    "reference_l2": 44.271206330892326,
+                    "relative_l2": 0.01730400169471675,
+                    "cosine": 0.9999029084001161
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 6,
+                  "vs_cpu": {
+                    "max_abs": 0.03734111785888672,
+                    "mean_abs": 0.005224573477037735,
+                    "absolute_l2": 0.5596775351206221,
+                    "actual_l2": 41.04409430234544,
+                    "reference_l2": 40.741951097237866,
+                    "relative_l2": 0.01373713138540795,
+                    "cosine": 0.9999336364552092
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 7,
+                  "vs_cpu": {
+                    "max_abs": 0.04725050926208496,
+                    "mean_abs": 0.006949051437362532,
+                    "absolute_l2": 0.7415422731377845,
+                    "actual_l2": 42.67277157453905,
+                    "reference_l2": 42.17136249449434,
+                    "relative_l2": 0.01758402454354175,
+                    "cosine": 0.9999170707289415
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 8,
+                  "vs_cpu": {
+                    "max_abs": 0.05438196659088135,
+                    "mean_abs": 0.007426418997165631,
+                    "absolute_l2": 0.8055399974382832,
+                    "actual_l2": 53.73722044396345,
+                    "reference_l2": 53.20304436374696,
+                    "relative_l2": 0.015140862841059251,
+                    "cosine": 0.9999364196095559
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 9,
+                  "vs_cpu": {
+                    "max_abs": 0.1398015022277832,
+                    "mean_abs": 0.01285296576130052,
+                    "absolute_l2": 1.5509014061807922,
+                    "actual_l2": 57.79039206731049,
+                    "reference_l2": 56.69060360633998,
+                    "relative_l2": 0.02735729217050262,
+                    "cosine": 0.9998175064623367
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 10,
+                  "vs_cpu": {
+                    "max_abs": 0.04714512825012207,
+                    "mean_abs": 0.006386682781469042,
+                    "absolute_l2": 0.6790320670208062,
+                    "actual_l2": 46.26890405061525,
+                    "reference_l2": 45.807850187210626,
+                    "relative_l2": 0.014823486896802447,
+                    "cosine": 0.9999413738281577
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 11,
+                  "vs_cpu": {
+                    "max_abs": 0.24709391593933105,
+                    "mean_abs": 0.006521878342714269,
+                    "absolute_l2": 1.2170862158384361,
+                    "actual_l2": 52.28963521271264,
+                    "reference_l2": 52.11792106302582,
+                    "relative_l2": 0.023352547281512297,
+                    "cosine": 0.9997336344706825
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 12,
+                  "vs_cpu": {
+                    "max_abs": 0.07320332527160645,
+                    "mean_abs": 0.009360634844241007,
+                    "absolute_l2": 1.0176739052886514,
+                    "actual_l2": 76.66705754827338,
+                    "reference_l2": 75.94654166588917,
+                    "relative_l2": 0.01339987158027147,
+                    "cosine": 0.9999556454823659
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 13,
+                  "vs_cpu": {
+                    "max_abs": 0.13496685028076172,
+                    "mean_abs": 0.009834946025219001,
+                    "absolute_l2": 1.3131280748996246,
+                    "actual_l2": 47.02284203158482,
+                    "reference_l2": 46.02168450306434,
+                    "relative_l2": 0.028532812066281284,
+                    "cosine": 0.9998331872789267
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 14,
+                  "vs_cpu": {
+                    "max_abs": 0.04566144943237305,
+                    "mean_abs": 0.006641588741665863,
+                    "absolute_l2": 0.7034545873346673,
+                    "actual_l2": 61.25282051717145,
+                    "reference_l2": 60.829019797631574,
+                    "relative_l2": 0.011564457058077678,
+                    "cosine": 0.9999576965084792
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 15,
+                  "vs_cpu": {
+                    "max_abs": 0.04597628116607666,
+                    "mean_abs": 0.007716965527313628,
+                    "absolute_l2": 0.8216265371334162,
+                    "actual_l2": 69.33552458810773,
+                    "reference_l2": 68.91678216562389,
+                    "relative_l2": 0.011922009579014391,
+                    "cosine": 0.9999477098075087
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                }
+              ]
+            }
+          }
+        },
+        "random_chain": {
+          "case": "random",
+          "input_kind": "chain",
+          "repeats": 3,
+          "outputs": {
+            "v699": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.6188831329345703,
+                "mean_abs": 0.017063297807925874,
+                "absolute_l2": 9.311470688732767,
+                "actual_l2": 410.8207979360381,
+                "reference_l2": 410.8040212297958,
+                "relative_l2": 0.022666454580599422,
+                "cosine": 0.9997431272426248
+              },
+              "vs_original_untapped_npu_main": {
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "absolute_l2": 0.0,
+                "actual_l2": 410.8207979360381,
+                "reference_l2": 410.8207979360381,
+                "relative_l2": 0.0,
+                "cosine": 1.0
+              },
+              "same_bytes_as_original_untapped_npu_main": true
+            },
+            "v688": {
+              "shape": [
+                104,
+                1024
+              ],
+              "dtype": "<f4",
+              "vs_cpu_diagnostic_expected": {
+                "max_abs": 0.5720260143280029,
+                "mean_abs": 0.007665258916091685,
+                "absolute_l2": 4.186008166984685,
+                "actual_l2": 234.9067113836219,
+                "reference_l2": 232.9507047412016,
+                "relative_l2": 0.01796950205252722,
+                "cosine": 0.9998748512344979
+              },
+              "head_axis": 0,
+              "mapped_shape": [
+                16,
+                104,
+                64
+              ],
+              "inverse_mapping": "reshape(104,16,64).transpose(1,0,2)",
+              "heads": [
+                {
+                  "head": 0,
+                  "vs_cpu": {
+                    "max_abs": 0.034222543239593506,
+                    "mean_abs": 0.005228737107624435,
+                    "absolute_l2": 0.5644998372982754,
+                    "actual_l2": 32.9138259790915,
+                    "reference_l2": 32.68064977810156,
+                    "relative_l2": 0.01727321338869253,
+                    "cosine": 0.9998771486542379
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 1,
+                  "vs_cpu": {
+                    "max_abs": 0.12299537658691406,
+                    "mean_abs": 0.01155243717454587,
+                    "absolute_l2": 1.3477216779048105,
+                    "actual_l2": 97.13968463652384,
+                    "reference_l2": 96.11089284291515,
+                    "relative_l2": 0.01402256953441837,
+                    "cosine": 0.999959408397296
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 2,
+                  "vs_cpu": {
+                    "max_abs": 0.03788962960243225,
+                    "mean_abs": 0.005114634188172518,
+                    "absolute_l2": 0.5328521687492381,
+                    "actual_l2": 25.508365692275998,
+                    "reference_l2": 25.39702098877904,
+                    "relative_l2": 0.02098089256155924,
+                    "cosine": 0.9997904303082535
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 3,
+                  "vs_cpu": {
+                    "max_abs": 0.06006741523742676,
+                    "mean_abs": 0.005919167865851176,
+                    "absolute_l2": 0.6897791966892421,
+                    "actual_l2": 40.30479988894222,
+                    "reference_l2": 39.89350171742022,
+                    "relative_l2": 0.01729051517149816,
+                    "cosine": 0.9999046491604316
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 4,
+                  "vs_cpu": {
+                    "max_abs": 0.18247747421264648,
+                    "mean_abs": 0.01028497260147149,
+                    "absolute_l2": 1.205748646651574,
+                    "actual_l2": 97.7407534107366,
+                    "reference_l2": 96.96462327352812,
+                    "relative_l2": 0.012434933545302085,
+                    "cosine": 0.9999550798621826
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 5,
+                  "vs_cpu": {
+                    "max_abs": 0.03559696674346924,
+                    "mean_abs": 0.0065289404337304496,
+                    "absolute_l2": 0.686371279392159,
+                    "actual_l2": 44.77788072626333,
+                    "reference_l2": 44.387914924862244,
+                    "relative_l2": 0.015463021422700656,
+                    "cosine": 0.9999197442325073
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 6,
+                  "vs_cpu": {
+                    "max_abs": 0.058030933141708374,
+                    "mean_abs": 0.005209502414676155,
+                    "absolute_l2": 0.5654355612585062,
+                    "actual_l2": 41.97843729595819,
+                    "reference_l2": 41.65164925124447,
+                    "relative_l2": 0.013575346268950253,
+                    "cosine": 0.9999391105343062
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 7,
+                  "vs_cpu": {
+                    "max_abs": 0.038521766662597656,
+                    "mean_abs": 0.006675298482054341,
+                    "absolute_l2": 0.7130521141355066,
+                    "actual_l2": 42.621595510322145,
+                    "reference_l2": 42.17169492873129,
+                    "relative_l2": 0.016908310546695837,
+                    "cosine": 0.999914869105185
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 8,
+                  "vs_cpu": {
+                    "max_abs": 0.046338558197021484,
+                    "mean_abs": 0.007019413130763041,
+                    "absolute_l2": 0.7554347475311054,
+                    "actual_l2": 53.33643530873483,
+                    "reference_l2": 52.8114029045989,
+                    "relative_l2": 0.014304387044891795,
+                    "cosine": 0.9999476310764512
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 9,
+                  "vs_cpu": {
+                    "max_abs": 0.13059329986572266,
+                    "mean_abs": 0.01080314942921763,
+                    "absolute_l2": 1.330479703148825,
+                    "actual_l2": 56.84036947423485,
+                    "reference_l2": 55.92078420683628,
+                    "relative_l2": 0.02379222183701377,
+                    "cosine": 0.9998545662583289
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 10,
+                  "vs_cpu": {
+                    "max_abs": 0.03320658206939697,
+                    "mean_abs": 0.0060223826473993275,
+                    "absolute_l2": 0.6284474621744364,
+                    "actual_l2": 45.63348146617228,
+                    "reference_l2": 45.259933981222275,
+                    "relative_l2": 0.013885293390732089,
+                    "cosine": 0.9999381687803658
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 11,
+                  "vs_cpu": {
+                    "max_abs": 0.5720260143280029,
+                    "mean_abs": 0.009645089687012387,
+                    "absolute_l2": 2.302073237028626,
+                    "actual_l2": 50.11896298969541,
+                    "reference_l2": 50.95864431772714,
+                    "relative_l2": 0.04517532339901351,
+                    "cosine": 0.9991005312226625
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 12,
+                  "vs_cpu": {
+                    "max_abs": 0.06364989280700684,
+                    "mean_abs": 0.00989814996178823,
+                    "absolute_l2": 1.0926614405899697,
+                    "actual_l2": 76.42515153709529,
+                    "reference_l2": 75.64113050827639,
+                    "relative_l2": 0.014445334611576363,
+                    "cosine": 0.9999499021288273
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 13,
+                  "vs_cpu": {
+                    "max_abs": 0.1692366600036621,
+                    "mean_abs": 0.008726657943441296,
+                    "absolute_l2": 1.2419273013908423,
+                    "actual_l2": 45.93584785843494,
+                    "reference_l2": 44.97808994811692,
+                    "relative_l2": 0.027611828399637002,
+                    "cosine": 0.9998487292045168
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 14,
+                  "vs_cpu": {
+                    "max_abs": 0.039026618003845215,
+                    "mean_abs": 0.00654527270320124,
+                    "absolute_l2": 0.6895532158069968,
+                    "actual_l2": 61.44532156245408,
+                    "reference_l2": 61.06192978697889,
+                    "relative_l2": 0.011292686264790146,
+                    "cosine": 0.9999562237448971
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                },
+                {
+                  "head": 15,
+                  "vs_cpu": {
+                    "max_abs": 0.04726862907409668,
+                    "mean_abs": 0.007470336886517368,
+                    "absolute_l2": 0.792279247803189,
+                    "actual_l2": 69.66424206422828,
+                    "reference_l2": 69.30997971857003,
+                    "relative_l2": 0.011430954835367177,
+                    "cosine": 0.9999479950120749
+                  },
+                  "all_zero_against_nonzero_cpu": false
+                }
+              ]
+            }
+          }
+        }
+      },
+      "resources": {
+        "cpu": {
+          "exit_code": 0,
+          "elapsed_s": 1.0833030729554594,
+          "peak_sampled_bytes": 499453952,
+          "min_host_available_bytes": 24702476288,
+          "remaining_processes": {}
+        },
+        "npu": {
+          "exit_code": 0,
+          "elapsed_s": 20.454898098949343,
+          "peak_sampled_bytes": 1586745344,
+          "min_host_available_bytes": 23557222400,
+          "remaining_processes": {}
+        }
+      },
+      "head_input_combinations": 64,
+      "per_head_relative_l2_range": [
+        0.010849042155555572,
+        0.04517532339901351
+      ],
+      "missing_whole_heads_against_nonzero_cpu": 0,
+      "saved_output_arrays": 24,
+      "all_output_repeats_bytewise_stable": true
+    }
+  },
+  "additional_npu_compile_attempts": 2,
+  "additional_device_inference": true,
+  "new_successful_npu_forward_calls": 12,
+  "independent_audit": {
+    "status": "passed_independent_saved_evidence_audit",
+    "run": "results/encoder-diagnostics/20261212T041521Z-f8cd3b",
+    "summary": "results/encoder-diagnostics/20261212T041521Z-f8cd3b/public-summary.json",
+    "child_exit_code": 0,
+    "additional_inference_during_audit": false,
+    "scope": [
+      "original 26 deployment stages and three error classes/vector identities",
+      "52 boundary rows and saved-array provenance",
+      "130 CPU node comparisons and 116 rounding variants with saved outputs",
+      "16 CPU suffix final outputs and common-reference residual directions",
+      "three-tap diagnostic compile failure before inference",
+      "two-dimensional diagnostic 24 saved outputs, main equality, 64 head/input combinations, placement/profile/XRT"
+    ],
+    "not_covered": [
+      "The four earlier independent frontend prefix cut graphs were not included in f8cd3b; their eight input/prefix cases were independently recomputed separately."
+    ],
+    "audit_pass_is_not_numerical_or_quality_acceptance": true,
+    "separate_frontend_recomputation": {
+      "status": "passed_separate_saved_evidence_recomputation",
+      "independent_prefix_graphs": 4,
+      "cases": 8,
+      "verified": [
+        "input/output SHA256",
+        "same first Mel block input connection",
+        "actual/reference L2 norms",
+        "max_abs/mean_abs/relative_l2",
+        "cosine"
+      ],
+      "matches_public_aggregates": true,
+      "scope": "separate from f8cd3b audit; independent prefix graphs only, not original undecomposed graph taps"
+    }
+  }
+}
