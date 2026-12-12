@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "baseline_commit": "e0358eb72b6abe01bef03a9ebec31fe5cb14779c",
+  "hypothesis": "Compile adjacent Transformer blocks together to reduce FP32 host boundaries and NPU submissions while retaining full-window attention and the same SFT parameters.",
+  "first_probe": {"frames": 800, "blocks": [0, 1], "lowering": "K<=1024 N<=512 Gemm; one rank-three batch-one MatMul per head, then concatenate"},
+  "cpu_gate": {"max_abs": 0.0001, "mean_abs": 0.00001, "relative_l2": 0.0001},
+  "inputs": "Saved synthetic zero/random CPU reference and actual NPU chain inputs, plus one deterministic independent synthetic input; no new audio sampling",
+  "probe": "Five inputs, three saved repeats each; separate unprofiled ABBA local comparison, then profile and XRT evidence. Local timing only selects further experiments.",
+  "expansion": "Expand only after actual NPU execution and a useful local timing result. Each shape retains its own isolated worker for complete Encoder calls. Retain the improved in120/out120 frontend.",
+  "complete_call_boundary": "Ready contiguous host FP32 Mel through ordered two-window inference and CPU concatenated FP32 embedding",
+  "complete_evaluation": "Same fixed six development recordings, two alternating rounds, profile off. Average each recording's two measurements before six-recording aggregation, exact 6^6 paired bootstrap. Report all numerical changes against CPU, GPU and the e0358eb candidate.",
+  "latency_reference": "Both rounds decrease by more than 2 percent; preserve all measured outcomes if this is not achieved",
+  "numerical_acceptance": "pending; historical thresholds unchanged; finite shapes, missing rows/columns and byte-stable repeats required",
+  "resources": {"logical_cpus": 2, "startup_available_gib": 16, "host_reserve_gib": 8, "cpu_as_gib": 6, "cpu_sampled_rss_stop_gib": 4, "cpu_deadline_s": 240, "npu_as_gib": 12, "npu_tree_sampled_rss_stop_gib": 8, "npu_deadline_s": 480, "outer_deadline_s": 3600},
+  "stops": ["CPU semantic mismatch", "No NPU placement or model arithmetic on CPU", "Nonfinite/missing output or repeat instability", "Deadline or memory reserve threshold"],
+  "privacy": "Audio, real recording identifiers, per-recording summaries/timing, raw tensors and logs remain server local. Publish only six-recording aggregates and synthetic evidence.",
+  "recognition_quality_evaluated": false,
+  "default_deployment_changed": false
+}
