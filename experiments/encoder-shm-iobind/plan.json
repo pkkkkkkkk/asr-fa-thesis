@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "baseline_commit": "67bc8a7",
+  "baseline_run": "results/encoder-lite12/lite12-20261213T083242Z-7de96c",
+  "hypothesis": "Keeping the exact 67bc8a7 (encoder-lite12) compiled models and four shape-isolated resident worker processes unchanged (required because multi-shape sessions in one process collide on FlexMLRT global flexmlrt-hsi.json state), replace pickle-over-socket IPC and dynamic ORT tensor allocation with pre-allocated POSIX SharedMemory zero-copy buffers, ORT IOBinding, and intra_op_num_threads=1 to recover the ~2.0 ms host/IPC overhead outside model_run while preserving 100% byte-identical outputs.",
+  "models_unchanged": true,
+  "runtime_provider_extra": {
+    "enable_preemption": "0"
+  },
+  "baseline_runtime": {
+    "ipc": "multiprocessing.connection pickle over socketpair",
+    "ort_call": "session.run",
+    "intra_op_num_threads": 2
+  },
+  "candidate_runtime": {
+    "ipc": "POSIX multiprocessing.shared_memory zero-copy input/output buffers + socketpair sync",
+    "ort_call": "session.run_with_iobinding (pre-bound CPU OrtValues)",
+    "intra_op_num_threads": 1
+  },
+  "complete_call_boundary": "Ready contiguous host FP32 Mel through ordered two-window inference and CPU concatenated FP32 embedding across four shape-isolated resident workers (400/500/700/800 frames). Caller owns independent output arrays before concatenation.",
+  "complete_evaluation": "Fixed six development recordings, two alternating AB/BA rounds, round 2 recording order reversed, fresh workers per cell, profile off, first and three warmups per shape excluded. Average each recording's two runs before six-recording aggregation; exact 6^6=46656 paired percentile bootstrap.",
+  "latency_reference": "Both rounds decrease by more than 2 percent relative to contemporaneous 67bc8a7 baseline re-measurement.",
+  "numerical_policy": "Verify 100% byte-identical outputs on all 8 synthetic cases and all 6 development recordings relative to 67bc8a7; retain full CPU and GPU reference metrics.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "default_deployment_changed": false,
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_sampled_rss_stop_gib": 4,
+    "npu_as_gib": 12,
+    "npu_tree_sampled_rss_stop_gib": 8,
+    "group_timeout_s": 300,
+    "audit_timeout_s": 300,
+    "outer_deadline_s": 1800
+  },
+  "privacy": "Audio, real recording identifiers, per-recording summaries/timing, raw tensors, profiles, and logs remain server-local. Public files contain only anonymous six-recording aggregates, synthetic evidence, and provenance."
+}
