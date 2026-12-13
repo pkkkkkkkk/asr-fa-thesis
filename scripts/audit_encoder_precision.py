@@ -132,7 +132,8 @@ def audit(d, folder):
     packages(d, fit, v, plan)
     result = groups(d, plan)
     # Independent regression from saved CPU/NPU paired activations.
-    x, y = [np.vstack([np.load(fit/f'fit-{dev}/{i}.npy') for i in range(24)]).astype('d')
+    prefix, n = ('spatial', 96) if v == 'global' else ('fit', 24)
+    x, y = [np.vstack([np.load(fit/f'{prefix}-{dev}/{i}.npy') for i in range(n)]).astype('d')
             for dev in ('npu','cpu')]
     a, b = x.mean(0), y.mean(0)
     den = np.einsum('bcij,bcij->c', x-a, x-a)
@@ -141,6 +142,7 @@ def audit(d, folder):
     params = np.load(fit/(v+'.npz'))
     assert np.allclose(gain, params['gain'], rtol=1e-7)
     assert np.allclose(b-a*gain, params['bias'], rtol=1e-7)
+    del x, y
     gate = read(ROOT/'configs/encoder-npu-policy.json')['vs_m2_fp32']
     real, synthetic = [], {}
     for c in plan['cases']:
@@ -172,6 +174,20 @@ def audit(d, folder):
             summary[r][key] = dict(baseline=summary_stats(baseline), candidate=summary_stats(candidate),
                                    lower=int(sum(delta<0)), higher=int(sum(delta>0)), equal=int(sum(delta==0)),
                                    delta=exact_bootstrap_mean(delta))
+    if v == 'global':
+        prev = OUT/'20261213T122208Z-06590a/private/functional'
+        result['vs_mix'] = {}
+        for ref in ['cpu', 'gpu']:
+            delta = []
+            for c in plan['cases']:
+                if c['cohort'] != 'real':
+                    continue
+                ws = c['windows']
+                r = np.concatenate([np.fromfile(w['references'][ref]['path'],'<f4') for w in ws])
+                new, old = (np.concatenate([np.fromfile(p/(w['key']+'.candidate.f32'),'<f4')
+                                            for w in ws]) for p in [d/'private/functional',prev])
+                delta.append(calc_metric(new,r)['relative_l2']-calc_metric(old,r)['relative_l2'])
+            result['vs_mix'][ref] = dict(lower=sum(x<0 for x in delta), delta=exact_bootstrap_mean(delta))
     resources = [read(f) for f in d.glob('*/resources.json')]
     assert len(resources) == 6 and all(x['exit_code']==0 and not x['remaining_processes'] for x in resources)
     result.update(status='passed_saved_evidence_checks', baseline='1f5bb20', variant=v,

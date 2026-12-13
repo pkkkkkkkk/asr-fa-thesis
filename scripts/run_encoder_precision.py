@@ -96,7 +96,13 @@ def run_component(d, folder, cid, variants, cpu=False):
                     x = conv_input(d, v, w)
                     stage = 'mid'
                 else:
-                    x = np.load(outputs(d, v, w, 'mid'))
+                    if read(d/'launch.json').get('candidate') == 'body':
+                        prev = Path(read(d/'launch.json')['source_run'])
+                        x = np.load(outputs(prev, 'mix', w, 'mid'))
+                        with np.load(d/(v+'.npz')) as params:
+                            x = x*params['gain'] + params['bias']
+                    else:
+                        x = np.load(outputs(d, v, w, 'mid'))
                     stage = 'final'
                 y = predict(x)
                 assert y.shape == (f // 100 * 13, 1024 if stage == 'mid' else 2048)
@@ -119,6 +125,83 @@ def run_component(d, folder, cid, variants, cpu=False):
         gc.collect()
         assert 'No hardware contexts running' in context(folder, 'cleanup')
     durable(folder / 'evidence.json', report)
+
+
+def fit_body(d, folder, cpu):
+    """Same-input local error vs cumulative error at block 12 on 24 synthetic windows."""
+    import numpy as np
+    fit = Path(read(d / 'launch.json')['source_run'])
+    comp, ev = spec('f400_co_t12')
+    assert sha(ev['source_model']) == ev['source_model_sha256']
+    s = cpu_session(ev['source_model']) if cpu else npu_session(comp / 'context.onnx', folder, profile=True)
+    with np.load(fit/'mix.npz') as params:
+        for i in range(24):
+            a = np.load(fit/f'fit-npu/{i}.npy')*params['gain'] + params['bias']
+            for key, arr in [('local', a), ('chain', np.load(fit/f'fit-cpu/{i}.npy'))][:2 if cpu else 1]:
+                y = s.run(None, {s.get_inputs()[0].name:arr})[0]
+                assert y.shape == (52,1024) and np.isfinite(y).all()
+                np.save(folder/f'{key}-{i}.npy', y)
+    if not cpu:
+        counts = Counter(e['args']['provider'] for e in read(s.end_profiling()) if e.get('args',{}).get('provider'))
+        assert counts == {'VitisAIExecutionProvider':24}
+        assert xrt_own_pid(folder, 'after') == dict(submitted=24, completed=24)
+        return
+    x = np.concatenate([np.load(d/f'body-npu/local-{i}.npy') for i in range(24)]).astype('d')
+    for kind in ['local', 'chain']:
+        y = np.concatenate([np.load(folder/f'{kind}-{i}.npy') for i in range(24)]).astype('d')
+        a = x - x.mean(0)
+        gain = ((a*(y-y.mean(0))).sum(0)/(a*a).sum(0).clip(1e-14)).clip(0.96, 1.04)
+        for key, scale in [('affine', gain), ('offset', np.ones_like(gain))]:
+            bias = (y-x*scale).mean(0)
+            np.savez(d/f'{kind}-{key}.npz', gain=scale.astype('f'), bias=bias.astype('f'))
+
+
+def draw_field(gen, i, f=400):
+    import numpy as np
+    m = gen.standard_normal((1, 128, f))
+    if i % 4 == 0:
+        x = gen.uniform(0.03, 0.14) * m
+    elif i % 4 == 1:
+        x = gen.uniform(-0.25, 0.4) + gen.uniform(0.001, 0.035) * m
+    else:
+        smooth = sum(np.roll(m, (j,k), axis=(1,2)) for j in range(5) for k in range(5))/5
+        x = gen.uniform(-0.35,0.35) + gen.uniform(0.10,0.36) * smooth + gen.uniform(0.02,0.1)*m
+        if i % 4 == 3:
+            x = np.maximum(x, gen.uniform(-0.75,-0.05))
+            x[:, :, -gen.integers(1,100):] = 0
+    return x.astype('f')
+
+
+def spatial_fit(d, folder, cpu):
+    import numpy as np
+    comp, ev = spec('convonly_u4')
+    assert sha(ev['source_model']) == ev['source_model_sha256']
+    s = cpu_session(ev['source_model']) if cpu else npu_session(comp / 'context.onnx', folder, profile=True)
+    gen = np.random.default_rng(712594)
+    count = 96
+    sums = np.zeros((4,480,16,13), dtype='d')
+    for i in range(count):
+        out = s.run(None, {'mel':draw_field(gen,i)})[0]
+        assert out.shape == (4,480,16,13) and np.isfinite(out).all()
+        np.save(folder/f'{i}.npy',out)
+        if cpu:
+            x = np.load(d/f'spatial-npu/{i}.npy').astype('d')
+            y = out.astype('d')
+            sums += np.stack([u.sum(0) for u in (x,y,x*x,x*y)])
+    if not cpu:
+        evs = read(s.end_profiling())
+        counts = Counter(e['args']['provider'] for e in evs if e.get('args',{}).get('provider'))
+        assert counts == {'VitisAIExecutionProvider':count}
+        assert xrt_own_pid(folder, 'after') == dict(submitted=count,completed=count)
+        return
+    mx, my, xx, xy = sums/(count*4)
+    var, cov = xx-mx*mx, xy-mx*my
+    regularizer = var.mean((1,2),keepdims=True)
+    channel = cov.mean((1,2),keepdims=True)/regularizer.clip(1e-14)
+    for v, scale in [('global',channel), ('pixel',cov/var.clip(1e-14)),
+                     ('pooled',(cov+regularizer*channel)/(var+regularizer).clip(1e-14))]:
+        scale = scale.clip(0.94,1.06)
+        np.savez(d/f'{v}.npz',gain=scale.astype('f'),bias=(my-mx*scale).astype('f'))
 
 
 def calibration(study, folder, cpu):
@@ -263,13 +346,26 @@ def controller(d):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert available() >= 16 * GIB and not model_processes()
         config = read(d / 'launch.json')
-        if config['candidate']:
+        if config['candidate'] == 'body':
+            job('body-npu', 'body-npu')
+            job('body-cpu', 'body-cpu', cpu=True)
+            variants = [kind+'-'+key for kind in ('local','chain') for key in ('affine','offset')]
+            for f in FRAMES:
+                job(f'f{f}_t12_proj', 'npu', f'f{f}_t12_proj', *variants)
+            job('summary', 'summary', *variants, cpu=True)
+            durable(d / 'state.json', dict(current='complete', finished=states))
+            return
+        if config['candidate'] == 'spatial':
+            job('spatial-npu','spatial-npu')
+            job('spatial-cpu','spatial-cpu',cpu=True)
+            variants = ['global','pixel','pooled']
+        elif config['candidate']:
             job('pack', 'pack', cpu=True)
             for g in ('functional', *CELLS):
                 job('group-' + g, 'group', g)
             durable(d / 'state.json', dict(current='complete', finished=states))
             return
-        if config['source_run']:
+        elif config['source_run']:
             job('fit-npu', 'fit-npu')
             job('fit-cpu', 'fit-cpu', cpu=True)
             variants = ['gain', 'white', 'smooth', 'mix', 'white-offset', 'smooth-offset', 'mix-offset']
@@ -293,7 +389,7 @@ def main():
     if mode == 'launch':
         assert len(args) <= 2
         variant = args[1] if len(args) == 2 else None
-        assert variant in (None, 'mix')
+        assert variant in (None, 'mix', 'body', 'spatial', 'global', 'pixel', 'pooled')
         source = None
         if args:
             source = (OUT / args[0]).resolve()
@@ -319,6 +415,10 @@ def main():
             summarize(Path(d), items)
         elif action.startswith('fit-'):
             calibration(Path(d), Path(folder), action == 'fit-cpu')
+        elif action.startswith('body-'):
+            fit_body(Path(d), Path(folder), action == 'body-cpu')
+        elif action.startswith('spatial-'):
+            spatial_fit(Path(d), Path(folder), action == 'spatial-cpu')
         elif action == 'pack':
             cfg = read(Path(d) / 'launch.json')
             pack(Path(d), Path(cfg['source_run']), cfg['candidate'])
