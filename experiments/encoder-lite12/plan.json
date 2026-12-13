@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "baseline_commit": "c1e78e2",
+  "baseline_run": "results/encoder-frontsplit/frontsplit-20261213T055500Z-18d6a6",
+  "hypothesis": "Under VAIML optimize_level=3 and enable_preemption=false, feeding the original untiled M2 Transformer + projection + conv_out graphs (preserving intact 1024/4096/7680 Gemms and intact 16-head 3D Attention with MatMul->Mul(0.125)->Softmax->MatMul) activates FlexML use_lite=true with tp_size=2 across the 8-column 2x4x4 AIE overlay. Fusing whole-window untiled 4D-input conv_out+pos with untiled layers 0..11 (co_t12) and untiled layers 12..23 with untiled projection (t12_proj), while reusing Stage 2 convonly_u{1,3,4} payloads, reduces total EPContexts from 9/10/10/10 to 3/4/4/4, substantially lowers complete-call latency and startup time, and improves numerical accuracy.",
+  "compiler_config": {
+    "optimize_level": 3,
+    "preferred_data_storage": "auto",
+    "enable_preemption": false
+  },
+  "runtime_provider_extra": {
+    "enable_preemption": "0"
+  },
+  "isolation_controls": [
+    "iso_heads8_15: untiled 1-layer block00 with attn_out[:,:512]=0 and FFN=0, verifying heads 8..15 execute across all 4 output column quarters.",
+    "iso_ffn_hi2048: untiled 1-layer block00 with ffn_down[:,:2048]=0 and attn_out=0, verifying FFN neurons 2048..4095 execute across all 4 output column quarters."
+  ],
+  "window_plan": {
+    "400": {"conv_chunks": [4], "body": ["co_t12", "t12_proj"], "contexts": 3, "cpu_layout_ops": 0},
+    "500": {"conv_chunks": [4, 1], "body": ["co_t12", "t12_proj"], "contexts": 4, "cpu_layout_ops": "Split/Slice+Concat"},
+    "700": {"conv_chunks": [4, 3], "body": ["co_t12", "t12_proj"], "contexts": 4, "cpu_layout_ops": "Split/Slice+Concat"},
+    "800": {"conv_chunks": [4, 4], "body": ["co_t12", "t12_proj"], "contexts": 4, "cpu_layout_ops": "Split/Slice+Concat"}
+  },
+  "cpu_semantic_gate": {
+    "max_abs": 0.0001,
+    "mean_abs": 1e-05,
+    "relative_l2": 0.0001
+  },
+  "complete_call_boundary": "Ready contiguous host FP32 Mel through ordered two-window inference and CPU concatenated FP32 embedding across four shape-isolated resident workers (400/500/700/800 frames).",
+  "complete_evaluation": "Fixed six development recordings, two alternating AB/BA rounds, round 2 recording order reversed, fresh workers per cell, profile off, first and three warmups per shape excluded. Average each recording's two runs before six-recording aggregation; exact 6^6=46656 paired percentile bootstrap.",
+  "latency_reference": "Both rounds decrease by more than 2 percent relative to contemporaneous c1e78e2 baseline re-measurement.",
+  "numerical_policy": "Report full six-recording and synthetic comparisons against M2 CPU, M4 GPU, and c1e78e2 baseline, including worsening counts, worst-case errors, and historical 800-frame gate status.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "default_deployment_changed": false,
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_sampled_rss_stop_gib": 4,
+    "npu_as_gib": 12,
+    "npu_tree_sampled_rss_stop_gib": 8,
+    "compile_timeout_s": 360,
+    "group_timeout_s": 300,
+    "audit_timeout_s": 300,
+    "outer_deadline_s": 3600
+  },
+  "privacy": "Audio, real recording identifiers, per-recording summaries/timing, raw tensors, profiles, and logs remain server-local. Public files contain only anonymous six-recording aggregates, synthetic evidence, and provenance."
+}
