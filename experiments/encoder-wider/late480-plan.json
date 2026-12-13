@@ -1,0 +1,5 @@
+{
+  "date": "2026-12-13",
+  "reason": "Conv2/3 out240 passed with 95 exact outputs and lower local time. Check whether removing the output partition in these two stages is feasible.",
+  "change": "Conv1 out120 retained. Conv2/3 out480. Input tiles 120. Same CPU and NPU controls, resources and timing as plan.json. One further local compile. Select the fastest working exact configuration for the direct complete-call comparison."
+}

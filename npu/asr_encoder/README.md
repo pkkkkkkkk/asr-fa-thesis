@@ -1,6 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-13）：在已有in120/out120前端候选上，[连续四层Transformer合并](../../experiments/encoder-pairfusion/README.md)已完成四种窗口的实际执行及两轮配对。每窗24个Transformer上下文减为6个，同轮重测的前一候选289.937 ms／录音降至275.922 ms，约减少4.83%；12组配对均更快，8个合成case及6条真实录音的最终输出与前一候选逐字节相同。原默认部署及四shape进程隔离保留，数值接受、识别质量与流水线收益仍待验收。[前端分块阶段](../../experiments/encoder-optcall/README.md)的285.538 ms、原四轮NPU318.449 ms及历史GPU109.131 ms属于各自测量批次，当前未重跑GPU。原800帧数值门槛仍未通过。既有[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)和[数值来源](../../experiments/encoder-error/README.md)继续保留；原batch8一次性编译仍非当前前置条件。
+当前进展（2026-12-13）：在[四层合并模型](../../experiments/encoder-pairfusion/README.md)上，[仅拓宽第二、三层卷积](../../experiments/encoder-wider/README.md)使本批完整调用均值从同轮重测的278.43降至251.89 ms，降幅9.53%。两轮12组配对均更快，8个合成输入与6条开发录音的输出均与上一候选逐字节相同，四进程合计启动时间略增。保留实验候选和原默认部署。原800帧数值门槛仍未通过，识别质量及流水线收益待验证。本轮未重跑GPU。历史[前端分块](../../experiments/encoder-optcall/README.md)、[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)及[数值来源](../../experiments/encoder-error/README.md)继续保留，原batch8一次性编译仍非前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 

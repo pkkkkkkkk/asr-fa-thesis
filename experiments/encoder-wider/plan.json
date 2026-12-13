@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-13",
+  "baseline": "6afdc31277be584a1ee3ed3cf3ee3b53f822e531",
+  "hypothesis": "Larger output-channel tiles reduce Conv and partial Add counts and duplicated input traffic. Keep in_tile=120 and original partial-sum order. Fixed arithmetic, check output bytes.",
+  "first_candidate": "in120/out240; allow in120/out480 only after first screen identifies headroom; if mapping fails test bypassing the two redundant Concat/Slice boundaries at in120/out120.",
+  "inputs": "Reuse the same 95 original 100-frame blocks (16 synthetic, 79 from six development recordings) and M2 CPU expected arrays. Old frontend and new cached outputs compared including order. No waveform access.",
+  "local": "First + 3 warmups, 3 x 95 formal and 95 profile forwards per compiled model, profile off in formal. Baseline loaded once from frozen 120/120 context. Full-call results alone establish latency.",
+  "gate": "CPU vs M2 prefix and previous CPU single block max_abs <=1e-4, mean_abs <=1e-5, relative_l2 <=1e-4. Require no fallback, finite and complete rows and columns, repetition equality, check old NPU output bytes. Numerical acceptance remains pending.",
+  "full": "Use four shape-isolated workers, same four-layer fused Transformer and last projection. Profile functional group separate (8 synthetic cases x3, 12 real windows); A/B then B/A unprofiled, each cell rebuilds 4 sessions, first+3 warmups per shape, six full recordings, reverse order in round 2. Ready host FP32 Mel through ordered host concatenation including IPC and readback. Mean, median, empirical P95 of six two-round averages, 6^6 exact paired bootstrap. More than 2% decrease in each round required for practical improvement.",
+  "privacy": "Server-only raw outputs, logs, individual timings and identifiers. Publish only anonymous aggregates and synthetic evidence.",
+  "limits": "Private detached tmux, project lock, 2 logical CPUs, host available >=16 GiB at launch and 8 GiB reserve, per-process AS 6/12 GiB and aggregate sampled tree RSS stops 4/8 GiB for CPU/NPU. Child 240/420s (CPU evidence audit up to 300s). Outer 2400s. Stop on resource or semantic failures. TERM only owned processes."
+}

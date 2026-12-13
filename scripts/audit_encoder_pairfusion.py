@@ -146,14 +146,15 @@ def raw_counter(folder,record,pid):
     return record['completed']
 
 
-def group_check(run,group,plan):
+def group_check(run,group,plan,*,baseline_group_size=1):
     import numpy as np
     folder=run/'private'/group;report=read(folder/'events.json');manifest=plan['groups'][group]
     resource=read(folder/'resources.json');exits=read(folder/'worker-exits.json')
     assert resource['exit_code']==0 and not resource['remaining_processes'] and exits['all_zero']
     assert len(exits['workers'])==4 and all(v['returncode']==0 for v in exits['workers'].values())
     assert [r['request_id'] for r in report['requests']]==[r['request_id'] for r in manifest['requests']]
-    functional=group=='functional';count=24 if group.endswith('baseline') else 24//plan['count']
+    assert baseline_group_size in (1,4)
+    functional=group=='functional';count=24//baseline_group_size if group.endswith('baseline') else 24//plan['count']
     assert report['profile_enabled']==functional
     parent={r['request_id']:r for r in report['requests']};worker={};profiles={}
     for f,bundle in report['workers'].items():

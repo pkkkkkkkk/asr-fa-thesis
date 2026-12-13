@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-13",
+  "reason": "Uniform 240 output tiles hit 77-23363, and direct 120-channel wiring had no local gain. The first feature map has the largest spatial extent in the saved placement analysis.",
+  "change": "Keep input tiles at 120. Keep first Conv output tiles at 120 and use 240 for Conv2 and Conv3. Check the same CPU reference, XRT and all 95 blocks. Reuse the first screen control.",
+  "limits": "Same as plan.json. One new compile. Only measure complete latency for a promising working graph."
+}

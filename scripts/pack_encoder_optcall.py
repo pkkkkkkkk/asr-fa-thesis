@@ -31,8 +31,9 @@ def archive_package(model):
         assert t.getmember('compiled.rai').isfile()
     return proto,archive,package
 
-def prepare_candidate(candidate,portable,target):
-    assert target.resolve().is_relative_to(BASE.resolve()) and not target.exists();target.mkdir(parents=True)
+def prepare_candidate(candidate,portable,target,*,output_root=BASE):
+    assert output_root.resolve().is_relative_to((ROOT/'results').resolve())
+    assert target.resolve().is_relative_to(output_root.resolve()) and not target.exists();target.mkdir(parents=True)
     proto,archive,package=archive_package(portable)
     original=candidate/'model.onnx';e=read(candidate/'evidence.json')
     digest=sha(original);assert digest==e.get('graph_sha256',e.get('model_sha256'))
@@ -60,18 +61,23 @@ def prepare_candidate(candidate,portable,target):
     durable(target/'package.json',package);durable(target/'evidence.json',evidence)
     return evidence
 
-def replace_shape(candidate_export,frames,target):
+def replace_shape(candidate_export,frames,target,*,output_root=BASE,source=None,group_size=1):
     import onnx
-    assert target.resolve().is_relative_to(BASE.resolve()) and not target.exists();target.mkdir(parents=True)
-    source=ENCODERS[frames];old_e=read(source/'evidence.json')
+    assert output_root.resolve().is_relative_to((ROOT/'results').resolve())
+    assert target.resolve().is_relative_to(output_root.resolve()) and not target.exists();target.mkdir(parents=True)
+    source=source or ENCODERS[frames];old_e=read(source/'evidence.json')
+    assert group_size in (1,4)
+    prefix='block' if group_size==1 else 'group'
+    body=[f'{prefix}{i:02d}' for i in range(0,24,group_size)]+['projection']
     assert sha(source/'encoder.onnx')==old_e['model_sha256'] and sha(source/'encoder_contexts.bin')==old_e['context_sha256']
     with tarfile.open(source/'encoder_contexts.bin') as t:package=json.load(t.extractfile('context.json'))
-    blocks=frames//100;assert len(package['metaDef'])==blocks+25
+    blocks=frames//100;assert len(package['metaDef'])==blocks+len(body)
+    assert [m['vaimlParam']['subgraphName'] for m in package['metaDef']]==['frontend']*blocks+body
     exp=read(candidate_export/'evidence.json');front_package=read(candidate_export/'package.json')
     front_meta=front_package['metaDef'][0];new_native=candidate_export/'native';front_name=exp['native_name']
     compiled=target/'compiled';compiled.mkdir();old_compiled=source/'compiled'
     source_payload={};kept_payload={}
-    for name in [*[f'block{i:02d}' for i in range(24)],'projection']:
+    for name in body:
         source_payload[name]=tree_hashes(old_compiled/name)
         shutil.copytree(old_compiled/name,compiled/name)
         kept_payload[name]=tree_hashes(compiled/name);assert kept_payload[name]==source_payload[name]
@@ -93,7 +99,7 @@ def replace_shape(candidate_export,frames,target):
         baseline_map.append({k:old[k] for k in ('id','inputs','outputs')})
         new=copy.deepcopy(front_meta if i<blocks else old)
         new.update(id=old['id'],inputs=old['inputs'],outputs=old['outputs'])
-        name='frontend' if i<blocks else ('projection' if i==blocks+24 else f'block{i-blocks:02d}')
+        name='frontend' if i<blocks else body[i-blocks]
         new['vaimlParam'].update(vaimlModelPath=str(compiled/name),vaimlUnarchivePath=str(compiled),subgraphName=name)
         if i<blocks:new['vaimlParam']['configJson']=str(target/'ep-config.json')
         package['metaDef'][i]=new
@@ -115,7 +121,7 @@ def replace_shape(candidate_export,frames,target):
         return value
     info['subgraphs']=[rename(new_info['subgraphs'][0]) if v['name']=='frontend' else v for v in info['subgraphs']]
     info['binaries']=[v for v in info['binaries'] if not v['name'].startswith('frontend/')]+rename(new_info['binaries'])
-    info['num_subgraphs']=len(info['subgraphs']);info['num_device_binaries']=len(info['binaries']);assert info['num_subgraphs']==26
+    info['num_subgraphs']=len(info['subgraphs']);info['num_device_binaries']=len(info['binaries']);assert info['num_subgraphs']==len(body)+1
     durable(compiled/'flexml_info.json',info)
     old_gops=(old_compiled/'gops.csv').read_text().splitlines();fresh=(new_native/'gops.csv').read_text().splitlines()
     rows=[r for r in old_gops[1:] if r and not r.startswith('frontend/')]
@@ -136,7 +142,7 @@ def replace_shape(candidate_export,frames,target):
         'candidate_export':str(candidate_export),'candidate_graph_sha256':exp['candidate_graph_sha256'],
         'meta_map':new_map,'baseline_meta_map':baseline_map,'graph_attribute_changes':changes,
         'kept_body_native_file_hashes':kept_payload,'new_frontend_file_hashes':front_hash,
-        'unchanged_body_components':25,'unchanged_body_payload_files_excluding_partition_metadata':sum(len(v)-1 for v in kept_payload.values()),
+        'unchanged_body_components':len(body),'unchanged_body_payload_files_excluding_partition_metadata':sum(len(v)-1 for v in kept_payload.values()),
         'semantic_scope':'same outer graph/wires/shapes/positions/full-window attention; only frontend native payload and necessary metadata/signatures/cache paths replaced',
         'new_inference_calls':0,'not_yet_runtime_validated':True}
     durable(target/'evidence.json',evidence);return evidence
