@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "baseline_commit": "b972337",
+  "baseline_run": "results/encoder-opt3/opt3-20261213T034753Z-89c78e",
+  "hypothesis": "Split the NPU frontend into weight-shared Batch=1 unrolled Conv1-3 blocks (u4/u3/u1, Conv1 out=120, Conv2 in=120/out=480, Conv3 in=240/out=480, outputting 4D [B,480,16,13] without per-block 3D transpose) followed by a single whole-window 4D-input conv_out+position subgraph (K=1920, N=512), eliminating redundant 15.73 MiB conv_out weight loads and reducing EPContexts from 11/12/14/15 to 9/10/10/10 while reusing all 28 byte-identical b972337 Transformer and projection native payloads.",
+  "compiler_config": {
+    "optimize_level": 3,
+    "preferred_data_storage": "auto",
+    "enable_preemption": false
+  },
+  "runtime_provider_extra": {
+    "enable_preemption": "0"
+  },
+  "window_frontend_plan": {
+    "400": {"conv_chunks": [4], "convout_blocks": 4, "contexts": 9, "cpu_layout_ops": 0},
+    "500": {"conv_chunks": [4, 1], "convout_blocks": 5, "contexts": 10, "cpu_layout_ops": "Split/Slice+Concat"},
+    "700": {"conv_chunks": [4, 3], "convout_blocks": 7, "contexts": 10, "cpu_layout_ops": "Split/Slice+Concat"},
+    "800": {"conv_chunks": [4, 4], "convout_blocks": 8, "contexts": 10, "cpu_layout_ops": "Split/Slice+Concat"}
+  },
+  "cpu_semantic_gate": {
+    "max_abs": 0.0001,
+    "mean_abs": 1e-05,
+    "relative_l2": 0.0001
+  },
+  "complete_call_boundary": "Ready contiguous host FP32 Mel through ordered two-window inference and CPU concatenated FP32 embedding across four shape-isolated resident workers (400/500/700/800 frames).",
+  "complete_evaluation": "Fixed six development recordings, two alternating AB/BA rounds, round 2 recording order reversed, fresh workers per cell, profile off, first and three warmups per shape excluded. Average each recording's two runs before six-recording aggregation; exact 6^6=46656 paired percentile bootstrap.",
+  "latency_reference": "Both rounds decrease by more than 2 percent relative to contemporaneous b972337 baseline re-measurement.",
+  "numerical_policy": "Report full six-recording and synthetic comparisons against M2 CPU, M4 GPU, and b972337 baseline, including worsening counts, worst-case errors, and historical 800-frame gate status.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "default_deployment_changed": false,
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_sampled_rss_stop_gib": 4,
+    "npu_as_gib": 12,
+    "npu_tree_sampled_rss_stop_gib": 8,
+    "compile_timeout_s": 300,
+    "group_timeout_s": 300,
+    "audit_timeout_s": 300,
+    "outer_deadline_s": 3600
+  },
+  "privacy": "Audio, real recording identifiers, per-recording summaries/timing, raw tensors, profiles, and logs remain server-local. Public files contain only anonymous six-recording aggregates, synthetic evidence, and provenance."
+}
