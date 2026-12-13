@@ -20,7 +20,8 @@ def stream_digest(f):
 def packages(d, fit, v, plan):
     import numpy as np
     import onnx
-    params = np.load(fit / (v + '.npz'))
+    dual = v == 'dual'
+    params = np.load(fit / (('global' if dual else v) + '.npz'))
     for frames in FRAMES:
         sources = []
         for label in ['baseline', 'candidate']:
@@ -34,6 +35,21 @@ def packages(d, fit, v, plan):
         orig = onnx.load(old/'encoder.onnx')
         edited = onnx.load(new/'encoder.onnx')
         g = edited.graph
+        if dual:
+            extra = np.load(OUT/'20261213T122018Z-182d61/mix.npz')
+            for key in ['gain', 'bias']:
+                t = next(x for x in g.initializer if x.name == 'extra_'+key)
+                assert np.array_equal(onnx.numpy_helper.to_array(t), extra[key])
+            assert onnx.numpy_helper.to_array(g.initializer[-1]).item() == 0.5
+            assert [n.op_type for n in g.node[-6:]] == ['Mul','Add','EPContext','EPContext','Add','Mul']
+            assert [list(n.input) for n in g.node[-6:]] == [['v20','extra_gain'],['scaled_b','extra_bias'],
+                ['corrected_b'],['mid_b'],['path_a','path_b'],['sum_ab','half']]
+            assert [n.output[0] for n in g.node[-6:]] == ['scaled_b','corrected_b','mid_b','path_b','sum_ab','audio_embeddings']
+            del g.node[-6:]
+            del g.value_info[-4:]
+            del g.initializer[-3:]
+            assert g.node[-1].output[0] == 'path_a'
+            g.node[-1].output[0] = 'audio_embeddings'
         for key in ['gain', 'bias']:
             t = next(x for x in g.initializer if x.name == key)
             assert np.array_equal(onnx.numpy_helper.to_array(t), params[key])
@@ -51,6 +67,13 @@ def packages(d, fit, v, plan):
         with tarfile.open(old/'encoder_contexts.bin') as a, tarfile.open(new/'encoder_contexts.bin') as b:
             assert stream_digest(a.extractfile('compiled.rai')) == stream_digest(b.extractfile('compiled.rai'))
             ma, mb = (json.load(t.extractfile('context.json')) for t in [a, b])
+            if dual:
+                defs = mb['metaDef']
+                assert [n['vaimlParam'] for n in defs[-2:]] == [n['vaimlParam'] for n in defs[-4:-2]]
+                assert [n['inputs'] for n in defs[-2:]] == [['corrected_b'],['mid_b']]
+                assert [n['outputs'] for n in defs[-2:]] == [['mid_b'],['path_b']]
+                del defs[-2:]
+                defs[-1]['outputs'] = ['audio_embeddings']
             assert mb['metaDef'][-2]['inputs'] == ['calibrated']
             mb['metaDef'][-2]['inputs'] = ['v20']
             assert ma == mb
@@ -83,13 +106,16 @@ def groups(d, plan):
                 raw = parse_worker_xrt(path/str(f)/p['snapshot'], meta['pid'])
                 assert raw == p['submitted'] == p['completed']
                 hits.append(raw)
-            n = (3 if f == 400 else 4)*len(ids)
+            branches = 2 if plan['variant']=='dual' and not group.endswith('baseline') else 1
+            n = ((1 if f == 400 else 2) + 2*branches)*len(ids)
             assert hits[1]-hits[0] == n
             xrt[group] += n
             if func:
                 evs = [x['args'] for x in read(worker['profile']) if x.get('args', {}).get('provider')]
                 cpu = Counter(x['op_name'] for x in evs if x['provider']=='CPUExecutionProvider')
                 expected = Counter({'Mul': len(ids), 'Add': len(ids)})
+                if branches == 2:
+                    expected.update({'Mul':2*len(ids), 'Add':2*len(ids)})
                 if f != 400:
                     expected.update({'Split':len(ids), 'Concat':len(ids)})
                 assert cpu == expected
@@ -132,14 +158,14 @@ def audit(d, folder):
     packages(d, fit, v, plan)
     result = groups(d, plan)
     # Independent regression from saved CPU/NPU paired activations.
-    prefix, n = ('spatial', 96) if v == 'global' else ('fit', 24)
+    prefix, n = ('spatial', 96) if v in ('global','dual') else ('fit', 24)
     x, y = [np.vstack([np.load(fit/f'{prefix}-{dev}/{i}.npy') for i in range(n)]).astype('d')
             for dev in ('npu','cpu')]
     a, b = x.mean(0), y.mean(0)
     den = np.einsum('bcij,bcij->c', x-a, x-a)
     gain = np.einsum('bcij,bcij->c', x-a, y-b) / den.clip(1e-14)
     gain = gain.clip(0.94,1.06)[:,None,None]
-    params = np.load(fit/(v+'.npz'))
+    params = np.load(fit/(('global' if v=='dual' else v)+'.npz'))
     assert np.allclose(gain, params['gain'], rtol=1e-7)
     assert np.allclose(b-a*gain, params['bias'], rtol=1e-7)
     del x, y
@@ -149,7 +175,12 @@ def audit(d, folder):
         ys = []
         for w in c['windows']:
             y = np.fromfile(d/'private/functional'/(w['key']+'.candidate.f32'),'<f4').reshape(w['shape'])
-            assert y.tobytes() == np.load(outputs(fit,v,w,'final')).tobytes()
+            if v == 'dual':
+                a, b = (np.fromfile(OUT/k/'private/functional'/(w['key']+'.candidate.f32'), '<f4')
+                        for k in ['20261213T122208Z-06590a', '20261213T122951Z-85d35e'])
+                assert y.tobytes() == ((a+b)*np.float32(0.5)).tobytes()
+            else:
+                assert y.tobytes() == np.load(outputs(fit,v,w,'final')).tobytes()
             assert np.isfinite(y).all()
             ys.append(y)
         arrays = {r:np.concatenate([np.fromfile(w['references'][r]['path'],'<f4').reshape(w['shape'])
@@ -174,9 +205,10 @@ def audit(d, folder):
             summary[r][key] = dict(baseline=summary_stats(baseline), candidate=summary_stats(candidate),
                                    lower=int(sum(delta<0)), higher=int(sum(delta>0)), equal=int(sum(delta==0)),
                                    delta=exact_bootstrap_mean(delta))
-    if v == 'global':
-        prev = OUT/'20261213T122208Z-06590a/private/functional'
-        result['vs_mix'] = {}
+    if v in ('global', 'dual'):
+        prev = OUT/('20261213T122208Z-06590a' if v=='global' else '20261213T122951Z-85d35e')/'private/functional'
+        key = 'vs_mix' if v=='global' else 'vs_global'
+        result[key] = {}
         for ref in ['cpu', 'gpu']:
             delta = []
             for c in plan['cases']:
@@ -187,7 +219,7 @@ def audit(d, folder):
                 new, old = (np.concatenate([np.fromfile(p/(w['key']+'.candidate.f32'),'<f4')
                                             for w in ws]) for p in [d/'private/functional',prev])
                 delta.append(calc_metric(new,r)['relative_l2']-calc_metric(old,r)['relative_l2'])
-            result['vs_mix'][ref] = dict(lower=sum(x<0 for x in delta), delta=exact_bootstrap_mean(delta))
+            result[key][ref] = dict(lower=sum(x<0 for x in delta), delta=exact_bootstrap_mean(delta))
     resources = [read(f) for f in d.glob('*/resources.json')]
     assert len(resources) == 6 and all(x['exit_code']==0 and not x['remaining_processes'] for x in resources)
     result.update(status='passed_saved_evidence_checks', baseline='1f5bb20', variant=v,

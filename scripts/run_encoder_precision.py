@@ -277,6 +277,48 @@ def summarize(d, variants):
     durable(d / 'screen.json', data)
 
 
+def add_branch(m, frames, extra):
+    """Share the NPU convolutions, reuse both trunk contexts and average in FP32."""
+    import copy
+    import numpy as np
+    import onnx
+    from onnx import helper as h, numpy_helper as nh
+    g = m.graph
+    ep = [n for n in g.node if n.op_type=='EPContext']
+    ep[-1].output[0] = 'path_a'
+    g.initializer.extend([nh.from_array(extra[k], 'extra_'+k) for k in ('gain','bias')])
+    g.initializer.append(nh.from_array(np.array(0.5, dtype='f'),'half'))
+    g.node.append(h.make_node('Mul',['v20','extra_gain'],['scaled_b'],name='scale_b'))
+    g.node.append(h.make_node('Add',['scaled_b','extra_bias'],['corrected_b'],name='correct_b'))
+    for j,(inp,out) in enumerate([('corrected_b','mid_b'),('mid_b','path_b')]):
+        n = copy.deepcopy(ep[j-2])
+        n.input[0], n.output[0] = inp, out
+        n.name = f'encoder_context_{len(ep)+j}'
+        for attr in n.attribute:
+            if attr.name=='partition_name':
+                attr.s = n.name.encode()
+            if attr.name=='index':
+                attr.i = len(ep)+j
+        g.node.append(n)
+    tokens = frames//100*13
+    for key, shape in [('corrected_b',[frames//100,480,16,13]), ('mid_b',[tokens,1024]),
+                       ('path_a',[tokens,2048]), ('path_b',[tokens,2048])]:
+        g.value_info.append(h.make_tensor_value_info(key,onnx.TensorProto.FLOAT,shape))
+    g.node.append(h.make_node('Add',['path_a','path_b'],['sum_ab'],name='sum_ab'))
+    g.node.append(h.make_node('Mul',['sum_ab','half'],['audio_embeddings'],name='mean_ab'))
+
+
+def dual_metadata(meta):
+    import copy
+    nodes = meta['metaDef']
+    nodes[-1]['outputs'] = ['path_a']
+    previous = nodes[-2:]
+    for n, (inp,out) in zip(previous,[('corrected_b','mid_b'),('mid_b','path_b')]):
+        new = copy.deepcopy(n)
+        new.update(id=f'vaiml_par_{len(nodes)}', inputs=[inp], outputs=[out])
+        nodes.append(new)
+
+
 def pack(d, source, variant):
     """Insert explicit host-side FP32 calibration between frozen NPU components."""
     import numpy as np
@@ -286,7 +328,10 @@ def pack(d, source, variant):
     p['models']['baseline'] = p['models']['candidate']
     p['models']['candidate'] = {}
     p['runtime_provider_extra']['baseline'] = {}
-    params = np.load(source / (variant + '.npz'))
+    dual = variant == 'dual'
+    params = np.load(source / (('global' if dual else variant) + '.npz'))
+    if dual:
+        extra = np.load(OUT/'20261213T122018Z-182d61/mix.npz')
     for f in FRAMES:
         old = p['models']['baseline'][str(f)]
         orig = Path(old['source'])
@@ -304,12 +349,16 @@ def pack(d, source, variant):
         g.node.insert(i, h.make_node('Mul', ['v20', 'gain'], ['scaled'], name='channel_gain'))
         g.node.insert(i+1, h.make_node('Add', ['scaled', 'bias'], ['calibrated'], name='position_offset'))
         g.value_info.append(h.make_tensor_value_info('calibrated', onnx.TensorProto.FLOAT, [f//100,480,16,13]))
+        if dual:
+            add_branch(m,f,extra)
         onnx.checker.check_model(m)
         onnx.save(m, target / 'encoder.onnx')
         with tarfile.open(orig / 'encoder_contexts.bin') as src, tarfile.open(target / 'encoder_contexts.bin', 'w') as dst:
             meta = json.load(src.extractfile('context.json'))
             assert meta['metaDef'][-2]['inputs'] == ['v20']
             meta['metaDef'][-2]['inputs'] = ['calibrated']
+            if dual:
+                dual_metadata(meta)
             blob = json.dumps(meta).encode()
             info = tarfile.TarInfo('context.json')
             info.size = len(blob)
@@ -389,7 +438,7 @@ def main():
     if mode == 'launch':
         assert len(args) <= 2
         variant = args[1] if len(args) == 2 else None
-        assert variant in (None, 'mix', 'body', 'spatial', 'global', 'pixel', 'pooled')
+        assert variant in (None, 'mix', 'body', 'spatial', 'global', 'pixel', 'pooled', 'dual')
         source = None
         if args:
             source = (OUT / args[0]).resolve()
