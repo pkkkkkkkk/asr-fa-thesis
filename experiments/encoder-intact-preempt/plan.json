@@ -1,0 +1,86 @@
+{
+  "stage": "encoder-intact-preempt",
+  "date": "2026-12-13",
+  "title": "Remove frontsplit (v20 split + Conv3 in_tile=240) and hardware preemption disablement: intact 5ab2861 frontend_100 + untiled O3 use_lite=True tp_size=2 t12_a/t12_proj with enable_preemption=1 + zero-copy SHM/IOBinding/intra=1",
+  "removed_side_effect_changes": [
+    "Removed Stage 2 frontsplit (v20 split between Conv1-3 and conv_out, Conv3 in_tile=240, and multi-block conv unrolling); restored intact 100-frame 5ab2861 frontend_100 (Conv1=120/Conv2=480/Conv3=480 + Transpose + Reshape + conv_out + pos_emb)",
+    "Removed hardware preemption disablement (dropped enable_preemption=false from VAIML compiler config and enable_preemption=0 from runtime provider options); restored default enable_preemption=1 across all compiled subgraphs and runtime sessions"
+  ],
+  "retained_clean_optimizations": [
+    "VAIML optimize_level=3, preferred_data_storage=auto (default preemption enabled)",
+    "Untiled original M2 Transformer + projection in two segments (t12_a: layers 0..11, t12_proj: layers 12..23 + post_norm + projection) triggering FlexML use_lite=True, tp_size=2",
+    "Zero-copy POSIX SharedMemory IPC + pre-bound ORT IOBinding + intra_op_num_threads=1 (05bd819)"
+  ],
+  "baseline_for_ablation": {
+    "models_commit": "67bc8a7",
+    "runtime_commit": "05bd819",
+    "models_run": "results/encoder-lite12/lite12-20261213T083242Z-7de96c",
+    "architecture": "frontsplit convonly_u{1,3,4} + co_t12 + t12_proj (3/4/4/4 EPContexts), enable_preemption=0, SHM + IOBinding + intra=1"
+  },
+  "candidate_architecture": {
+    "vaiml_config": {"optimize_level": 3, "preferred_data_storage": "auto"},
+    "runtime_provider_extra": {},
+    "expected_enable_preemption": 1,
+    "expected_use_lite": true,
+    "expected_tp_size": 2,
+    "components_total": 11,
+    "components_breakdown": "1 intact frontend_100 + 2 isolation proofs (iso_heads8_15, iso_ffn_hi2048) + 8 untiled body components (f{400,500,700,800}_{t12_a, t12_proj})",
+    "expected_contexts_by_shape": {"400": 6, "500": 7, "700": 9, "800": 10},
+    "expected_cpu_ops_by_shape": {
+      "400": ["Concat", "Split"],
+      "500": ["Concat", "Split"],
+      "700": ["Concat", "Split"],
+      "800": ["Concat", "Split"]
+    }
+  },
+  "verification_gates": {
+    "isolation_controls": {
+      "models": ["iso_heads8_15", "iso_ffn_hi2048"],
+      "require_use_lite": true,
+      "require_tp_size": 2,
+      "require_enable_preemption": 1,
+      "isolated_delta_rel_l2_max": 0.05,
+      "quarter_col_rel_l2_max": 0.05
+    },
+    "full_encoder_cpu_semantic_gate": {
+      "max_abs": 0.0001,
+      "mean_abs": 0.00001,
+      "relative_l2": 0.0001
+    }
+  },
+  "evaluations": {
+    "ablation_vs_05bd819": {
+      "recordings": 6,
+      "rounds": 2,
+      "order": "AB/BA with reversed recording order in round 2",
+      "both_backends_use_shm_iobinding_intra1": true,
+      "primary_profile_enabled": false
+    },
+    "contemporaneous_gpu_vs_clean_npu": {
+      "recordings": 6,
+      "rounds": 4,
+      "order": "R1 GPU->NPU, R2 NPU->GPU (reversed), R3 GPU->NPU, R4 NPU->GPU (reversed)",
+      "recording_calls_per_backend": 24,
+      "gpu_binary_source": "scripts/encoder_call_cost",
+      "primary_profile_enabled": false,
+      "separate_diagnostic_npu_profile": true
+    }
+  },
+  "resources": {
+    "cpu_affinity_count": 2,
+    "host_startup_min_gib": 16,
+    "host_reserve_gib": 8,
+    "address_space_gib": {"cpu_build_audit": 6, "npu_and_gpu": 12},
+    "sampled_tree_rss_stop_gib": {"cpu_and_gpu": 4, "npu": 8},
+    "gpu_growth_stop_gib": 3,
+    "per_child_deadline_s": {"cpu_and_gpu": 180, "npu_compile": 300, "npu_measure": 300},
+    "outer_deadline_s": 2400
+  },
+  "claims_boundary": {
+    "default_deployment_changed": false,
+    "production_services_touched": false,
+    "numerical_acceptance": "pending",
+    "recognition_quality_evaluated": false,
+    "end_to_end_pipeline_measured": false
+  }
+}
