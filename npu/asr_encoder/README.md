@@ -1,6 +1,6 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
-当前进展（2026-12-13）：在[四层合并模型](../../experiments/encoder-pairfusion/README.md)上，[仅拓宽第二、三层卷积](../../experiments/encoder-wider/README.md)使本批完整调用均值从同轮重测的278.43降至251.89 ms，降幅9.53%。两轮12组配对均更快，8个合成输入与6条开发录音的输出均与上一候选逐字节相同，四进程合计启动时间略增。保留实验候选和原默认部署。原800帧数值门槛仍未通过，识别质量及流水线收益待验证。本轮未重跑GPU。历史[前端分块](../../experiments/encoder-optcall/README.md)、[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)及[数值来源](../../experiments/encoder-error/README.md)继续保留，原batch8一次性编译仍非前置条件。
+当前进展（2026-12-13）：在[后两层卷积拓宽候选](../../experiments/encoder-wider/README.md)基础上，保持全部 29 份 ONNX 子图不变，以 [VAIML `optimize_level=3` 与禁用抢占重编译](../../experiments/encoder-opt3/README.md)使本批完整 NPU Encoder 调用均值从同轮重测的 257.105 降至 **98.336 ms**（−61.75%，2.61×），两轮 12 组配对均更快，且首次低于历史非同期 GPU 109.131 ms（本轮未重跑 GPU）。高优化级改变底层调度，输出与上一候选不再逐字节一致，本批相对 CPU／原 GPU 的平均相对 L2 略升（0.0789→0.0889／0.0844→0.0921，95% 区间均跨 0）。保留实验候选和原默认部署；原 800 帧数值门槛、数值可接受性、识别质量及流水线收益待验证。历史[四层合并](../../experiments/encoder-pairfusion/README.md)、[前端分块](../../experiments/encoder-optcall/README.md)、[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)及[数值来源](../../experiments/encoder-error/README.md)继续保留，原batch8一次性编译仍非前置条件。
 
 从 `/home/aup/work/asr-fa-thesis` 执行：
 

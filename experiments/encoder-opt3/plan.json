@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "baseline_commit": "5ab2861",
+  "baseline_run": "results/encoder-wider/late480-20261213T004514Z-23b205",
+  "hypothesis": "Recompile the exact 5ab2861 ONNX component graphs (120/480/480 frontend, 24 four-layer Transformer groups, and 4 projections) using VAIML optimize_level=3 with enable_preemption=false while keeping ONNX topology, SFT parameters, tiling, padding, and full-window attention identical.",
+  "compiler_config": {
+    "optimize_level": 3,
+    "preferred_data_storage": "auto",
+    "enable_preemption": false
+  },
+  "runtime_provider_extra": {
+    "enable_preemption": "0"
+  },
+  "complete_call_boundary": "Ready contiguous host FP32 Mel through ordered two-window inference and CPU concatenated FP32 embedding across four shape-isolated resident workers (400/500/700/800 frames).",
+  "complete_evaluation": "Fixed six development recordings, two alternating AB/BA rounds, round 2 recording order reversed, fresh workers per cell, profile off, first and three warmups per shape excluded. Average each recording's two runs before six-recording aggregation; exact 6^6=46656 paired percentile bootstrap.",
+  "latency_reference": "Both rounds decrease by more than 2 percent relative to contemporaneous 5ab2861 baseline re-measurement.",
+  "numerical_policy": "Because optimize_level=3 changes AIE scheduling/tiling, outputs are not assumed byte-identical to 5ab2861. Report full six-recording and synthetic comparisons against M2 CPU, M4 GPU, and 5ab2861 baseline, including worsening counts, worst-case errors, and historical 800-frame gate status.",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "default_deployment_changed": false,
+  "resources": {
+    "logical_cpus": 2,
+    "startup_available_gib": 16,
+    "host_reserve_gib": 8,
+    "cpu_as_gib": 6,
+    "cpu_sampled_rss_stop_gib": 4,
+    "npu_as_gib": 12,
+    "npu_tree_sampled_rss_stop_gib": 8,
+    "compile_timeout_s": 360,
+    "group_timeout_s": 360,
+    "audit_timeout_s": 300,
+    "outer_deadline_s": 7200
+  },
+  "privacy": "Audio, real recording identifiers, per-recording summaries/timing, raw tensors, profiles, and logs remain server-local. Public files contain only anonymous six-recording aggregates, synthetic evidence, and provenance."
+}
