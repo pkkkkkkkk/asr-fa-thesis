@@ -1,0 +1,56 @@
+{
+  "stage": "encoder-lite12-preempt",
+  "date": "2026-12-13",
+  "title": "Single-variable preemption restoration on optimal lite12 + SHM/IOBinding Encoder: keep exact 67bc8a7 graphs (convonly_u{1,3,4} + co_t12 + t12_proj, 3/4/4/4 EPContexts) and 05bd819 runtime, restore default enable_preemption=1",
+  "motivation": "129c507 ablation refuted the hypothesis that reverting to tiled 5ab2861 frontend_100 lowers error (it worsened both latency +12 ms, startup +5.1 s, and relative L2 0.0748->0.0925). Meanwhile restoring enable_preemption=1 preserved use_lite=True tp_size=2 integrity at tiny body latency cost (~2-3 ms). This stage isolates the single variable enable_preemption=0 -> 1 on top of the exact 67bc8a7+05bd819 architecture.",
+  "single_variable_change": {
+    "vaiml_config_before": {"optimize_level": 3, "preferred_data_storage": "auto", "enable_preemption": false},
+    "vaiml_config_after": {"optimize_level": 3, "preferred_data_storage": "auto"},
+    "runtime_provider_extra_before": {"enable_preemption": "0"},
+    "runtime_provider_extra_after": {},
+    "expected_enable_preemption": 1
+  },
+  "unchanged_graphs_and_runtime": {
+    "onnx_graphs_byte_identical_to_67bc8a7": true,
+    "new_components_compiled": ["convonly_u1", "convonly_u3", "convonly_u4", "f400_co_t12", "f500_co_t12", "f700_co_t12", "f800_co_t12"],
+    "reused_preempt_enabled_from_129c507": ["f400_t12_proj", "f500_t12_proj", "f700_t12_proj", "f800_t12_proj", "iso_heads8_15", "iso_ffn_hi2048"],
+    "expected_contexts_by_shape": {"400": 3, "500": 4, "700": 4, "800": 4},
+    "expected_cpu_ops_by_shape": {"400": [], "500": ["Concat", "Split"], "700": ["Concat", "Split"], "800": ["Concat", "Split"]},
+    "ipc_and_binding": "Zero-copy POSIX SharedMemory IPC + pre-bound ORT IOBinding + intra_op_num_threads=1 (05bd819)"
+  },
+  "evaluations": {
+    "single_variable_ablation_vs_05bd819": {
+      "recordings": 6,
+      "rounds": 2,
+      "order": "AB/BA with reversed recording order in round 2",
+      "both_backends_use_shm_iobinding_intra1": true,
+      "primary_profile_enabled": false
+    },
+    "contemporaneous_gpu_vs_balanced_npu": {
+      "recordings": 6,
+      "rounds": 4,
+      "order": "R1 GPU->NPU, R2 NPU->GPU (reversed), R3 GPU->NPU, R4 NPU->GPU (reversed)",
+      "recording_calls_per_backend": 24,
+      "gpu_binary_source": "scripts/encoder_call_cost",
+      "primary_profile_enabled": false,
+      "separate_diagnostic_npu_profile": true
+    }
+  },
+  "resources": {
+    "cpu_affinity_count": 2,
+    "host_startup_min_gib": 16,
+    "host_reserve_gib": 8,
+    "address_space_gib": {"cpu_build_audit": 6, "npu_and_gpu": 12},
+    "sampled_tree_rss_stop_gib": {"cpu_and_gpu": 4, "npu": 8},
+    "gpu_growth_stop_gib": 3,
+    "per_child_deadline_s": {"cpu_and_gpu": 180, "npu_compile": 300, "npu_measure": 300},
+    "outer_deadline_s": 2400
+  },
+  "claims_boundary": {
+    "default_deployment_changed": false,
+    "production_services_touched": false,
+    "numerical_acceptance": "pending",
+    "recognition_quality_evaluated": false,
+    "end_to_end_pipeline_measured": false
+  }
+}
