@@ -1,0 +1,335 @@
+"""Numerical experiments on the balanced Encoder. All arrays are server private."""
+from collections import Counter
+from datetime import datetime, timezone
+import fcntl
+import gc
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import uuid
+
+from project_config import ROOT, asset, load_config
+from run_encoder_c1 import guarded
+from run_encoder_real_profile import LOCK, available, durable, model_processes, sha
+from run_encoder_pairfusion import GIB, limits, read, cpu_session, npu_session, metric
+from run_encoder_frontsplit import WINDOW_PLAN
+from run_encoder_lite12_preempt import PREV_INTACT, FRAMES, CELLS, xrt_own_pid, group_run_shm
+
+BASE = ROOT / 'results/encoder-lite12-preempt/l12p-20261213T115909Z-f74af2'
+OUT = ROOT / 'results/encoder-precision'
+PLAN = BASE / 'private/plan.json'
+PLAN_SHA = '4730161f1e48130bd6eeb184dfbe57e6c26af0850fe218d7cb218e275801c6df'
+
+
+def cases():
+    assert sha(PLAN) == PLAN_SHA
+    rows = read(PLAN)['cases']
+    assert Counter(c['cohort'] for c in rows) == {'synthetic': 8, 'real': 6}
+    for c in rows:
+        for w in c['windows']:
+            assert sha(w['mel']) == w['mel_sha256']
+            for r in w['references'].values():
+                assert sha(r['path']) == r['sha256']
+            assert sha(BASE / 'private/functional' / (w['key'] + '.candidate.f32')) == w['references']['baseline']['sha256']
+    return rows
+
+
+def spec(cid):
+    d = (PREV_INTACT if cid.endswith('_t12_proj') else BASE) / 'components' / cid
+    ev = read(d / 'evidence.json')
+    assert ev['all_npu'] and ev['partition_info']['enable_preemption'] == 1
+    assert sha(d / 'context.onnx_VITISAI.bin') == ev['context_bin_sha256']
+    return d, ev
+
+
+def outputs(d, variant, w, stage):
+    return d / f"{variant}-{w['key']}-{stage}.npy"
+
+
+def run_component(d, folder, cid, variants, cpu=False):
+    import numpy as np
+    from wide_gemm_probe import context
+    component, ev = spec(cid)
+    if cpu:
+        assert sha(ev['source_model']) == ev['source_model_sha256']
+        session = cpu_session(ev['source_model'])
+    else:
+        assert 'No hardware contexts running' in context(folder, 'before')
+        session = npu_session(component / 'context.onnx', folder, profile=True)
+    name = session.get_inputs()[0].name
+    calls = 0
+    saved = {}
+
+    def predict(x):
+        nonlocal calls
+        y = session.run(None, {name: np.ascontiguousarray(x)})[0]
+        calls += 1
+        assert np.isfinite(y).all()
+        return y
+
+    for c in cases():
+        for w in c['windows']:
+            f = w['frames']
+            if cid.startswith('convonly'):
+                b = int(cid[-1])
+                start = 0
+                for i, size in enumerate(WINDOW_PLAN[f]['conv_chunks']):
+                    if size == b:
+                        x = np.fromfile(w['mel'], '<f4').reshape(1, 128, f)
+                        y = predict(x[:, :, start:start+100*b])
+                        assert y.shape == (b, 480, 16, 13)
+                        p = outputs(d, variants[0], w, f'conv{i}')
+                        np.save(p, y)
+                        saved[p.name] = sha(p)
+                    start += 100 * size
+                assert start == f
+                continue
+            if not cid.startswith(f'f{f}_'):
+                continue
+            for v in variants:
+                if cid.endswith('_co_t12'):
+                    x = conv_input(d, v, w)
+                    stage = 'mid'
+                else:
+                    x = np.load(outputs(d, v, w, 'mid'))
+                    stage = 'final'
+                y = predict(x)
+                assert y.shape == (f // 100 * 13, 1024 if stage == 'mid' else 2048)
+                if stage == 'final' and v == 'base':
+                    assert y.tobytes() == Path(w['references']['baseline']['path']).read_bytes()
+                p = outputs(d, v, w, stage)
+                np.save(p, y)
+                saved[p.name] = sha(p)
+    assert calls > 0
+    report = dict(component=cid, cpu=cpu, calls=calls, outputs=saved,
+                  model_sha256=ev['source_model_sha256'], context_sha256=ev['context_bin_sha256'])
+    if not cpu:
+        events = read(session.end_profiling())
+        counts = Counter(e['args']['provider'] for e in events if e.get('args', {}).get('provider'))
+        assert counts == {'VitisAIExecutionProvider': calls}, counts
+        xrt = xrt_own_pid(folder, 'after')
+        assert xrt == dict(submitted=calls, completed=calls)
+        report.update(providers=counts, xrt=xrt, pid=os.getpid())
+        del session
+        gc.collect()
+        assert 'No hardware contexts running' in context(folder, 'cleanup')
+    durable(folder / 'evidence.json', report)
+
+
+def calibration(study, folder, cpu):
+    """Calibrate on synthetic fields only, with separate white and correlated input regimes."""
+    import numpy as np
+    component, ev = spec('convonly_u4')
+    if cpu:
+        assert sha(ev['source_model']) == ev['source_model_sha256']
+        s = cpu_session(ev['source_model'])
+    else:
+        s = npu_session(component / 'context.onnx', folder, profile=True)
+    gen = np.random.default_rng(318573)
+    for i in range(24):
+        if i < 8:
+            x = gen.normal(0, (0.04, 0.08, 0.12, 0.16)[i % 4], (1, 128, 400))
+        else:
+            m = gen.normal(0, 1, (1, 128, 400))
+            z = sum(np.roll(m, (j, k), axis=(1, 2)) for j in range(5) for k in range(5)) / 5
+            x = gen.uniform(-0.3, 0.5) + gen.uniform(0.08, 0.4) * z + 0.06*m
+        y = s.run(None, {'mel': x.astype('f')})[0]
+        assert y.shape == (4, 480, 16, 13) and np.isfinite(y).all()
+        np.save(folder / f'{i}.npy', y)
+    if not cpu:
+        counts = Counter(e['args']['provider'] for e in read(s.end_profiling()) if e.get('args', {}).get('provider'))
+        assert counts == {'VitisAIExecutionProvider': 24}
+        assert xrt_own_pid(folder, 'after') == dict(submitted=24, completed=24)
+        return
+    # Fit the residual with a shared gain per channel and a position-specific offset.
+    for kind, ids in [('white', range(8)), ('smooth', range(8, 24)), ('mix', range(24))]:
+        x, y = [np.concatenate([np.load(study / ('fit-' + dev) / f'{i}.npy') for i in ids]).astype('d')
+                for dev in ('npu', 'cpu')]
+        mx, my = x.mean(0), y.mean(0)
+        a = np.sum((x-mx)*(y-my), axis=(0, 2, 3))/np.sum((x-mx)**2, axis=(0, 2, 3)).clip(1e-14)
+        a = a.clip(0.94, 1.06).reshape(480, 1, 1)
+        np.savez(study / (kind+'.npz'), gain=a.astype('f'), bias=(my-a*mx).astype('f'),
+                 offset=(my-mx).astype('f'))
+
+
+def conv_input(d, v, w):
+    import numpy as np
+    source = read(d / 'launch.json').get('source_run')
+    x = np.concatenate([np.load(outputs(Path(source) if source else d, v if not source else 'base', w, f'conv{i}'))
+                        for i in range(len(WINDOW_PLAN[w['frames']]['conv_chunks']))])
+    if v in ('base', 'fpconv'):
+        return x
+    if v == 'gain':
+        return x / np.float32(1.016)
+    with np.load(d / (v.split('-')[0]+'.npz')) as params:
+        if v.endswith('-offset'):
+            return x + params['offset']
+        return x * params['gain'] + params['bias']
+
+
+def summarize(d, variants):
+    import numpy as np
+    data = {}
+    for v in variants:
+        real = []
+        synth = {}
+        for c in cases():
+            ws = c['windows']
+            y = np.concatenate([np.load(outputs(d, v, w, 'final')) for w in ws])
+            row = {}
+            for ref in ws[0]['references']:
+                t = np.concatenate([np.fromfile(w['references'][ref]['path'], '<f4').reshape(w['shape']) for w in ws])
+                row[ref] = metric(y, t)
+            if c['cohort'] == 'real':
+                real.append(row)
+            else:
+                synth[c['id']] = row['cpu']
+        data[v] = {'synthetic': synth, 'real': {
+            r: {k: float(np.mean([x[r][k] for x in real])) for k in real[0][r]} for r in real[0]}}
+    durable(d / 'screen.json', data)
+
+
+def pack(d, source, variant):
+    """Insert explicit host-side FP32 calibration between frozen NPU components."""
+    import numpy as np
+    import onnx
+    from onnx import helper as h, numpy_helper as nh
+    p = read(PLAN)
+    p['models']['baseline'] = p['models']['candidate']
+    p['models']['candidate'] = {}
+    p['runtime_provider_extra']['baseline'] = {}
+    params = np.load(source / (variant + '.npz'))
+    for f in FRAMES:
+        old = p['models']['baseline'][str(f)]
+        orig = Path(old['source'])
+        target = d / 'models' / str(f)
+        target.mkdir(parents=True)
+        assert sha(orig / 'encoder.onnx') == old['model_sha256']
+        assert sha(orig / 'encoder_contexts.bin') == old['context_sha256']
+        m = onnx.load(orig / 'encoder.onnx', load_external_data=False)
+        g = m.graph
+        ep = [n for n in g.node if n.op_type == 'EPContext']
+        assert list(ep[-2].input) == ['v20']
+        ep[-2].input[0] = 'calibrated'
+        i = next(i for i,n in enumerate(g.node) if n.name == ep[-2].name)
+        g.initializer.extend([nh.from_array(params[k], k) for k in ('gain', 'bias')])
+        g.node.insert(i, h.make_node('Mul', ['v20', 'gain'], ['scaled'], name='channel_gain'))
+        g.node.insert(i+1, h.make_node('Add', ['scaled', 'bias'], ['calibrated'], name='position_offset'))
+        g.value_info.append(h.make_tensor_value_info('calibrated', onnx.TensorProto.FLOAT, [f//100,480,16,13]))
+        onnx.checker.check_model(m)
+        onnx.save(m, target / 'encoder.onnx')
+        with tarfile.open(orig / 'encoder_contexts.bin') as src, tarfile.open(target / 'encoder_contexts.bin', 'w') as dst:
+            meta = json.load(src.extractfile('context.json'))
+            assert meta['metaDef'][-2]['inputs'] == ['v20']
+            meta['metaDef'][-2]['inputs'] = ['calibrated']
+            blob = json.dumps(meta).encode()
+            info = tarfile.TarInfo('context.json')
+            info.size = len(blob)
+            dst.addfile(info, io.BytesIO(blob))
+            dst.addfile(src.getmember('compiled.rai'), src.extractfile('compiled.rai'))
+        p['models']['candidate'][str(f)] = dict(source=str(target), model_sha256=sha(target/'encoder.onnx'),
+                                                context_sha256=sha(target/'encoder_contexts.bin'))
+    p.update(baseline_commit='1f5bb20', baseline_run=str(BASE), variant=variant)
+    (d / 'private').mkdir()
+    durable(d / 'private/plan.json', p)
+
+
+def controller(d):
+    limits(12)
+    root = asset(load_config(), 'npu_runtime_root')
+    states = {}
+    def job(tag, *args, cpu=False):
+        folder = d / tag
+        folder.mkdir()
+        cmd = [d / 'runner.py', 'child', d, folder, *args]
+        if cpu:
+            cmd = [root / 'venv/bin/python', '-B', *cmd]
+        else:
+            cmd = ['/bin/bash', '-c', 'set -e; source "$1"; shift; exec "$@"', '_',
+                   ROOT / 'npu/activate_npu.sh', root / 'ryzen-1.9.0-venv/bin/python', '-B', *cmd]
+        durable(d / 'state.json', dict(current=tag, finished=states))
+        result = guarded(['prlimit', '--as=' + str((6 if cpu else 12)*GIB), '--core=0', *cmd], folder,
+                         {'memory_enforcement': 'AS + tree RSS', 'host_reserve_gib': 8,
+                          'rss_stop_gib': 4 if cpu else 8, 'child_timeout_s': 300})
+        assert result['exit_code'] == 0 and not result['remaining_processes'], tag
+        states[tag] = round(result['elapsed_s'], 3)
+
+    with LOCK.open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert available() >= 16 * GIB and not model_processes()
+        config = read(d / 'launch.json')
+        if config['candidate']:
+            job('pack', 'pack', cpu=True)
+            for g in ('functional', *CELLS):
+                job('group-' + g, 'group', g)
+            durable(d / 'state.json', dict(current='complete', finished=states))
+            return
+        if config['source_run']:
+            job('fit-npu', 'fit-npu')
+            job('fit-cpu', 'fit-cpu', cpu=True)
+            variants = ['gain', 'white', 'smooth', 'mix', 'white-offset', 'smooth-offset', 'mix-offset']
+        else:
+            for size in (4, 3, 1):
+                cid = f'convonly_u{size}'
+                job(cid, 'npu', cid, 'base')
+                job('cpu-' + cid, 'cpu', cid, 'fpconv', cpu=True)
+            variants = ['base', 'fpconv']
+        for f in FRAMES:
+            for block in ('co_t12', 't12_proj'):
+                cid = f'f{f}_{block}'
+                job(cid, 'npu', cid, *variants)
+        job('summary', 'summary', *variants, cpu=True)
+        durable(d / 'state.json', dict(current='complete', finished=states))
+
+
+def main():
+    os.umask(0o077)
+    mode, *args = sys.argv[1:]
+    if mode == 'launch':
+        assert len(args) <= 2
+        variant = args[1] if len(args) == 2 else None
+        assert variant in (None, 'mix')
+        source = None
+        if args:
+            source = (OUT / args[0]).resolve()
+            assert source.parent == OUT and read(source / 'state.json')['current'] == 'complete'
+        d = OUT / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:6])
+        d.mkdir(parents=True)
+        shutil.copyfile(__file__, d / 'runner.py')
+        shutil.copyfile(ROOT / 'scripts/run_encoder_lite12_preempt.py', d / 'worker.py')
+        durable(d / 'launch.json', dict(source=sha(__file__), baseline=PLAN_SHA, candidate=variant, source_run=str(source) if source else None,
+                head=subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip()))
+        subprocess.run(['tmux', '-L', 'asr-precision', '-f', '/dev/null', 'new-session', '-d',
+                        '-s', 'precision-' + d.name, '-c', str(d), 'env', 'PYTHONPATH=' + str(ROOT / 'scripts'),
+                        'python3', '-B', str(d / 'runner.py'), 'control', str(d)], check=True)
+        print(d)
+    elif mode == 'control':
+        with (Path(args[0]) / 'controller.log').open('w') as log:
+            os.dup2(log.fileno(), 1)
+            os.dup2(log.fileno(), 2)
+            controller(Path(args[0]))
+    elif mode == 'child':
+        d, folder, action, *items = args
+        if action == 'summary':
+            summarize(Path(d), items)
+        elif action.startswith('fit-'):
+            calibration(Path(d), Path(folder), action == 'fit-cpu')
+        elif action == 'pack':
+            cfg = read(Path(d) / 'launch.json')
+            pack(Path(d), Path(cfg['source_run']), cfg['candidate'])
+        elif action == 'group':
+            group_run_shm(Path(d), items[0], Path(__file__).with_name('worker.py'))
+        else:
+            assert action in ('cpu', 'npu')
+            run_component(Path(d), Path(folder), items[0], items[1:], action == 'cpu')
+    else:
+        raise ValueError(mode)
+
+
+if __name__ == '__main__':
+    main()

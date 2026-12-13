@@ -1,0 +1,437 @@
+{
+  "cpu_events": {
+    "Split": 27,
+    "Concat": 27,
+    "Mul": 36,
+    "Add": 36
+  },
+  "xrt": {
+    "functional": 135,
+    "r1-baseline": 105,
+    "r1-candidate": 105,
+    "r2-candidate": 105,
+    "r2-baseline": 105
+  },
+  "recording_ms": {
+    "baseline": {
+      "count": 6,
+      "mean": 55.119067083333334,
+      "median": 54.88801425,
+      "empirical_p95": 56.70464575,
+      "min": 53.6000535,
+      "max": 56.7725575
+    },
+    "candidate": {
+      "count": 6,
+      "mean": 53.973849666666666,
+      "median": 51.7475055,
+      "empirical_p95": 60.92569475,
+      "min": 49.9176565,
+      "max": 61.600635
+    }
+  },
+  "delta_ms": {
+    "independent_units": 6,
+    "resamples": 46656,
+    "confidence": 0.95,
+    "estimate": -1.1452174166666669,
+    "lower": -3.91181365625,
+    "upper": 1.8762341666666664,
+    "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+  },
+  "round_means_ms": {
+    "r1-baseline": 52.03712383333333,
+    "r1-candidate": 55.61829766666667,
+    "r2-candidate": 52.32940166666666,
+    "r2-baseline": 58.20101033333333
+  },
+  "status": "passed_saved_evidence_checks",
+  "baseline": "1f5bb20",
+  "variant": "mix",
+  "run": "20261213T122208Z-06590a",
+  "fit": "20261213T122018Z-182d61",
+  "replay": "20261213T121811Z-0c9ba8",
+  "real_recordings": {
+    "cpu": {
+      "max_abs": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.04022738834222158,
+          "median": 0.029533163644373417,
+          "empirical_p95": 0.07135857176035643,
+          "min": 0.023265773430466652,
+          "max": 0.07698692008852959
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.03180439863353968,
+          "median": 0.02763166930526495,
+          "empirical_p95": 0.05317023862153292,
+          "min": 0.014711335301399231,
+          "max": 0.05563720315694809
+        },
+        "lower": 4,
+        "higher": 2,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -0.008422989708681902,
+          "lower": -0.03209115099161863,
+          "upper": 0.013869136882325014,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "mean_abs": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.0006970945647768401,
+          "median": 0.0006793112291667836,
+          "empirical_p95": 0.0008606873860997316,
+          "min": 0.0005638148763189007,
+          "max": 0.0008899356205967504
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.000607861426304032,
+          "median": 0.0006046940006483599,
+          "empirical_p95": 0.0007125139840018881,
+          "min": 0.000486774509478874,
+          "max": 0.0007268917315504678
+        },
+        "lower": 5,
+        "higher": 1,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -8.923313847280807e-05,
+          "lower": -0.00017487025630862765,
+          "upper": 9.929400551694914e-06,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "relative_l2": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.07480193979261433,
+          "median": 0.06580574125311497,
+          "empirical_p95": 0.10321058582228816,
+          "min": 0.05313188694248445,
+          "max": 0.10382066507733702
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.0640854714259763,
+          "median": 0.06028115877028174,
+          "empirical_p95": 0.0932835020817174,
+          "min": 0.040187761672708155,
+          "max": 0.09905827452540444
+        },
+        "lower": 4,
+        "higher": 2,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -0.010716468366638037,
+          "lower": -0.035460287210881375,
+          "upper": 0.015688723547690967,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "cosine": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.9970280130825727,
+          "median": 0.9978587484252908,
+          "empirical_p95": 0.9985423843396609,
+          "min": 0.9946126323400278,
+          "max": 0.9986202955984976
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.9977862162172869,
+          "median": 0.9981932086424197,
+          "empirical_p95": 0.9991292406572236,
+          "min": 0.9951103900983319,
+          "max": 0.9992272414751292
+        },
+        "lower": 2,
+        "higher": 4,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": 0.0007582031347140861,
+          "lower": -0.0012192363607255359,
+          "upper": 0.00271251618629161,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      }
+    },
+    "gpu": {
+      "max_abs": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.0432891845703125,
+          "median": 0.039218902587890625,
+          "empirical_p95": 0.07145309448242188,
+          "min": 0.02370452880859375,
+          "max": 0.077117919921875
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.033281962076822914,
+          "median": 0.0312652587890625,
+          "empirical_p95": 0.052936553955078125,
+          "min": 0.015899658203125,
+          "max": 0.054840087890625
+        },
+        "lower": 4,
+        "higher": 2,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -0.010007222493489584,
+          "lower": -0.03473663330078125,
+          "upper": 0.013970692952473959,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "mean_abs": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.0007385440901466481,
+          "median": 0.0007194829499440844,
+          "empirical_p95": 0.0008969602115683255,
+          "min": 0.0006241851027507203,
+          "max": 0.0009246031634878212
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.0006355703436304391,
+          "median": 0.0006335482253135995,
+          "empirical_p95": 0.0007335015924092239,
+          "min": 0.0005138949718224093,
+          "max": 0.0007481734203163517
+        },
+        "lower": 5,
+        "higher": 1,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -0.00010297374651620895,
+          "lower": -0.0001845637740288238,
+          "upper": -5.090673673690493e-06,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "relative_l2": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.08023205544367719,
+          "median": 0.07281376909611842,
+          "empirical_p95": 0.10545932722235088,
+          "min": 0.05734738113695744,
+          "max": 0.10573008705767553
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.06585109288604038,
+          "median": 0.0602528751158338,
+          "empirical_p95": 0.09422090341773515,
+          "min": 0.04285396195984469,
+          "max": 0.09946075485560027
+        },
+        "lower": 4,
+        "higher": 2,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": -0.014380962557636807,
+          "lower": -0.038729467265714766,
+          "upper": 0.013630558087552718,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      },
+      "cosine": {
+        "baseline": {
+          "count": 6,
+          "mean": 0.9966329200675772,
+          "median": 0.997371552133471,
+          "empirical_p95": 0.9982103819673764,
+          "min": 0.9944057464831125,
+          "max": 0.9983782243016958
+        },
+        "candidate": {
+          "count": 6,
+          "mean": 0.9976789076103213,
+          "median": 0.9981931746038836,
+          "empirical_p95": 0.9989709622996601,
+          "min": 0.9950607974215727,
+          "max": 0.9991040555211885
+        },
+        "lower": 2,
+        "higher": 4,
+        "equal": 0,
+        "delta": {
+          "independent_units": 6,
+          "resamples": 46656,
+          "confidence": 0.95,
+          "estimate": 0.001045987542744135,
+          "lower": -0.0010629005296221388,
+          "upper": 0.002993971725431662,
+          "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+        }
+      }
+    }
+  },
+  "synthetic": {
+    "synthetic-800-zero": {
+      "baseline": {
+        "max_abs": 0.012193812057375908,
+        "mean_abs": 0.0012842385153826869,
+        "relative_l2": 0.06298293616951195,
+        "cosine": 0.9981621343949236
+      },
+      "candidate": {
+        "max_abs": 0.008409632369875908,
+        "mean_abs": 0.0010300920535704595,
+        "relative_l2": 0.04994204398942649,
+        "cosine": 0.9988314029246894
+      },
+      "historical_gate": {
+        "max_abs": true,
+        "mean_abs": true,
+        "relative_l2": true
+      }
+    },
+    "synthetic-800-random": {
+      "baseline": {
+        "max_abs": 0.05117486044764519,
+        "mean_abs": 0.0012023005204978992,
+        "relative_l2": 0.10296410535967988,
+        "cosine": 0.9948910412401549
+      },
+      "candidate": {
+        "max_abs": 0.016584135591983795,
+        "mean_abs": 0.0008656174462164934,
+        "relative_l2": 0.0517845726823786,
+        "cosine": 0.9987344884205526
+      },
+      "historical_gate": {
+        "max_abs": true,
+        "mean_abs": true,
+        "relative_l2": false
+      }
+    },
+    "synthetic-400-zero": {
+      "baseline": {
+        "max_abs": 0.011461392976343632,
+        "mean_abs": 0.0012883351804948194,
+        "relative_l2": 0.06301670052524376,
+        "cosine": 0.9981546802864875
+      },
+      "candidate": {
+        "max_abs": 0.008653775788843632,
+        "mean_abs": 0.0009671636439429007,
+        "relative_l2": 0.047556973668450186,
+        "cosine": 0.9989803780630754
+      }
+    },
+    "synthetic-400-random": {
+      "baseline": {
+        "max_abs": 0.07056412100791931,
+        "mean_abs": 0.0011849002887248917,
+        "relative_l2": 0.11376259574795036,
+        "cosine": 0.9938836239709883
+      },
+      "candidate": {
+        "max_abs": 0.012754939496517181,
+        "mean_abs": 0.0008362387348830325,
+        "relative_l2": 0.047458818353791815,
+        "cosine": 0.9989151611540886
+      }
+    },
+    "synthetic-500-zero": {
+      "baseline": {
+        "max_abs": 0.010973140597343445,
+        "mean_abs": 0.001294319701978865,
+        "relative_l2": 0.06300782140806961,
+        "cosine": 0.9981745187108464
+      },
+      "candidate": {
+        "max_abs": 0.007694038562476635,
+        "mean_abs": 0.0009751617656405574,
+        "relative_l2": 0.047222481937541604,
+        "cosine": 0.998984869869698
+      }
+    },
+    "synthetic-500-random": {
+      "baseline": {
+        "max_abs": 0.03851243108510971,
+        "mean_abs": 0.0012289698120418152,
+        "relative_l2": 0.09508025202920928,
+        "cosine": 0.9955968627204661
+      },
+      "candidate": {
+        "max_abs": 0.02288743108510971,
+        "mean_abs": 0.000826398207465163,
+        "relative_l2": 0.05239056419195406,
+        "cosine": 0.9987234157297353
+      }
+    },
+    "synthetic-700-zero": {
+      "baseline": {
+        "max_abs": 0.014269048348069191,
+        "mean_abs": 0.0013865973571309466,
+        "relative_l2": 0.06878193309141031,
+        "cosine": 0.9978715803289401
+      },
+      "candidate": {
+        "max_abs": 0.009508306160569191,
+        "mean_abs": 0.0010500306455450202,
+        "relative_l2": 0.051371439825276415,
+        "cosine": 0.9987596230144714
+      }
+    },
+    "synthetic-700-random": {
+      "baseline": {
+        "max_abs": 0.05122959613800049,
+        "mean_abs": 0.0010720369727902832,
+        "relative_l2": 0.08279874172095167,
+        "cosine": 0.9967178431672252
+      },
+      "candidate": {
+        "max_abs": 0.011356675997376442,
+        "mean_abs": 0.0007538003696545071,
+        "relative_l2": 0.04185837183612587,
+        "cosine": 0.9991846106213225
+      }
+    }
+  },
+  "historical_gate": {
+    "max_abs": 0.02,
+    "mean_abs": 0.002,
+    "relative_l2": 0.05
+  },
+  "peak_sampled_bytes": 1735643136,
+  "minimum_available_bytes": 22554726400,
+  "recording_units": 6,
+  "development_only": true,
+  "quality_evaluated": false,
+  "numerical_acceptance": "pending",
+  "default_deployment_changed": false,
+  "packed_equal_to_component_replay": true
+}
