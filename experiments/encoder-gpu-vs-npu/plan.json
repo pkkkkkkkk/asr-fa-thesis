@@ -1,0 +1,67 @@
+{
+  "stage": "encoder-gpu-vs-npu",
+  "date": "2026-12-13",
+  "title": "Contemporaneous 4-round paired call-cost comparison: Native Vulkan GPU vs final best NPU (lite12 + zero-copy SHM + ORT IOBinding + intra=1)",
+  "historical_baseline_reference": {
+    "commit": "0e142b1",
+    "experiment": "experiments/encoder-call-cost",
+    "gpu_mean_ms": 109.131,
+    "original_npu_mean_ms": 318.449
+  },
+  "npu_candidate": {
+    "models_commit": "67bc8a7",
+    "models_run": "results/encoder-lite12/lite12-20261213T083242Z-7de96c",
+    "runtime_commit": "05bd819",
+    "architecture": "Four shape-isolated resident workers (400/500/700/800), O3 use_lite=True tp_size=2 two-body fused models (3/4/4/4 EPContexts), enable_preemption=0, zero-copy POSIX SharedMemory IPC, pre-bound ORT IOBinding, intra_op_num_threads=1",
+    "expected_contexts_by_shape": {
+      "400": 3,
+      "500": 4,
+      "700": 4,
+      "800": 4
+    },
+    "expected_cpu_ops_by_shape": {
+      "400": [],
+      "500": ["Concat", "Split"],
+      "700": ["Concat", "Split"],
+      "800": ["Concat", "Split"]
+    }
+  },
+  "gpu_baseline": {
+    "binary_source": "scripts/encoder_call_cost",
+    "backend": "Native C++ GGML Vulkan audio encoder (GGML_VK_VISIBLE_DEVICES=0), 8 host threads, same SFT mmproj GGUF",
+    "reference_source": "results/encoder-real-mel/20261211T105235Z-03ba34"
+  },
+  "protocol": {
+    "recordings": 6,
+    "windows_per_round": 12,
+    "window_distribution": {"800": 6, "400": 3, "500": 1, "700": 2},
+    "rounds": 4,
+    "round_order": "R1 GPU->NPU (forward), R2 NPU->GPU (reversed), R3 GPU->NPU (forward), R4 NPU->GPU (reversed)",
+    "recording_calls_per_backend": 24,
+    "window_calls_per_backend": 48,
+    "first_and_warmup_per_shape": {"first": 1, "warmup": 3},
+    "primary_profile_enabled": false,
+    "separate_diagnostic_npu_profile": true,
+    "boundary": "ready contiguous host CPU FP32 Mel -> ordered two-window backend execution -> concatenated host CPU FP32 embedding",
+    "excluded_from_primary": ["WAV/PCM/STFT/Mel generation", "file IO", "output validation/saving", "initialization/warmup", "text model", "FA", "network service"],
+    "cold_definition": "Fresh processes, libraries, and model/ORT sessions per round; OS file cache uncontrolled"
+  },
+  "resources": {
+    "cpu_affinity_count": 2,
+    "host_startup_min_gib": 16,
+    "host_reserve_gib": 8,
+    "address_space_gib": {"build_and_audit": 6, "gpu_and_npu": 12},
+    "sampled_tree_rss_stop_gib": {"gpu_and_cpu": 4, "npu": 8},
+    "gpu_growth_stop_gib": 3,
+    "per_child_deadline_s": {"cpu_and_gpu": 180, "npu": 300},
+    "outer_deadline_s": 1800
+  },
+  "claims_boundary": {
+    "default_deployment_changed": false,
+    "production_services_touched": false,
+    "numerical_acceptance": "pending",
+    "recognition_quality_evaluated": false,
+    "end_to_end_pipeline_measured": false,
+    "historical_800f_synthetic_gate_passed": false
+  }
+}

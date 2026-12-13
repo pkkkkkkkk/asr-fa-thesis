@@ -1,0 +1,360 @@
+{
+  "status": "passed_paired_gpu_vs_npu_saved_evidence_audit",
+  "date": "2026-12-13",
+  "run": "results/encoder-gpu-vs-npu/gpuvsnpu-20261213T092512Z-edc0b0",
+  "npu_models_commit": "67bc8a7",
+  "npu_runtime_commit": "05bd819",
+  "recordings": 6,
+  "windows_per_round": 12,
+  "rounds": 4,
+  "recording_calls_per_backend": 24,
+  "window_calls_per_backend": 48,
+  "boundary": "ready host F32 Mel -> concatenated host F32 embeddings",
+  "policy": {
+    "plan_sha256": "9cbef80c05b91c9c6ff0d6cf1408b194d6b8becba1940cfefb23ac4659be2c3d",
+    "rounds": 4,
+    "recordings": 6,
+    "order": "GPU/NPU then NPU/GPU; recording order reversed in even rounds",
+    "cpu_affinity_count": 2,
+    "gpu_host_threads": 8,
+    "ort_intra_threads": 1,
+    "runtime_provider_extra": {
+      "enable_preemption": "0"
+    },
+    "warmups_per_shape": 3,
+    "host_reserve_gib": 8,
+    "address_space_gib": {
+      "build_and_audit": 6,
+      "gpu_and_npu": 12
+    },
+    "sampled_tree_rss_stop_gib": {
+      "gpu": 4,
+      "npu": 8
+    },
+    "gpu_growth_stop_gib": 3,
+    "per_child_deadline_s": {
+      "cpu_and_gpu": 180,
+      "npu": 300
+    },
+    "outer_deadline_s": 1800,
+    "npu_architecture": "four resident shape-isolated processes, O3 use_lite=True tp_size=2 two-body models (3/4/4/4 EPContexts), zero-copy POSIX SharedMemory IPC + ORT IOBinding + intra=1, synchronous IPC included",
+    "primary_profile_enabled": false,
+    "boundary": "ready host F32 Mel -> concatenated host F32 embeddings",
+    "cold_definition": "fresh process/library/model sessions; OS file cache is uncontrolled",
+    "timed_io": false,
+    "pcm_preprocessing_in_primary": false
+  },
+  "steady_recording_call_ms": {
+    "gpu": {
+      "total_ms": {
+        "count": 24,
+        "mean_ms": 110.41277820833334,
+        "median_ms": 109.01483350000001,
+        "p95_ms": 136.87799719999998,
+        "min_ms": 97.426664,
+        "max_ms": 143.381917
+      },
+      "prepare_ms": {
+        "count": 24,
+        "mean_ms": 0.04433779166666666,
+        "median_ms": 0.0418995,
+        "p95_ms": 0.05888035,
+        "min_ms": 0.03082,
+        "max_ms": 0.074138
+      },
+      "backend_ms": {
+        "count": 24,
+        "mean_ms": 110.33735524999999,
+        "median_ms": 108.9461595,
+        "p95_ms": 136.75785069999998,
+        "min_ms": 97.363044,
+        "max_ms": 143.275598
+      },
+      "join_ms": {
+        "count": 24,
+        "mean_ms": 0.028587708333333333,
+        "median_ms": 0.026185,
+        "p95_ms": 0.044245,
+        "min_ms": 0.019039,
+        "max_ms": 0.04542
+      },
+      "residual_ms": {
+        "count": 24,
+        "mean_ms": 0.002497458333333332,
+        "median_ms": 0.0019300000000015416,
+        "p95_ms": 0.004719999999978341,
+        "min_ms": 0.0015100000000103364,
+        "max_ms": 0.0054300000000182536
+      }
+    },
+    "npu": {
+      "total_ms": {
+        "count": 24,
+        "mean_ms": 46.79837306806197,
+        "median_ms": 46.084130939561874,
+        "p95_ms": 50.52567365928553,
+        "min_ms": 43.66882308386266,
+        "max_ms": 50.639981986023486
+      },
+      "prepare_ms": {
+        "count": 24,
+        "mean_ms": 0.018070553778670728,
+        "median_ms": 0.017765036318451166,
+        "p95_ms": 0.032189604826271534,
+        "min_ms": 0.005799927748739719,
+        "max_ms": 0.03423006273806095
+      },
+      "backend_ms": {
+        "count": 24,
+        "mean_ms": 46.45808591643193,
+        "median_ms": 45.71033694082871,
+        "p95_ms": 50.27862443239428,
+        "min_ms": 43.568924884311855,
+        "max_ms": 50.3132859012112
+      },
+      "join_ms": {
+        "count": 24,
+        "mean_ms": 0.31646542871991795,
+        "median_ms": 0.30245096422731876,
+        "p95_ms": 0.6454481685068457,
+        "min_ms": 0.07048901170492172,
+        "max_ms": 0.7132809842005372
+      },
+      "residual_ms": {
+        "count": 24,
+        "mean_ms": 0.005751169131447871,
+        "median_ms": 0.0051898532547056675,
+        "p95_ms": 0.008448073640465735,
+        "min_ms": 0.003190012648701668,
+        "max_ms": 0.015099882148206234
+      }
+    }
+  },
+  "recording_four_round_means_ms": {
+    "gpu": {
+      "count": 6,
+      "mean_ms": 110.41277820833331,
+      "median_ms": 108.32852862499999,
+      "p95_ms": 124.7450115,
+      "min_ms": 97.67019075,
+      "max_ms": 125.015048
+    },
+    "npu": {
+      "count": 6,
+      "mean_ms": 46.79837306806197,
+      "median_ms": 46.07272370776627,
+      "p95_ms": 50.3663966737804,
+      "min_ms": 43.84764775750227,
+      "max_ms": 50.38064773543738
+    },
+    "paired_npu_minus_gpu_ms": {
+      "count": 6,
+      "mean_ms": -63.61440514027135,
+      "median_ms": -62.25580491723372,
+      "p95_ms": -54.143562054100755,
+      "min_ms": -74.63440026456261,
+      "max_ms": -53.82254299249773
+    },
+    "paired_95_percent_bootstrap_npu_minus_gpu_ms": {
+      "independent_units": 6,
+      "resamples": 46656,
+      "confidence": 0.95,
+      "estimate": -63.61440514027135,
+      "lower": -70.33767818989097,
+      "upper": -57.29392597385576,
+      "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+    },
+    "paired_95_percent_bootstrap_gpu_over_npu_speedup": {
+      "independent_units": 6,
+      "resamples": 46656,
+      "confidence": 0.95,
+      "estimate": 2.3539626179822934,
+      "lower": 2.277132987292462,
+      "upper": 2.4317778508739942,
+      "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+    },
+    "recording_npu_faster_count": 6,
+    "aggregation": "Average each recording across its 4 runs per backend first, then give all 6 recordings equal weight."
+  },
+  "paired_npu_minus_gpu_ms": {
+    "count": 24,
+    "mean_ms": -63.614405140271366,
+    "median_ms": -62.74735506423405,
+    "p95_ms": -53.52272590378267,
+    "min_ms": -92.90632299445252,
+    "max_ms": -47.43374305790556
+  },
+  "paired_npu_over_gpu_ratio": {
+    "min": 0.3389526796226122,
+    "mean": 0.4275665118699554,
+    "max": 0.5155381747710909
+  },
+  "paired_gpu_over_npu_speedup": {
+    "min": 1.9397205656865657,
+    "mean": 2.3560350158554773,
+    "max": 2.950264329266828
+  },
+  "ratio_of_mean_call_times_npu_over_gpu": 0.42384924849694516,
+  "speedup_of_mean_call_times_gpu_over_npu": 2.3593294161690777,
+  "paired_npu_faster_recording_calls": 24,
+  "round_mean_ms": {
+    "1": {
+      "gpu": 114.00556516666666,
+      "npu": 46.550038658703365
+    },
+    "2": {
+      "npu": 46.504957135766745,
+      "gpu": 114.09984250000001
+    },
+    "3": {
+      "gpu": 106.95778183333333,
+      "npu": 46.69337818631902
+    },
+    "4": {
+      "npu": 47.44511829145873,
+      "gpu": 106.58792333333332
+    }
+  },
+  "process_model_or_session_load_ms": {
+    "gpu": {
+      "count": 4,
+      "mean_ms": 298.07676675,
+      "median_ms": 129.7203945,
+      "p95_ms": 710.4537140999998,
+      "min_ms": 121.014657,
+      "max_ms": 811.851621
+    },
+    "npu": {
+      "count": 4,
+      "mean_ms": 6354.979798023123,
+      "median_ms": 6329.061845026445,
+      "p95_ms": 6444.789792288793,
+      "min_ms": 6298.540946911089,
+      "max_ms": 6463.254555128515
+    }
+  },
+  "npu_four_session_constructor_sum_ms": {
+    "count": 4,
+    "mean_ms": 6021.397085685749,
+    "median_ms": 6002.368605404627,
+    "p95_ms": 6102.384921442717,
+    "min_ms": 5962.894228985533,
+    "max_ms": 6117.956902948208
+  },
+  "npu_four_worker_library_import_sum_ms": {
+    "count": 4,
+    "mean_ms": 138.05067547946237,
+    "median_ms": 139.5688010379672,
+    "p95_ms": 147.7662825549487,
+    "min_ms": 123.90525895170867,
+    "max_ms": 149.1598408902064
+  },
+  "initialization_comparison_scope": "GPU one native context; NPU four process-isolated shape sessions (SHM+IOBinding); not identical initialization work",
+  "library_import_or_init_ms": {
+    "gpu": {
+      "count": 4,
+      "mean_ms": 0.5738575,
+      "median_ms": 0.269157,
+      "p95_ms": 1.3112655499999994,
+      "min_ms": 0.262886,
+      "max_ms": 1.49423
+    },
+    "npu": {
+      "count": 4,
+      "mean_ms": 23.58868098235689,
+      "median_ms": 23.59190850984305,
+      "p95_ms": 23.854496248532087,
+      "min_ms": 23.295116960071027,
+      "max_ms": 23.875789949670434
+    }
+  },
+  "first_forward_by_shape_pooled_ms": {
+    "gpu": {
+      "count": 16,
+      "mean_ms": 51.7114824375,
+      "median_ms": 52.5657265,
+      "p95_ms": 66.86753925000001,
+      "min_ms": 35.430979,
+      "max_ms": 70.171479
+    },
+    "npu": {
+      "count": 16,
+      "mean_ms": 24.18510874849744,
+      "median_ms": 24.04408698203042,
+      "p95_ms": 29.97856299043633,
+      "min_ms": 19.092642003670335,
+      "max_ms": 30.110929044894874
+    }
+  },
+  "warmup_by_shape_pooled_ms": {
+    "gpu": {
+      "count": 48,
+      "mean_ms": 50.949017437500004,
+      "median_ms": 52.4523235,
+      "p95_ms": 62.8358047,
+      "min_ms": 35.569277,
+      "max_ms": 63.481975
+    },
+    "npu": {
+      "count": 48,
+      "mean_ms": 21.162778983125463,
+      "median_ms": 22.633926011621952,
+      "p95_ms": 25.609972048550844,
+      "min_ms": 16.9017999432981,
+      "max_ms": 26.500596082769334
+    }
+  },
+  "rtf": {
+    "gpu": {
+      "min": 0.007901041631914027,
+      "mean": 0.008790942301217868,
+      "max": 0.011968449857205311
+    },
+    "npu": {
+      "min": 0.003361978142167403,
+      "mean": 0.003742066783000633,
+      "max": 0.004585457897275892
+    }
+  },
+  "formal_npu_xrt_completed": 180,
+  "warmup_npu_xrt_completed": 240,
+  "diagnostic_npu_xrt_completed": 15,
+  "total_npu_xrt_completed": 435,
+  "formal_profiling_enabled": false,
+  "diagnostic_providers": {
+    "CPUExecutionProvider": 6,
+    "VitisAIExecutionProvider": 15
+  },
+  "diagnostic_cpu_ops_by_shape": {
+    "800": [
+      "Concat",
+      "Split"
+    ],
+    "400": [],
+    "500": [
+      "Concat",
+      "Split"
+    ],
+    "700": [
+      "Concat",
+      "Split"
+    ]
+  },
+  "model_arithmetic_cpu_fallback": false,
+  "all_outputs_bitwise_equal_to_backend_reference": true,
+  "finite_shapes_order_verified": true,
+  "peak_sampled_tree_rss_bytes": 1827373056,
+  "minimum_host_available_bytes": 22255239168,
+  "max_sampled_gpu_growth_bytes": 815996928,
+  "internal_handoff_timing": "NPU zero-copy POSIX SHM copy, socket notification, ORT IOBinding, host/device copies, F32/BF16 conversion, device execution, output copy, and synchronization are included in backend_ms",
+  "scope": "Standalone Encoder API cost; excludes WAV/STFT/Mel generation, file IO, text model and FA; host output boundary",
+  "p95_scope": "Empirical percentile on six fixed development recordings, not a population estimate",
+  "numerical_acceptance": "pending",
+  "recognition_quality_evaluated": false,
+  "end_to_end_pipeline_measured": false,
+  "default_deployment_changed": false,
+  "additional_device_inference_during_audit": false,
+  "plan_sha256": "9cbef80c05b91c9c6ff0d6cf1408b194d6b8becba1940cfefb23ac4659be2c3d",
+  "latency_interpretation": "Final optimized Python ORT NPU (lite12 + zero-copy SHM + IOBinding + intra=1) vs native C++ Vulkan GPU implementation, both pinned to 2 logical CPUs under identical host Mel -> host embedding boundary",
+  "audit_run": "results/encoder-gpu-vs-npu/gpuvsnpu-20261213T092512Z-edc0b0"
+}
