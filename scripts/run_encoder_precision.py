@@ -96,7 +96,10 @@ def run_component(d, folder, cid, variants, cpu=False):
                     x = conv_input(d, v, w)
                     stage = 'mid'
                 else:
-                    if read(d/'launch.json').get('candidate') == 'body':
+                    if v == 'midpoint':
+                        x = (np.load(outputs(OUT/'20261213T122018Z-182d61', 'mix', w, 'mid')) +
+                             np.load(outputs(OUT/'20261213T122925Z-7ae0eb', 'global', w, 'mid'))) * np.float32(0.5)
+                    elif read(d/'launch.json').get('candidate') == 'body':
                         prev = Path(read(d/'launch.json')['source_run'])
                         x = np.load(outputs(prev, 'mix', w, 'mid'))
                         with np.load(d/(v+'.npz')) as params:
@@ -249,6 +252,10 @@ def conv_input(d, v, w):
         return x
     if v == 'gain':
         return x / np.float32(1.016)
+    if v == 'blend':
+        with np.load(OUT/'20261213T122018Z-182d61/mix.npz') as a, np.load(OUT/'20261213T122925Z-7ae0eb/global.npz') as b:
+            vals = [(a[k]+b[k])*np.float32(0.5) for k in ('gain','bias')]
+            return x*vals[0] + vals[1]
     with np.load(d / (v.split('-')[0]+'.npz')) as params:
         if v.endswith('-offset'):
             return x + params['offset']
@@ -277,7 +284,7 @@ def summarize(d, variants):
     durable(d / 'screen.json', data)
 
 
-def add_branch(m, frames, extra):
+def add_branch(m, frames, extra, midpoint=False):
     """Share the NPU convolutions, reuse both trunk contexts and average in FP32."""
     import copy
     import numpy as np
@@ -285,22 +292,44 @@ def add_branch(m, frames, extra):
     from onnx import helper as h, numpy_helper as nh
     g = m.graph
     ep = [n for n in g.node if n.op_type=='EPContext']
-    ep[-1].output[0] = 'path_a'
+    if midpoint:
+        tail = copy.deepcopy(ep[-1])
+        del g.node[-1]
+    else:
+        ep[-1].output[0] = 'path_a'
     g.initializer.extend([nh.from_array(extra[k], 'extra_'+k) for k in ('gain','bias')])
     g.initializer.append(nh.from_array(np.array(0.5, dtype='f'),'half'))
     g.node.append(h.make_node('Mul',['v20','extra_gain'],['scaled_b'],name='scale_b'))
     g.node.append(h.make_node('Add',['scaled_b','extra_bias'],['corrected_b'],name='correct_b'))
     for j,(inp,out) in enumerate([('corrected_b','mid_b'),('mid_b','path_b')]):
+        if midpoint and j:
+            break
         n = copy.deepcopy(ep[j-2])
         n.input[0], n.output[0] = inp, out
-        n.name = f'encoder_context_{len(ep)+j}'
+        index = len(ep)+j-int(midpoint)
+        n.name = f'encoder_context_{index}'
         for attr in n.attribute:
             if attr.name=='partition_name':
                 attr.s = n.name.encode()
             if attr.name=='index':
-                attr.i = len(ep)+j
+                attr.i = index
         g.node.append(n)
     tokens = frames//100*13
+    if midpoint:
+        g.value_info.append(h.make_tensor_value_info('corrected_b',onnx.TensorProto.FLOAT,[frames//100,480,16,13]))
+        for key in ('mid_b','mean_mid'):
+            g.value_info.append(h.make_tensor_value_info(key,onnx.TensorProto.FLOAT,[tokens,1024]))
+        g.node.append(h.make_node('Add',['v363','mid_b'],['sum_mid'],name='sum_mid'))
+        g.node.append(h.make_node('Mul',['sum_mid','half'],['mean_mid'],name='mean_mid'))
+        tail.input[0] = 'mean_mid'
+        tail.name = f'encoder_context_{len(ep)}'
+        for attr in tail.attribute:
+            if attr.name=='partition_name':
+                attr.s = tail.name.encode()
+            if attr.name=='index':
+                attr.i = len(ep)
+        g.node.append(tail)
+        return
     for key, shape in [('corrected_b',[frames//100,480,16,13]), ('mid_b',[tokens,1024]),
                        ('path_a',[tokens,2048]), ('path_b',[tokens,2048])]:
         g.value_info.append(h.make_tensor_value_info(key,onnx.TensorProto.FLOAT,shape))
@@ -308,9 +337,16 @@ def add_branch(m, frames, extra):
     g.node.append(h.make_node('Mul',['sum_ab','half'],['audio_embeddings'],name='mean_ab'))
 
 
-def dual_metadata(meta):
+def dual_metadata(meta, midpoint=False):
     import copy
     nodes = meta['metaDef']
+    if midpoint:
+        tail = nodes.pop()
+        second = copy.deepcopy(nodes[-1])
+        second.update(id=tail['id'],inputs=['corrected_b'],outputs=['mid_b'])
+        tail.update(id=f'vaiml_par_{len(nodes)+1}',inputs=['mean_mid'])
+        nodes.extend([second,tail])
+        return
     nodes[-1]['outputs'] = ['path_a']
     previous = nodes[-2:]
     for n, (inp,out) in zip(previous,[('corrected_b','mid_b'),('mid_b','path_b')]):
@@ -328,7 +364,7 @@ def pack(d, source, variant):
     p['models']['baseline'] = p['models']['candidate']
     p['models']['candidate'] = {}
     p['runtime_provider_extra']['baseline'] = {}
-    dual = variant == 'dual'
+    dual = variant in ('dual','midpoint')
     params = np.load(source / (('global' if dual else variant) + '.npz'))
     if dual:
         extra = np.load(OUT/'20261213T122018Z-182d61/mix.npz')
@@ -350,7 +386,7 @@ def pack(d, source, variant):
         g.node.insert(i+1, h.make_node('Add', ['scaled', 'bias'], ['calibrated'], name='position_offset'))
         g.value_info.append(h.make_tensor_value_info('calibrated', onnx.TensorProto.FLOAT, [f//100,480,16,13]))
         if dual:
-            add_branch(m,f,extra)
+            add_branch(m,f,extra,variant=='midpoint')
         onnx.checker.check_model(m)
         onnx.save(m, target / 'encoder.onnx')
         with tarfile.open(orig / 'encoder_contexts.bin') as src, tarfile.open(target / 'encoder_contexts.bin', 'w') as dst:
@@ -358,7 +394,7 @@ def pack(d, source, variant):
             assert meta['metaDef'][-2]['inputs'] == ['v20']
             meta['metaDef'][-2]['inputs'] = ['calibrated']
             if dual:
-                dual_metadata(meta)
+                dual_metadata(meta,variant=='midpoint')
             blob = json.dumps(meta).encode()
             info = tarfile.TarInfo('context.json')
             info.size = len(blob)
@@ -395,6 +431,28 @@ def controller(d):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert available() >= 16 * GIB and not model_processes()
         config = read(d / 'launch.json')
+        if config['candidate'] == 'recheck':
+            job('verify','verify','recheck',cpu=True)
+            durable(d / 'state.json',dict(current='complete',finished=states))
+            return
+        if config['candidate'] == 'extend':
+            for f in FRAMES:
+                job(f'midpoint-{f}','validation','midpoint',str(f))
+            job('verify','verify','extend',cpu=True)
+            durable(d / 'state.json', dict(current='complete',finished=states))
+            return
+        if config['candidate'] == 'validate':
+            for f in FRAMES:
+                job(f'f{f}_co_t12', 'npu', f'f{f}_co_t12', 'blend')
+                job(f'f{f}_t12_proj', 'npu', f'f{f}_t12_proj', 'blend', 'midpoint')
+            job('summary','summary','blend','midpoint',cpu=True)
+            job('reference','reference',cpu=True)
+            for key in ('base','mix','global','dual'):
+                for f in FRAMES:
+                    job(f'{key}-{f}','validation',key,str(f))
+            job('verify','verify',cpu=True)
+            durable(d / 'state.json', dict(current='complete',finished=states))
+            return
         if config['candidate'] == 'body':
             job('body-npu', 'body-npu')
             job('body-cpu', 'body-cpu', cpu=True)
@@ -438,14 +496,21 @@ def main():
     if mode == 'launch':
         assert len(args) <= 2
         variant = args[1] if len(args) == 2 else None
-        assert variant in (None, 'mix', 'body', 'spatial', 'global', 'pixel', 'pooled', 'dual')
+        assert variant in (None, 'mix', 'body', 'spatial', 'global', 'pixel', 'pooled', 'dual', 'validate', 'midpoint', 'extend', 'recheck')
         source = None
         if args:
             source = (OUT / args[0]).resolve()
-            assert source.parent == OUT and read(source / 'state.json')['current'] == 'complete'
+            assert source.parent == OUT
+            if variant == 'recheck':
+                assert read(source/'launch.json')['candidate']=='extend'
+                assert read(source/'verify/resources.json')['exit_code']!=0
+            else:
+                assert read(source/'state.json')['current']=='complete'
         d = OUT / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:6])
         d.mkdir(parents=True)
         shutil.copyfile(__file__, d / 'runner.py')
+        if variant in ('validate','extend','recheck'):
+            shutil.copyfile(ROOT / 'scripts/check_encoder_precision.py', d / 'check_encoder_precision.py')
         shutil.copyfile(ROOT / 'scripts/run_encoder_lite12_preempt.py', d / 'worker.py')
         durable(d / 'launch.json', dict(source=sha(__file__), baseline=PLAN_SHA, candidate=variant, source_run=str(source) if source else None,
                 head=subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip()))
@@ -462,6 +527,18 @@ def main():
         d, folder, action, *items = args
         if action == 'summary':
             summarize(Path(d), items)
+        elif action == 'reference':
+            from check_encoder_precision import reference
+            reference(Path(d))
+        elif action == 'validation':
+            from check_encoder_precision import run
+            run(Path(d),Path(folder),items[0],int(items[1]))
+        elif action == 'verify':
+            from check_encoder_precision import verify
+            if items==['recheck']:
+                verify(Path(read(Path(d)/'launch.json')['source_run']),True,Path(d))
+            else:
+                verify(Path(d),items==['extend'])
         elif action.startswith('fit-'):
             calibration(Path(d), Path(folder), action == 'fit-cpu')
         elif action.startswith('body-'):

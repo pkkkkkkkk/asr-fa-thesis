@@ -20,7 +20,7 @@ def stream_digest(f):
 def packages(d, fit, v, plan):
     import numpy as np
     import onnx
-    dual = v == 'dual'
+    dual = v in ('dual','midpoint')
     params = np.load(fit / (('global' if dual else v) + '.npz'))
     for frames in FRAMES:
         sources = []
@@ -35,7 +35,26 @@ def packages(d, fit, v, plan):
         orig = onnx.load(old/'encoder.onnx')
         edited = onnx.load(new/'encoder.onnx')
         g = edited.graph
-        if dual:
+        if v == 'midpoint':
+            extra = np.load(OUT/'20261213T122018Z-182d61/mix.npz')
+            for name in ['gain','bias']:
+                t = next(t for t in g.initializer if t.name == 'extra_'+name)
+                assert np.array_equal(onnx.numpy_helper.to_array(t),extra[name])
+            assert onnx.numpy_helper.to_array(g.initializer[-1]).item()==0.5
+            assert [n.op_type for n in g.node[-6:]] == ['Mul','Add','EPContext','Add','Mul','EPContext']
+            assert [list(n.input) for n in g.node[-6:]] == [['v20','extra_gain'],['scaled_b','extra_bias'],
+                ['corrected_b'],['v363','mid_b'],['sum_mid','half'],['mean_mid']]
+            assert [n.output[0] for n in g.node[-6:]] == ['scaled_b','corrected_b','mid_b','sum_mid','mean_mid','audio_embeddings']
+            del g.node[-6:-1]
+            del g.value_info[-3:]
+            del g.initializer[-3:]
+            tail = g.node[-1]
+            tail.input[0] = 'v363'
+            tail.name = orig.graph.node[-1].name
+            for attr in tail.attribute:
+                if attr.name in ('index','partition_name'):
+                    attr.CopyFrom(next(x for x in orig.graph.node[-1].attribute if x.name==attr.name))
+        elif dual:
             extra = np.load(OUT/'20261213T122018Z-182d61/mix.npz')
             for key in ['gain', 'bias']:
                 t = next(x for x in g.initializer if x.name == 'extra_'+key)
@@ -67,7 +86,14 @@ def packages(d, fit, v, plan):
         with tarfile.open(old/'encoder_contexts.bin') as a, tarfile.open(new/'encoder_contexts.bin') as b:
             assert stream_digest(a.extractfile('compiled.rai')) == stream_digest(b.extractfile('compiled.rai'))
             ma, mb = (json.load(t.extractfile('context.json')) for t in [a, b])
-            if dual:
+            if v == 'midpoint':
+                defs = mb['metaDef']
+                assert defs[-2]['vaimlParam'] == defs[-3]['vaimlParam']
+                assert defs[-2]['inputs']==['corrected_b'] and defs[-2]['outputs']==['mid_b']
+                assert defs[-1]['inputs']==['mean_mid']
+                defs[-1].update(inputs=['v363'],id=defs[-2]['id'])
+                del defs[-2]
+            elif dual:
                 defs = mb['metaDef']
                 assert [n['vaimlParam'] for n in defs[-2:]] == [n['vaimlParam'] for n in defs[-4:-2]]
                 assert [n['inputs'] for n in defs[-2:]] == [['corrected_b'],['mid_b']]
@@ -106,15 +132,15 @@ def groups(d, plan):
                 raw = parse_worker_xrt(path/str(f)/p['snapshot'], meta['pid'])
                 assert raw == p['submitted'] == p['completed']
                 hits.append(raw)
-            branches = 2 if plan['variant']=='dual' and not group.endswith('baseline') else 1
-            n = ((1 if f == 400 else 2) + 2*branches)*len(ids)
+            extra = 0 if group.endswith('baseline') else {'dual':2,'midpoint':1}.get(plan['variant'],0)
+            n = ((3 if f == 400 else 4) + extra)*len(ids)
             assert hits[1]-hits[0] == n
             xrt[group] += n
             if func:
                 evs = [x['args'] for x in read(worker['profile']) if x.get('args', {}).get('provider')]
                 cpu = Counter(x['op_name'] for x in evs if x['provider']=='CPUExecutionProvider')
                 expected = Counter({'Mul': len(ids), 'Add': len(ids)})
-                if branches == 2:
+                if extra:
                     expected.update({'Mul':2*len(ids), 'Add':2*len(ids)})
                 if f != 400:
                     expected.update({'Split':len(ids), 'Concat':len(ids)})
@@ -158,14 +184,14 @@ def audit(d, folder):
     packages(d, fit, v, plan)
     result = groups(d, plan)
     # Independent regression from saved CPU/NPU paired activations.
-    prefix, n = ('spatial', 96) if v in ('global','dual') else ('fit', 24)
+    prefix, n = ('spatial', 96) if v in ('global','dual','midpoint') else ('fit', 24)
     x, y = [np.vstack([np.load(fit/f'{prefix}-{dev}/{i}.npy') for i in range(n)]).astype('d')
             for dev in ('npu','cpu')]
     a, b = x.mean(0), y.mean(0)
     den = np.einsum('bcij,bcij->c', x-a, x-a)
     gain = np.einsum('bcij,bcij->c', x-a, y-b) / den.clip(1e-14)
     gain = gain.clip(0.94,1.06)[:,None,None]
-    params = np.load(fit/(('global' if v=='dual' else v)+'.npz'))
+    params = np.load(fit/(('global' if v in ('dual','midpoint') else v)+'.npz'))
     assert np.allclose(gain, params['gain'], rtol=1e-7)
     assert np.allclose(b-a*gain, params['bias'], rtol=1e-7)
     del x, y
@@ -175,7 +201,10 @@ def audit(d, folder):
         ys = []
         for w in c['windows']:
             y = np.fromfile(d/'private/functional'/(w['key']+'.candidate.f32'),'<f4').reshape(w['shape'])
-            if v == 'dual':
+            if v == 'midpoint':
+                check = OUT/'20261213T123634Z-40340a'
+                assert y.tobytes() == np.load(outputs(check,v,w,'final')).tobytes()
+            elif v == 'dual':
                 a, b = (np.fromfile(OUT/k/'private/functional'/(w['key']+'.candidate.f32'), '<f4')
                         for k in ['20261213T122208Z-06590a', '20261213T122951Z-85d35e'])
                 assert y.tobytes() == ((a+b)*np.float32(0.5)).tobytes()
@@ -205,7 +234,7 @@ def audit(d, folder):
             summary[r][key] = dict(baseline=summary_stats(baseline), candidate=summary_stats(candidate),
                                    lower=int(sum(delta<0)), higher=int(sum(delta>0)), equal=int(sum(delta==0)),
                                    delta=exact_bootstrap_mean(delta))
-    if v in ('global', 'dual'):
+    if v in ('global', 'dual','midpoint'):
         prev = OUT/('20261213T122208Z-06590a' if v=='global' else '20261213T122951Z-85d35e')/'private/functional'
         key = 'vs_mix' if v=='global' else 'vs_global'
         result[key] = {}
