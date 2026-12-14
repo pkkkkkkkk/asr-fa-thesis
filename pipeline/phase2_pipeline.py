@@ -22,6 +22,7 @@ import wave
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from project_config import load_config, runtime_env, validate
 
@@ -36,68 +37,129 @@ FA_BIN = CONFIG['paths']['fa_binary']
 FA_MODEL = CONFIG['paths']['fa_model']
 
 
+class FASession(NamedTuple):
+    generation: int
+    sid: str
+
+
 class FAProcess:
     def __init__(self):
         self.proc = None
         self.lock = threading.Lock()
         self.ready = False
+        self.generation = 0
+        self.stopping = threading.Event()
 
     def start(self):
+        with self.lock:
+            self._ensure_ready()
+
+    def _ensure_ready(self):
+        """Called under lock. Only a new /encode can start another generation."""
+        if self.stopping.is_set():
+            raise RuntimeError("FA is stopping")
+        if self.ready and self.proc.poll() is None:
+            return
+        self._close_child()
         cmd = [FA_BIN, "-m", FA_MODEL, "--align", "--server", "--no-timing", "-t", str(CONFIG["runtime"]["fa_threads"])]
-        self.proc = subprocess.Popen(
+        proc = self.proc = subprocess.Popen(
             cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1,
             env=runtime_env(CONFIG, os.environ.get("FA_COMPUTE_MODE"), component="fa"),
         )
-        deadline = time.time() + 120
-        while time.time() < deadline:
-            line = self.proc.stderr.readline()
-            if not line:
-                if self.proc.poll() is not None:
-                    raise RuntimeError(f"FA died: {self.proc.returncode}")
-                continue
-            sys.stderr.write(f"[FA] {line}")
-            sys.stderr.flush()
-            if "Ready." in line:
-                self.ready = True
-                threading.Thread(target=self._drain, daemon=True).start()
-                return
-        raise TimeoutError("FA not ready")
-
-    def _drain(self):
-        for line in self.proc.stderr:
-            sys.stderr.write(f"[FA] {line}")
-            sys.stderr.flush()
-
-    def _restart(self):
+        self.generation += 1
+        ready = threading.Event()
+        self.reader = threading.Thread(target=self._drain, args=(proc, ready), daemon=True)
+        self.reader.start()
+        deadline = time.monotonic() + 120
         try:
-            if self.proc:
-                self.proc.kill()
-                self.proc.wait(timeout=5)
-        except Exception:
-            pass
-        self.start()
+            while not ready.wait(0.2):
+                if self.stopping.is_set() or proc.poll() is not None:
+                    raise RuntimeError("FA stopped during startup")
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("FA not ready")
+            if self.stopping.is_set() or proc.poll() is not None:
+                raise RuntimeError("FA died at startup")
+            self.ready = True
+        except BaseException:
+            self._close_child()
+            raise
 
-    def _read_json(self, timeout=180):
-        ready, _, _ = select.select([self.proc.stdout], [], [], timeout)
-        if not ready:
-            self._restart()
-            raise TimeoutError("FA timeout")
-        line = self.proc.stdout.readline().strip()
-        if not line:
-            self._restart()
-            raise RuntimeError("FA no response")
-        return json.loads(line)
+    @staticmethod
+    def _drain(proc, ready):
+        for line in proc.stderr:
+            if "Ready." in line:
+                ready.set()
+            sys.stderr.write(f"[FA] {line}")
+            sys.stderr.flush()
+
+    def _close_child(self, graceful=False):
+        self.ready = False
+        proc = self.proc
+        if proc is None:
+            return
+        if graceful and proc.poll() is None:
+            try:
+                proc.stdin.write("/quit\n")
+                proc.stdin.flush()
+                proc.wait(timeout=5)
+            except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
+                pass
+        if proc.poll() is None:
+            proc.terminate()
+        proc.wait(timeout=5)
+        self.reader.join(timeout=2)
+        for pipe in (proc.stdin, proc.stdout, proc.stderr):
+            try:
+                pipe.close()
+            except OSError:
+                pass
+        self.proc = None
+
+    def _exchange(self, command, timeout=180):
+        # No pipelining on this pipe. A partial, late or malformed response
+        # invalidates the child before another command can use it.
+        try:
+            self.proc.stdin.write(command + "\n")
+            self.proc.stdin.flush()
+            deadline = time.monotonic() + timeout
+            line = bytearray()
+            while not self.stopping.is_set():
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise TimeoutError("FA timeout")
+                if not select.select([self.proc.stdout], [], [], min(0.25, left))[0]:
+                    continue
+                data = os.read(self.proc.stdout.fileno(), 65536)
+                if not data:
+                    raise RuntimeError("FA no response")
+                line.extend(data)
+                if b"\n" in data:
+                    result = json.loads(line)
+                    if not isinstance(result, dict):
+                        raise RuntimeError("Invalid FA response")
+                    return result
+            raise RuntimeError("FA is stopping")
+        except Exception:
+            self._close_child()
+            raise
+
+    def _owns(self, session):
+        return (isinstance(session, FASession) and session.generation == self.generation
+                and self.ready and not self.stopping.is_set() and self.proc.poll() is None)
 
     def encode(self, audio_path):
         queued_at = time.perf_counter()
         with self.lock:
             lock_wait_ms = (time.perf_counter() - queued_at) * 1000
-            if not self.proc or self.proc.poll() is not None:
-                self._restart()
-            self.proc.stdin.write(f"/encode {audio_path}\n")
-            self.proc.stdin.flush()
-            result = self._read_json()
+            self._ensure_ready()
+            result = self._exchange(f"/encode {audio_path}")
+            if result.get('success'):
+                sid = result.get('session')
+                if not isinstance(sid, str) or not sid or any(c.isspace() for c in sid):
+                    self._close_child()
+                    raise RuntimeError("Missing or invalid FA session")
+                result['session'] = FASession(self.generation, sid)
             result['lock_wait_ms'] = lock_wait_ms
             return result
 
@@ -105,15 +167,16 @@ class FAProcess:
         queued_at = time.perf_counter()
         with self.lock:
             lock_wait_ms = (time.perf_counter() - queued_at) * 1000
-            if not self.proc or self.proc.poll() is not None:
-                self._restart()
+            if not self._owns(session):
+                raise RuntimeError("FA session expired after process exit or restart")
             tmp = os.path.join(tempfile.gettempdir(), f"fa_text_{uuid.uuid4().hex}.txt")
             try:
                 with open(tmp, "w", encoding="utf-8") as f:
                     f.write(text)
-                self.proc.stdin.write(f"/decode {session} @{tmp} {lang}\n")
-                self.proc.stdin.flush()
-                result = self._read_json()
+                result = self._exchange(f"/decode {session.sid} @{tmp} {lang}")
+                if result.get("success") and result.get("session") != session.sid:
+                    self._close_child()
+                    raise RuntimeError("FA returned a different session")
                 result['lock_wait_ms'] = lock_wait_ms
                 return result
             finally:
@@ -123,32 +186,18 @@ class FAProcess:
                     pass
 
     def drop(self, session):
-        """Release an encoded session that will not be decoded (best effort)."""
-        if not session:
-            return
+        """A stale handle may name an unrelated session in the new child."""
         try:
             with self.lock:
-                if not self.proc or self.proc.poll() is not None:
-                    return
-                self.proc.stdin.write(f"/drop {session}\n")
-                self.proc.stdin.flush()
-                return self._read_json(timeout=30)
+                if self._owns(session):
+                    return self._exchange(f"/drop {session.sid}", timeout=30)
         except Exception:
             pass
 
     def stop(self):
-        self.ready = False
-        if self.proc and self.proc.poll() is None:
-            try:
-                self.proc.stdin.write("/quit\n")
-                self.proc.stdin.flush()
-            except (BrokenPipeError, OSError):
-                pass
-            try:
-                self.proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                self.proc.terminate()
-                self.proc.wait(timeout=5)
+        self.stopping.set()
+        with self.lock:
+            self._close_child(graceful=True)
 
 
 def segment_chinese(text):
@@ -268,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self._json(200, {
                 "status": "ok",
-                "fa_ready": bool(FA and FA.ready and FA.proc.poll() is None),
+                "fa_ready": bool(FA and FA.ready and (child := FA.proc) and child.poll() is None),
                 "asr_url": ASR_URL,
             })
         else:
@@ -339,7 +388,8 @@ class Handler(BaseHTTPRequestHandler):
 
             t_dec = time.time()
             dec = FA.decode(session, fa_text, use_lang)
-            session = None  # /decode consumed it
+            if dec.get("session") == session.sid:
+                session = None  # CLI confirms consumption; otherwise finally attempts /drop.
             t_dec_done = time.time()
             if not dec.get("success"):
                 self._json(500, {"error": "FA decode failed", "detail": dec})

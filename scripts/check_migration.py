@@ -59,7 +59,7 @@ for line in sys.stdin:
         payload = {'success': True, 'session': 'stub', 't_mel_ms': 0, 't_encode_ms': 1}
     elif command == '/decode':
         assert Path(parts[2][1:]).read_text() == '测 试'
-        payload = {'success': True, 'words': [{'word': '测', 'start': 0, 'end': 0.08}], 't_decode_ms': 1}
+        payload = {'success': True, 'session': parts[1], 'words': [{'word': '测', 'start': 0, 'end': 0.08}], 't_decode_ms': 1}
     else: payload = {'success': True}
     print(json.dumps(payload), flush=True)
 ''', encoding='utf-8')
