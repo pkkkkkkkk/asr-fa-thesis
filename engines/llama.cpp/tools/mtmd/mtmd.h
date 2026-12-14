@@ -250,6 +250,7 @@ MTMD_API bool    mtmd_audio_async_prefetch_enabled(const mtmd_context * ctx);
 MTMD_API int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * chunk);
 MTMD_API int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * chunk);
 MTMD_API void    mtmd_audio_prefetch_cancel(mtmd_context * ctx);
+MTMD_API void    mtmd_audio_prefetch_cancel_chunk(mtmd_context * ctx, const mtmd_input_chunk * chunk);
 
 // get output embeddings from the last encode pass
 // the reading size (in bytes) is equal to:

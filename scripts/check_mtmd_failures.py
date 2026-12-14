@@ -29,6 +29,11 @@ def stub(sock, mem, frames, fault, calls):
             if len(seq) != 8:
                 return
             calls.append(frames)
+            if frames == 300:
+                # A live peer that sends only half an ACK must not stall shutdown.
+                conn.sendall(seq[:4])
+                conn.recv(1)
+                return
             bad = frames == 200 and fault.is_set()
             struct.pack_into('<f', mem.buf, frames * 128 * 4, float('nan') if bad else 0.0)
             conn.sendall(seq)
@@ -68,7 +73,8 @@ def run(binary, port, folder):
     with tempfile.TemporaryDirectory(prefix='mtmd-fault-') as tmp, ExitStack() as stack:
         root = Path(tmp)
         manifest = simulate(stack,root,fault,calls)
-        env.update(MTMD_AUDIO_NPU_MANIFEST=str(manifest),MTMD_AUDIO_ASYNC_PREFETCH='1')
+        env.update(MTMD_AUDIO_NPU_MANIFEST=str(manifest), MTMD_AUDIO_ASYNC_PREFETCH='1',
+                   MTMD_AUDIO_NPU_TIMEOUT_MS='500')
         wav = root/'silent.wav'
         with wave.open(str(wav),'wb') as w:
             w.setparams((1,2,16000,0,'NONE','NONE'))
@@ -106,6 +112,24 @@ def run(binary, port, folder):
                 assert proc.poll() is None
                 statuses.append(status)
             print('HTTP',statuses, 'same process; windows',len(calls), flush=True)
+            with wave.open(str(wav),'wb') as w:
+                w.setparams((1,2,16000,0,'NONE','NONE'))
+                w.writeframes(bytes(2*40000))
+            start = time.monotonic()
+            for _ in range(2):
+                try:
+                    http_transcribe(port,wav)
+                except urllib.error.HTTPError as exc:
+                    assert exc.code == 500
+                    exc.close()
+                else:
+                    raise AssertionError('expected failed channel to reject the request')
+            assert calls.count(300)==1 and time.monotonic()-start < 5
+            with wave.open(str(wav),'wb') as w:
+                w.setparams((1,2,16000,0,'NONE','NONE'))
+                w.writeframes(bytes(2*8000))
+            assert 'text' in http_transcribe(port,wav)[0] and calls[-1]==100
+            print('partial ACK bounded, second call rejected, other shape healthy',flush=True)
         finally:
             if proc.poll() is None:
                 proc.terminate()

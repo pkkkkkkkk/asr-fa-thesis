@@ -365,6 +365,9 @@ struct server_slot {
             t_token_generation = (ggml_time_us() - t_start_generation) / 1e3;
 
             state = SLOT_STATE_IDLE;
+            if (mctx && mtmd_audio_async_prefetch_enabled(mctx)) {
+                task->tokens.cancel_prefetch(mctx);
+            }
 
             // do not keep context of the child slots - the parent's context is enough
             if (task->is_child()) {
@@ -2937,7 +2940,6 @@ private:
                     // release() resets task. Continue the outer slot loop, never
                     // re-enter the media loop or cache a partially decoded prompt.
                     if (media_failed) {
-                        mtmd_audio_prefetch_cancel(mctx);
                         send_error(slot, "failed to process media", ERROR_TYPE_SERVER);
                         slot.prompt_clear(true);
                         slot.prompt.checkpoints.clear();

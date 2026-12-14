@@ -9,6 +9,8 @@
 
 #if defined(__linux__)
 #include <cerrno>
+#include <poll.h>
+#include <cstdlib>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
@@ -24,40 +26,31 @@ static double elapsed_ms(Clock::time_point t0) {
 }
 
 #if defined(__linux__)
-static bool write_all(int fd, const void * buf, size_t n) {
-    const uint8_t * p = static_cast<const uint8_t *>(buf);
-    size_t sent = 0;
-    while (sent < n) {
-        ssize_t r = ::send(fd, p + sent, n - sent, MSG_NOSIGNAL);
-        if (r < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
+// One monotonic deadline covers serialization, send and the complete reply.
+static bool exchange_bytes(int fd, void * data, size_t size, bool sending, Clock::time_point deadline) {
+    auto * p = static_cast<uint8_t *>(data);
+    while (size) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count();
+        if (left <= 0) {
             return false;
         }
-        if (r == 0) {
+        pollfd poll_fd{ fd, static_cast<short>(sending ? POLLOUT : POLLIN), 0 };
+        int rc = ::poll(&poll_fd, 1, static_cast<int>(left));
+        if (rc < 0 && errno == EINTR) {
+            continue;
+        }
+        if (rc <= 0 || !(poll_fd.revents & poll_fd.events)) {
             return false;
         }
-        sent += static_cast<size_t>(r);
-    }
-    return true;
-}
-
-static bool read_all(int fd, void * buf, size_t n) {
-    uint8_t * p = static_cast<uint8_t *>(buf);
-    size_t got = 0;
-    while (got < n) {
-        ssize_t r = ::read(fd, p + got, n - got);
-        if (r < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
+        ssize_t n = sending ? ::send(fd, p, size, MSG_NOSIGNAL) : ::recv(fd, p, size, 0);
+        if (n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) {
+            continue;
+        }
+        if (n <= 0) {
             return false;
         }
-        if (r == 0) {
-            return false;
-        }
-        got += static_cast<size_t>(r);
+        p += n;
+        size -= static_cast<size_t>(n);
     }
     return true;
 }
@@ -67,8 +60,18 @@ mtmd_npu_bridge::~mtmd_npu_bridge() {
     close();
 }
 
+void mtmd_npu_bridge::interrupt() {
+    interrupted_ = true;
+#if defined(__linux__)
+    // Descriptor ownership remains with close() until the worker has joined.
+    for (const auto & kv : workers_) {
+        ::shutdown(kv.second.sock_fd, SHUT_RDWR);
+    }
+#endif
+}
+
 void mtmd_npu_bridge::close() {
-    std::lock_guard<std::mutex> lock(io_mtx_);
+    std::lock_guard<std::timed_mutex> lock(io_mtx_);
 #if defined(__linux__)
     for (auto & kv : workers_) {
         auto & w = kv.second;
@@ -97,7 +100,17 @@ bool mtmd_npu_bridge::init(const std::string & manifest_path, std::string & err_
     return false;
 #else
     close();
-    std::lock_guard<std::mutex> lock(io_mtx_);
+    std::lock_guard<std::timed_mutex> lock(io_mtx_);
+    interrupted_ = false;
+    if (const char * val = std::getenv("MTMD_AUDIO_NPU_TIMEOUT_MS")) {
+        char * end = nullptr;
+        long ms = std::strtol(val, &end, 10);
+        if (*end || ms < 10 || ms > 60000) {
+            err_out = "invalid MTMD_AUDIO_NPU_TIMEOUT_MS (10..60000)";
+            return false;
+        }
+        timeout_ = std::chrono::milliseconds(ms);
+    }
 
     std::ifstream f(manifest_path);
     if (!f) {
@@ -171,7 +184,7 @@ bool mtmd_npu_bridge::init(const std::string & manifest_path, std::string & err_
         }
 
         const std::string sock_path = item.at("sock").get<std::string>();
-        w.sock_fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        w.sock_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
         if (w.sock_fd < 0) {
             err_out = std::string("socket(AF_UNIX) failed: ") + std::strerror(errno);
             ::munmap(w.shm_ptr, w.shm_size);
@@ -235,8 +248,13 @@ bool mtmd_npu_bridge::encode_window(int                  frames,
     if (err_out) *err_out = "unsupported platform";
     return false;
 #else
-    std::lock_guard<std::mutex> lock(io_mtx_);
-    if (!ready_) {
+    const auto deadline = Clock::now() + timeout_;
+    std::unique_lock<std::timed_mutex> lock(io_mtx_, std::defer_lock);
+    if (!lock.try_lock_until(deadline)) {
+        if (err_out) *err_out = "NPU dispatch deadline exceeded";
+        return false;
+    }
+    if (!ready_ || interrupted_) {
         if (err_out) *err_out = "NPU bridge not initialized";
         return false;
     }
@@ -246,6 +264,10 @@ bool mtmd_npu_bridge::encode_window(int                  frames,
         return false;
     }
     worker_handle & w = it->second;
+    if (w.failed) {
+        if (err_out) *err_out = "NPU channel disabled until bridge restart";
+        return false;
+    }
     const size_t expected_floats = static_cast<size_t>(n_mel_) * static_cast<size_t>(frames);
     if (mel_floats != expected_floats || mel_data == nullptr) {
         if (err_out) *err_out = "invalid Mel input length for shape " + std::to_string(frames);
@@ -255,15 +277,14 @@ bool mtmd_npu_bridge::encode_window(int                  frames,
     const auto t0 = Clock::now();
     std::memcpy(w.shm_ptr, mel_data, w.in_bytes);
 
-    const uint64_t seq = w.next_seq++;
-    if (!write_all(w.sock_fd, &seq, sizeof(seq))) {
-        if (err_out) *err_out = "failed writing seq to NPU worker " + std::to_string(frames);
-        return false;
-    }
-
+    uint64_t seq = w.next_seq++;
     uint64_t ack = 0;
-    if (!read_all(w.sock_fd, &ack, sizeof(ack)) || ack != seq) {
-        if (err_out) *err_out = "invalid ack from NPU worker " + std::to_string(frames);
+    if (!exchange_bytes(w.sock_fd, &seq, sizeof(seq), true, deadline) ||
+        !exchange_bytes(w.sock_fd, &ack, sizeof(ack), false, deadline) || ack != seq) {
+        // Never write this SHM again while the previous inference may still be active.
+        w.failed = true;
+        ::shutdown(w.sock_fd, SHUT_RDWR);
+        if (err_out) *err_out = "NPU worker timeout, disconnect or invalid ACK: " + std::to_string(frames);
         return false;
     }
 
@@ -299,7 +320,9 @@ mtmd_audio_prefetcher::~mtmd_audio_prefetcher() {
         std::lock_guard<std::mutex> lock(mtx_);
         stop_ = true;
     }
+    if (bridge_) bridge_->interrupt();
     cv_work_.notify_one();
+    cv_done_.notify_all();
     if (thread_.joinable()) {
         thread_.join();
     }
@@ -329,6 +352,11 @@ void mtmd_audio_prefetcher::worker_loop() {
         }
 
         lock.lock();
+        if (!key_) {
+            state_ = slot_state::IDLE;
+            cv_done_.notify_all();
+            continue;
+        }
         ok_     = ok;
         npu_ms_ = wall_ms;
         err_    = std::move(err);
@@ -342,23 +370,23 @@ bool mtmd_audio_prefetcher::submit(const mtmd_input_chunk * chunk_key,
                                    const float            * mel_data,
                                    size_t                   mel_floats,
                                    size_t                   expected_tokens,
-                                   uint64_t                 fingerprint) {
+                                   uint64_t                 generation) {
     if (!bridge_ || !bridge_->is_ready() || chunk_key == nullptr || mel_data == nullptr || mel_floats == 0) {
         return false;
     }
 
     std::unique_lock<std::mutex> lock(mtx_);
     if ((state_ == slot_state::PENDING || state_ == slot_state::RUNNING || state_ == slot_state::READY)
-        && key_ == chunk_key && fingerprint_ == fingerprint) {
+        && key_ == chunk_key && generation_ == generation) {
         return true;
     }
-    // Wait for any previous unconsumed job to finish before reusing the private slot buffers.
-    cv_done_.wait(lock, [this]() {
-        return state_ == slot_state::IDLE || state_ == slot_state::READY;
-    });
+    // A busy slot is a speculative miss. Never wait on another request here.
+    if (stop_ || state_ != slot_state::IDLE) {
+        return false;
+    }
 
     key_             = chunk_key;
-    fingerprint_     = fingerprint;
+    generation_     = generation;
     frames_          = frames;
     expected_tokens_ = expected_tokens;
     in_mel_.assign(mel_data, mel_data + mel_floats);
@@ -373,7 +401,7 @@ bool mtmd_audio_prefetcher::submit(const mtmd_input_chunk * chunk_key,
 }
 
 int mtmd_audio_prefetcher::take(const mtmd_input_chunk * chunk_key,
-                                uint64_t                 fingerprint,
+                                uint64_t                 generation,
                                 std::vector<float>     & out_embd,
                                 double                 & wait_ms_out,
                                 double                 & npu_ms_out) {
@@ -385,13 +413,19 @@ int mtmd_audio_prefetcher::take(const mtmd_input_chunk * chunk_key,
 
     const auto t0 = Clock::now();
     std::unique_lock<std::mutex> lock(mtx_);
-    if (state_ == slot_state::IDLE || key_ != chunk_key || fingerprint_ != fingerprint) {
+    if (state_ == slot_state::IDLE || key_ != chunk_key || generation_ != generation) {
         return 0;
     }
-    if (state_ != slot_state::READY) {
-        cv_done_.wait(lock, [this]() {
-            return state_ == slot_state::READY;
-        });
+    if (!cv_done_.wait_for(lock, bridge_->timeout(), [this, chunk_key, generation]() {
+            return stop_ || key_ != chunk_key || generation_ != generation || state_ == slot_state::READY;
+        })) {
+        key_ = nullptr;
+        if (state_ == slot_state::PENDING) state_ = slot_state::IDLE;
+        cv_done_.notify_all();
+        return -1;
+    }
+    if (stop_ || key_ != chunk_key || generation_ != generation) {
+        return -1;
     }
     wait_ms_out = elapsed_ms(t0);
     npu_ms_out  = npu_ms_;
@@ -404,21 +438,17 @@ int mtmd_audio_prefetcher::take(const mtmd_input_chunk * chunk_key,
     }
 
     key_         = nullptr;
-    fingerprint_ = 0;
+    generation_ = 0;
     state_       = slot_state::IDLE;
     cv_done_.notify_all();
     return ok ? 1 : -1;
 }
 
-void mtmd_audio_prefetcher::cancel() {
-    std::unique_lock<std::mutex> lock(mtx_);
-    if (state_ == slot_state::PENDING || state_ == slot_state::RUNNING) {
-        cv_done_.wait(lock, [this]() {
-            return state_ == slot_state::READY;
-        });
-    }
-    key_         = nullptr;
-    fingerprint_ = 0;
-    state_       = slot_state::IDLE;
+void mtmd_audio_prefetcher::cancel(uint64_t generation) {
+    std::lock_guard<std::mutex> lock(mtx_);
+    if (generation && generation != generation_) return;
+    key_ = nullptr;
+    generation_ = 0;
+    if (state_ != slot_state::RUNNING) state_ = slot_state::IDLE;
     cv_done_.notify_all();
 }

@@ -18,6 +18,7 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <cstdio>
@@ -51,27 +52,8 @@ static bool env_flag_enabled_default_true(const char * name) {
     return !(s == "0" || s == "false" || s == "off" || s == "no");
 }
 
-static uint64_t compute_mel_fingerprint(int frames, const float * data, size_t n) {
-    uint64_t h = 14695981039346656037ULL;
-    auto mix = [&](uint64_t v) {
-        h ^= v;
-        h *= 1099511628211ULL;
-    };
-    mix(static_cast<uint64_t>(frames));
-    mix(static_cast<uint64_t>(n));
-    if (data && n > 0) {
-        const size_t step = std::max<size_t>(1, n / 64);
-        for (size_t i = 0; i < n; i += step) {
-            uint32_t bits = 0;
-            std::memcpy(&bits, &data[i], sizeof(bits));
-            mix(bits);
-        }
-        uint32_t last_bits = 0;
-        std::memcpy(&last_bits, &data[n - 1], sizeof(last_bits));
-        mix(last_bits);
-    }
-    return h;
-}
+// A copied/recreated chunk must never claim an earlier request's prefetch.
+static std::atomic<uint64_t> next_chunk_generation{1};
 
 // represents raw image data, layout is RGBRGBRGB...
 // length of data must be nx * ny * 3
@@ -138,6 +120,7 @@ struct mtmd_input_chunk {
     std::vector<llama_token> tokens_text;
     mtmd_image_tokens_ptr tokens_image;
     mtmd_audio_tokens_ptr tokens_audio;
+    uint64_t generation = next_chunk_generation.fetch_add(1, std::memory_order_relaxed);
 };
 
 struct mtmd_input_chunks {
@@ -1241,7 +1224,7 @@ int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * 
         LOG_ERR("%s: unexpected mel bins %d\n", __func__, mel->ny);
         return 1;
     }
-    const uint64_t fp = compute_mel_fingerprint(mel->nx, mel->buf.data(), mel->buf.size());
+    const uint64_t fp = chunk->generation;
     return ctx->audio_prefetcher->submit(
         chunk, mel->nx, mel->buf.data(), mel->buf.size(), chunk->tokens_audio->n_tokens, fp) ? 0 : 1;
 }
@@ -1256,8 +1239,7 @@ int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * 
     if (mtmd_audio_async_prefetch_enabled(ctx)) {
         const auto & entries = chunk->tokens_audio->batch_f32.entries;
         if (entries.size() == 1 && entries[0]) {
-            const clip_image_f32 * mel = entries[0].get();
-            const uint64_t fp = compute_mel_fingerprint(mel->nx, mel->buf.data(), mel->buf.size());
+            const uint64_t fp = chunk->generation;
             double wait_ms = 0.0;
             double npu_ms  = 0.0;
             int st = ctx->audio_prefetcher->take(chunk, fp, ctx->image_embd_v, wait_ms, npu_ms);
@@ -1274,6 +1256,12 @@ int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * 
         }
     }
     return mtmd_encode_chunk(ctx, chunk);
+}
+
+void mtmd_audio_prefetch_cancel_chunk(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
+    if (ctx && ctx->audio_prefetcher && chunk) {
+        ctx->audio_prefetcher->cancel(chunk->generation);
+    }
 }
 
 void mtmd_audio_prefetch_cancel(mtmd_context * ctx) {

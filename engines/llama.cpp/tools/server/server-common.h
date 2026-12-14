@@ -231,6 +231,12 @@ public:
                 double * audio_encode_ms = nullptr,
                 bool allow_prefetch = true) const;
 
+    void cancel_prefetch(mtmd_context * mctx) const {
+        for (const auto & entry : map_idx_to_media) {
+            mtmd_audio_prefetch_cancel_chunk(mctx, entry.second.get());
+        }
+    }
+
     server_tokens clone() const;
 };
 
