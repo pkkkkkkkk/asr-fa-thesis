@@ -198,6 +198,7 @@ class BridgeDaemon:
         finally:
             if self.log_file is not None:
                 self.log_file.close()
+
     def __exit__(self, exc_type, exc, tb):
         self._shutdown()
         sd_path = self.runtime_dir / 'shutdown.json'
@@ -206,7 +207,7 @@ class BridgeDaemon:
         sd = read(sd_path)
         if (self.proc.returncode != 0 or len(sd.get('exits',{})) != 8
                 or any(code!=0 for code in sd['exits'].values()) or not sd.get('after_context_clean')):
-            raise RuntimeError(f'XRT not clean after bridge shutdown in {self.runtime_dir}: {sd}')
+            raise RuntimeError(f'Bridge lifecycle check failed in {self.runtime_dir}: {sd}')
 
 
 def bench_env(manifest_path=None, async_prefetch=None):

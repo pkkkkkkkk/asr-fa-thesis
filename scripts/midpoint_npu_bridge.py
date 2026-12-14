@@ -21,7 +21,7 @@ import time
 
 from project_config import ROOT, load_config, asset
 from run_encoder_npu import DEFAULT_EXPORT
-from run_encoder_real_profile import durable, sha
+from run_encoder_real_profile import available, durable, sha
 from run_encoder_pairfusion import read
 from wide_gemm_probe import context
 
@@ -182,8 +182,7 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
                         break
                     (seq,) = struct.unpack('<Q', hdr)
                     if seq == 0:
-                        stop_flag = True
-                        break
+                        break  # reserved; only the supervisor shuts down this worker
                     try:
                         session.run_with_iobinding(io_bind)
                         calls += 1
@@ -246,11 +245,32 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
     signal.signal(signal.SIGTERM, handle_stop)
     signal.signal(signal.SIGINT, handle_stop)
 
+    resources = dict(peak_worker_rss=0, min_host_available=available(), samples=0)
+    page = os.sysconf("SC_PAGE_SIZE")
+
+    def monitor():
+        # Sampling RSS across the workers can double count shared pages.
+        rss = 0
+        for frames, proc in procs.items():
+            if not proc.is_alive():
+                raise RuntimeError(f'worker {frames} exited unexpectedly with code {proc.exitcode}')
+            try:
+                rss += int(Path(f'/proc/{proc.pid}/statm').read_text().split()[1]) * page
+            except FileNotFoundError as exc:
+                raise RuntimeError(f'worker {frames} disappeared') from exc
+        free = available()
+        resources['samples'] += 1
+        resources['min_host_available'] = min(resources['min_host_available'], free)
+        resources['peak_worker_rss'] = max(resources['peak_worker_rss'], rss)
+        if free < 8 * 1024**3 or rss > 8 * 1024**3:
+            raise RuntimeError('midpoint worker RSS or host reserve limit reached')
+
     t0 = time.monotonic()
     try:
         for f in ALL:
             if stop_flag:
                 return
+            monitor()
             nonce = secrets.randbelow(2**63-1)+1
             tokens = 13 * (f // 100)
             in_bytes = 128 * f * 4
@@ -273,7 +293,8 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
                 while not parent_end.poll(.2):
                     if stop_flag:
                         return
-                    if not p.is_alive() or time.monotonic()>=deadline:
+                    monitor()
+                    if time.monotonic() >= deadline:
                         raise RuntimeError(f'worker {f} did not become ready')
                 info = parent_end.recv()
             finally:
@@ -313,16 +334,15 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             'mid_dir': str(MID),
             'workers': workers_meta,
         }
-        if stop_flag or not all(p.is_alive() for p in procs.values()):
+        monitor()
+        if stop_flag:
             raise RuntimeError('bridge stopped before readiness')
         durable(runtime_dir / 'ready-snapshot.json', manifest)
         durable(manifest_path, manifest)
         print(f'[midpoint-npu-bridge] ready in {startup_s:.3f}s manifest={runtime_dir / "manifest.json"}', flush=True)
 
         while not stop_flag:
-            for f, p in procs.items():
-                if not p.is_alive():
-                    raise RuntimeError(f'worker {f} exited unexpectedly with code {p.exitcode}')
+            monitor()
             time.sleep(0.2)
     finally:
         try:
@@ -364,6 +384,7 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             code != 0 for code in exits.values()) else 'failed'})
         durable(runtime_dir / 'shutdown.json', {
             'exits': exits,
+            'resources': resources,
             'after_context_clean': 'No hardware contexts running' in context(runtime_dir, 'after'),
         })
 
