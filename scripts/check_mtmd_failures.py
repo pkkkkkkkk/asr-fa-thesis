@@ -24,6 +24,7 @@ from run_mtmd_async_prefetch import check_port_free, http_transcribe
 def stub(sock, mem, frames, fault, calls):
     conn, _ = sock.accept()
     with conn:
+        conn.sendall(struct.pack('<Q',frames))
         while True:
             seq = conn.recv(8, socket.MSG_WAITALL)
             if len(seq) != 8:
@@ -52,11 +53,14 @@ def simulate(pool, root, fault, calls):
         mem = shared_memory.SharedMemory(create=True, size=size + out)
         pool.callback(mem.unlink)
         pool.callback(mem.close)
-        workers[str(f)] = dict(frames=f, tokens=tokens, shm=mem.name, sock=path, pid=os.getpid(),
+        workers[str(f)] = dict(frames=f, tokens=tokens, shm_v2=mem.name, nonce=f, sock=path, pid=os.getpid(),
                                in_bytes=size, out_offset=size, out_bytes=out)
         threading.Thread(target=stub, args=(sock,mem,f,fault,calls),daemon=True).start()
     manifest = root / 'manifest.json'
-    manifest.write_text(json.dumps(dict(status='ready', protocol_version=1, n_mel=128, n_embd=2048, workers=workers)))
+    st=Path(load_config()['paths']['asr_mmproj']).stat()
+    manifest.write_text(json.dumps(dict(status='ready', protocol_version=2, dtype='float32-le', n_mel=128,
+        mmproj=dict(dev=st.st_dev,ino=st.st_ino,size=st.st_size,mtime_ns=st.st_mtime_ns),
+        n_embd=2048, workers=workers)))
     return manifest
 
 

@@ -145,6 +145,15 @@ class BridgeDaemon:
         self.manifest_path = runtime_dir / 'manifest.json'
 
     def __enter__(self):
+        if self.manifest_path.exists() or (self.runtime_dir/'shutdown.json').exists():
+            raise FileExistsError('Use a fresh bridge runtime directory')
+        try:
+            return self._start()
+        except BaseException:
+            self._shutdown()
+            raise
+
+    def _start(self):
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = (self.runtime_dir / 'daemon.log').open('wb')
         py_bin = self.npu_runtime_root / 'ryzen-1.9.0-venv/bin/python'
@@ -168,14 +177,16 @@ class BridgeDaemon:
             if self.manifest_path.exists():
                 try:
                     m = json.loads(self.manifest_path.read_text())
-                    if m.get('status') == 'ready':
+                    if (m.get('status') == 'ready' and m.get('protocol_version') == 2
+                            and m.get('supervisor_pid') == self.proc.pid
+                            and len(m.get('workers', {})) == 8):
                         return m
                 except (json.JSONDecodeError, OSError):
                     pass
             time.sleep(0.2)
         raise TimeoutError('midpoint_npu_bridge did not become ready within 120s')
 
-    def __exit__(self, exc_type, exc, tb):
+    def _shutdown(self):
         try:
             if self.proc is not None and self.proc.poll() is None:
                 self.proc.terminate()
@@ -187,11 +198,14 @@ class BridgeDaemon:
         finally:
             if self.log_file is not None:
                 self.log_file.close()
+    def __exit__(self, exc_type, exc, tb):
+        self._shutdown()
         sd_path = self.runtime_dir / 'shutdown.json'
         if not sd_path.exists():
             raise RuntimeError(f'BridgeDaemon missing shutdown.json in {self.runtime_dir}')
         sd = read(sd_path)
-        if not sd.get('after_context_clean'):
+        if (self.proc.returncode != 0 or len(sd.get('exits',{})) != 8
+                or any(code!=0 for code in sd['exits'].values()) or not sd.get('after_context_clean')):
             raise RuntimeError(f'XRT not clean after bridge shutdown in {self.runtime_dir}: {sd}')
 
 

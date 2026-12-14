@@ -17,7 +17,8 @@ EXPECTED_XRT = {'100': 4, '200': 5, '300': 4, '400': 4, '500': 5, '600': 5, '700
 
 
 def verify_bridge_dir(bdir: Path):
-    m = read(bdir / 'manifest.json')
+    snapshot = bdir / 'ready-snapshot.json'
+    m = read(snapshot if snapshot.exists() else bdir / 'manifest.json')
     sd = read(bdir / 'shutdown.json')
     assert m['status'] == 'ready'
     assert sd['after_context_clean'] is True

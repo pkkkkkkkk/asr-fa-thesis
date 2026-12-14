@@ -273,6 +273,9 @@ struct mtmd_context {
         };
 
         auto res = clip_init(mmproj_fname, ctx_clip_params);
+        // A failed constructor does not run ~mtmd_context().
+        std::unique_ptr<clip_ctx, decltype(&clip_free)> video_owner(res.ctx_v, clip_free);
+        std::unique_ptr<clip_ctx, decltype(&clip_free)> audio_owner(res.ctx_a, clip_free);
         ctx_v = res.ctx_v;
         ctx_a = res.ctx_a;
         if (!ctx_v && !ctx_a) {
@@ -318,7 +321,7 @@ struct mtmd_context {
             }
             auto bridge = std::make_unique<mtmd_npu_bridge>();
             std::string err;
-            if (!bridge->init(npu_manifest_env, err)) {
+            if (!bridge->init(npu_manifest_env, mmproj_fname, err)) {
                 throw std::runtime_error(string_format("failed to init NPU audio bridge: %s", err.c_str()));
             }
             npu_bridge = std::move(bridge);
@@ -330,6 +333,8 @@ struct mtmd_context {
                 __func__, npu_manifest_env, npu_bridge->worker_count(),
                 async_prefetch ? "on" : "off", clip_no_alloc ? "true" : "false");
         }
+        video_owner.release();
+        audio_owner.release();
     }
 
     void init_vision() {

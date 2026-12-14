@@ -12,6 +12,8 @@
 #include <poll.h>
 #include <cstdlib>
 #include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -72,6 +74,10 @@ void mtmd_npu_bridge::interrupt() {
 
 void mtmd_npu_bridge::close() {
     std::lock_guard<std::timed_mutex> lock(io_mtx_);
+    close_locked();
+}
+
+void mtmd_npu_bridge::close_locked() {
 #if defined(__linux__)
     for (auto & kv : workers_) {
         auto & w = kv.second;
@@ -93,9 +99,10 @@ void mtmd_npu_bridge::close() {
     ready_ = false;
 }
 
-bool mtmd_npu_bridge::init(const std::string & manifest_path, std::string & err_out) {
+bool mtmd_npu_bridge::init(const std::string & manifest_path, const std::string & mmproj_path, std::string & err_out) {
 #if !defined(__linux__)
     (void)manifest_path;
+    (void)mmproj_path;
     err_out = "mtmd_npu_bridge is only supported on Linux";
     return false;
 #else
@@ -118,122 +125,86 @@ bool mtmd_npu_bridge::init(const std::string & manifest_path, std::string & err_
         return false;
     }
 
-    json j;
     try {
+        json j;
         f >> j;
+        if (j.at("status") != "ready" || j.at("protocol_version") != 2 ||
+            j.at("dtype") != "float32-le" || j.at("n_mel") != 128 || j.at("n_embd") != 2048 ||
+            !j.at("workers").is_object() || j.at("workers").size() != 8) {
+            throw std::runtime_error("incompatible or incomplete midpoint manifest");
+        }
+        const uint16_t endian = 1;
+        if (*reinterpret_cast<const unsigned char *>(&endian) != 1 || sizeof(float) != 4) {
+            throw std::runtime_error("midpoint requires little-endian FP32");
+        }
+        struct stat model {};
+        const auto & id = j.at("mmproj");
+        if (::stat(mmproj_path.c_str(), &model) || id.at("dev") != model.st_dev ||
+            id.at("ino") != model.st_ino || id.at("size") != model.st_size ||
+            id.at("mtime_ns") != model.st_mtim.tv_sec * 1000000000LL + model.st_mtim.tv_nsec) {
+            throw std::runtime_error("audio projector does not match verified midpoint source");
+        }
+        const auto deadline = Clock::now() + timeout_;
+        for (int frames = 100; frames <= 800; frames += 100) {
+            const auto & item = j.at("workers").at(std::to_string(frames));
+            // Register before acquiring resources so every exception unwinds the whole pool.
+            worker_handle & w = workers_[frames];
+            w.frames = frames;
+            w.tokens = frames / 100 * 13;
+            w.in_bytes = w.out_offset = static_cast<size_t>(frames) * n_mel_ * sizeof(float);
+            w.out_bytes = static_cast<size_t>(w.tokens) * n_embd_ * sizeof(float);
+            w.shm_size = w.in_bytes + w.out_bytes;
+            w.pid = item.at("pid").get<int>();
+            if (w.pid <= 0 || item.at("frames") != frames || item.at("tokens") != w.tokens ||
+                item.at("in_bytes") != w.in_bytes || item.at("out_offset") != w.out_offset ||
+                item.at("out_bytes") != w.out_bytes) {
+                throw std::runtime_error("invalid geometry for shape " + std::to_string(frames));
+            }
+            const std::string name = item.at("shm_v2").get<std::string>();
+            const std::string path = item.at("sock").get<std::string>();
+            sockaddr_un addr {};
+            addr.sun_family = AF_UNIX;
+            if (name.empty() || name.find('/') != std::string::npos || name.find('\0') != std::string::npos ||
+                path.empty() || path.size() >= sizeof(addr.sun_path) || path.find('\0') != std::string::npos) {
+                throw std::runtime_error("invalid midpoint IPC name");
+            }
+            w.shm_fd = ::shm_open(("/" + name).c_str(), O_RDWR | O_CLOEXEC, 0);
+            struct stat st {};
+            if (w.shm_fd < 0 || ::fstat(w.shm_fd, &st) ||
+                st.st_size != static_cast<off_t>(w.shm_size) || st.st_uid != ::geteuid()) {
+                throw std::runtime_error("invalid midpoint SHM backing");
+            }
+            // Each open description owns a lock until the bridge closes. Acquire
+            // in shape order so a competing client fails before touching SHM.
+            if (::flock(w.shm_fd, LOCK_EX | LOCK_NB) != 0) {
+                throw std::runtime_error("midpoint worker pool already in use");
+            }
+            w.sock_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+            std::memcpy(addr.sun_path, path.c_str(), path.size()+1);
+            if (w.sock_fd < 0 || ::connect(w.sock_fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr))) {
+                throw std::runtime_error("cannot connect to midpoint worker");
+            }
+            struct ucred peer {};
+            socklen_t len = sizeof(peer);
+            uint64_t hello = 0;
+            if (::getsockopt(w.sock_fd, SOL_SOCKET, SO_PEERCRED, &peer, &len) ||
+                peer.pid != w.pid || peer.uid != ::geteuid() ||
+                !exchange_bytes(w.sock_fd, &hello, sizeof(hello), false, deadline) ||
+                hello == 0 || item.at("nonce") != hello) {
+                throw std::runtime_error("midpoint worker identity or handover failed");
+            }
+            w.shm_ptr = ::mmap(nullptr, w.shm_size, PROT_READ | PROT_WRITE, MAP_SHARED, w.shm_fd, 0);
+            if (w.shm_ptr == MAP_FAILED) {
+                throw std::runtime_error("cannot map midpoint worker buffer");
+            }
+        }
     } catch (const std::exception & e) {
-        err_out = std::string("failed to parse NPU manifest JSON: ") + e.what();
+        err_out = e.what();
+        close_locked();
         return false;
     }
-
-    if (j.value("status", "") != "ready") {
-        err_out = "NPU manifest status is not ready";
-        return false;
-    }
-    n_mel_  = j.value("n_mel", 128);
-    n_embd_ = j.value("n_embd", 2048);
-    if (n_mel_ != 128 || n_embd_ != 2048) {
-        err_out = "unexpected NPU manifest dimensions";
-        return false;
-    }
-
-    if (!j.contains("workers") || !j["workers"].is_object()) {
-        err_out = "NPU manifest missing workers table";
-        return false;
-    }
-
-    for (auto it = j["workers"].begin(); it != j["workers"].end(); ++it) {
-        const auto & item = it.value();
-        worker_handle w;
-        w.frames     = item.at("frames").get<int>();
-        w.tokens     = item.at("tokens").get<int>();
-        w.in_bytes   = item.at("in_bytes").get<size_t>();
-        w.out_offset = item.at("out_offset").get<size_t>();
-        w.out_bytes  = item.at("out_bytes").get<size_t>();
-        w.shm_size   = w.out_offset + w.out_bytes;
-        w.pid        = item.value("pid", 0);
-
-        const size_t exp_in  = static_cast<size_t>(n_mel_) * static_cast<size_t>(w.frames) * sizeof(float);
-        const size_t exp_out = static_cast<size_t>(w.tokens) * static_cast<size_t>(n_embd_) * sizeof(float);
-        if (w.in_bytes != exp_in || w.out_bytes != exp_out || w.out_offset < w.in_bytes) {
-            err_out = "invalid buffer geometry for shape " + std::to_string(w.frames);
-            goto fail;
-        }
-
-        std::string shm_name = item.at("shm").get<std::string>();
-        if (shm_name.empty()) {
-            err_out = "empty shm name for shape " + std::to_string(w.frames);
-            goto fail;
-        }
-        if (shm_name[0] != '/') {
-            shm_name = "/" + shm_name;
-        }
-
-        w.shm_fd = ::shm_open(shm_name.c_str(), O_RDWR, 0);
-        if (w.shm_fd < 0) {
-            err_out = "shm_open failed for " + shm_name + ": " + std::strerror(errno);
-            goto fail;
-        }
-        w.shm_ptr = ::mmap(nullptr, w.shm_size, PROT_READ | PROT_WRITE, MAP_SHARED, w.shm_fd, 0);
-        if (w.shm_ptr == MAP_FAILED) {
-            w.shm_ptr = nullptr;
-            err_out = "mmap failed for " + shm_name + ": " + std::strerror(errno);
-            ::close(w.shm_fd);
-            w.shm_fd = -1;
-            goto fail;
-        }
-
-        const std::string sock_path = item.at("sock").get<std::string>();
-        w.sock_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-        if (w.sock_fd < 0) {
-            err_out = std::string("socket(AF_UNIX) failed: ") + std::strerror(errno);
-            ::munmap(w.shm_ptr, w.shm_size);
-            w.shm_ptr = nullptr;
-            ::close(w.shm_fd);
-            w.shm_fd = -1;
-            goto fail;
-        }
-        struct sockaddr_un addr;
-        std::memset(&addr, 0, sizeof(addr));
-        addr.sun_family = AF_UNIX;
-        if (sock_path.size() >= sizeof(addr.sun_path)) {
-            err_out = "socket path too long: " + sock_path;
-            ::close(w.sock_fd);
-            ::munmap(w.shm_ptr, w.shm_size);
-            ::close(w.shm_fd);
-            goto fail;
-        }
-        std::strncpy(addr.sun_path, sock_path.c_str(), sizeof(addr.sun_path) - 1);
-
-        if (::connect(w.sock_fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
-            err_out = "connect failed for " + sock_path + ": " + std::strerror(errno);
-            ::close(w.sock_fd);
-            ::munmap(w.shm_ptr, w.shm_size);
-            ::close(w.shm_fd);
-            goto fail;
-        }
-
-        workers_[w.frames] = w;
-    }
-
-    if (workers_.empty()) {
-        err_out = "NPU manifest contains zero workers";
-        return false;
-    }
-
     ready_ = true;
     return true;
-
-fail:
-    for (auto & kv : workers_) {
-        auto & w = kv.second;
-        if (w.sock_fd >= 0) ::close(w.sock_fd);
-        if (w.shm_ptr != nullptr && w.shm_ptr != MAP_FAILED) ::munmap(w.shm_ptr, w.shm_size);
-        if (w.shm_fd >= 0) ::close(w.shm_fd);
-    }
-    workers_.clear();
-    ready_ = false;
-    return false;
 #endif
 }
 

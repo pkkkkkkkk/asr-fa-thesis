@@ -41,7 +41,7 @@ public:
 
     // Load manifest.json, mmap all worker SHM segments, and connect all worker UNIX sockets.
     // Returns true on success; populates err_out on failure.
-    bool init(const std::string & manifest_path, std::string & err_out);
+    bool init(const std::string & manifest_path, const std::string & mmproj_path, std::string & err_out);
 
     void close();
     // Called only when destroying the prefetcher, before closing any handles.
@@ -63,6 +63,7 @@ public:
                        std::string        * err_out     = nullptr);
 
 private:
+    void close_locked();
     bool ready_  = false;
     int  n_mel_  = 128;
     int  n_embd_ = 2048;

@@ -12,13 +12,15 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import secrets
 import socket
 import struct
 import sys
 import tempfile
 import time
 
-from project_config import ROOT
+from project_config import ROOT, load_config, asset
+from run_encoder_npu import DEFAULT_EXPORT
 from run_encoder_real_profile import durable, sha
 from run_encoder_pairfusion import read
 from wide_gemm_probe import context
@@ -41,7 +43,8 @@ def views(shm, f):
 def load_midpoint_models(w2_dir: Path):
     m = read(MID / 'private/plan.json')['models']['candidate']
     extra = read(w2_dir / 'summary.json')
-    assert extra['stage'] == 'w2'
+    if extra['stage'] != 'w2':
+        raise ValueError('Expected W2 packages')
     models = {}
     for f in ALL:
         if f in NEW:
@@ -54,7 +57,8 @@ def load_midpoint_models(w2_dir: Path):
                 'encoder_contexts.bin': m[str(f)]['context_sha256'],
             }
         actual = {k: sha(folder / k) for k in ('encoder.onnx', 'encoder_contexts.bin')}
-        assert actual == expected, f'Model package hash mismatch for shape {f}'
+        if actual != expected:
+            raise ValueError(f'Model package hash mismatch for shape {f}')
         models[f] = folder / 'encoder.onnx'
     return models
 
@@ -63,7 +67,12 @@ def recv_exact(conn, n):
     chunks = []
     got = 0
     while got < n:
-        data = conn.recv(n - got)
+        try:
+            data = conn.recv(n - got)
+        except socket.timeout:
+            if got:
+                return None  # partial frame; never resume at an unknown byte boundary
+            raise
         if not data:
             return None
         chunks.append(data)
@@ -80,7 +89,7 @@ def send_all(conn, data):
         view = view[n:]
 
 
-def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache_dir, warmup_count):
+def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache_dir, warmup_count, nonce):
     import numpy as np
     import onnxruntime as ort
 
@@ -114,8 +123,10 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
             provider_options=[{'cache_dir': str(cache_dir)}, {}],
         )
         session.disable_fallback()
-        assert session.get_inputs()[0].shape == list(x.shape)
-        assert session.get_outputs()[0].shape == list(y.shape)
+        for tensors, shape, name in [(session.get_inputs(),x.shape,'mel'),
+                                     (session.get_outputs(),y.shape,'audio_embeddings')]:
+            if len(tensors)!=1 or tensors[0].name!=name or tensors[0].type!='tensor(float)' or tensors[0].shape!=list(shape):
+                raise ValueError(f'Invalid midpoint tensor contract for {frames}/{name}')
 
         io_bind = session.io_binding()
         ov_in = ort.OrtValue.ortvalue_from_numpy(x)
@@ -155,6 +166,11 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
                 break
             with conn:
                 conn.settimeout(1.0)
+                # Sent only after the preceding connection has finished using SHM.
+                try:
+                    send_all(conn, struct.pack('<Q', nonce))
+                except OSError:
+                    continue
                 while not stop_flag:
                     try:
                         hdr = recv_exact(conn, 8)
@@ -171,13 +187,16 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
                     try:
                         session.run_with_iobinding(io_bind)
                         calls += 1
-                        send_all(conn, struct.pack('<Q', seq))
                     except BaseException:
                         try:
                             send_all(conn, struct.pack('<Q', 0))
                         except OSError:
                             pass
                         raise
+                    try:
+                        send_all(conn, struct.pack('<Q', seq))
+                    except OSError:
+                        break  # client cancelled after the device completed
 
         del io_bind, ov_in, ov_out, session, x, y
         io_bind = ov_in = ov_out = session = x = y = None
@@ -201,8 +220,18 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
 
 def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
     runtime_dir.mkdir(parents=True, exist_ok=True)
+    # The daemon owns a fresh run directory. Never reuse stale readiness.
+    manifest_path = runtime_dir / 'manifest.json'
+    with manifest_path.open('x') as out:
+        json.dump({'status':'starting'},out)
+    model = asset(load_config(), 'asr_mmproj')
+    model_stat = model.stat()
+    digest = sha(model)
+    if digest != read(DEFAULT_EXPORT/'manifest.json')['model']['sha256'] or model.stat().st_mtime_ns != model_stat.st_mtime_ns:
+        raise ValueError('mmproj differs from frozen M2 source')
     models = load_midpoint_models(w2_dir)
-    assert 'No hardware contexts running' in context(runtime_dir, 'before')
+    if 'No hardware contexts running' not in context(runtime_dir, 'before'):
+        raise RuntimeError('NPU contexts already active')
 
     ctx = mp.get_context('spawn')
     procs, shms, socks, workers_meta = {}, {}, {}, {}
@@ -220,6 +249,9 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
     t0 = time.monotonic()
     try:
         for f in ALL:
+            if stop_flag:
+                return
+            nonce = secrets.randbelow(2**63-1)+1
             tokens = 13 * (f // 100)
             in_bytes = 128 * f * 4
             out_bytes = tokens * 2048 * 4
@@ -231,20 +263,29 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             parent_end, child_end = ctx.Pipe(duplex=False)
             p = ctx.Process(
                 target=npu_socket_worker,
-                args=(child_end, str(models[f]), f, mem.name, str(sock_path), str(cache_dir), warmup),
+                args=(child_end, str(models[f]), f, mem.name, str(sock_path), str(cache_dir), warmup, nonce),
             )
             p.start()
             procs[f] = p
             child_end.close()
-            assert parent_end.poll(90), f'worker {f} failed to start in 90s'
-            info = parent_end.recv()
-            parent_end.close()
-            assert info['pid'] == p.pid and info['frames'] == f
+            deadline = time.monotonic()+90
+            try:
+                while not parent_end.poll(.2):
+                    if stop_flag:
+                        return
+                    if not p.is_alive() or time.monotonic()>=deadline:
+                        raise RuntimeError(f'worker {f} did not become ready')
+                info = parent_end.recv()
+            finally:
+                parent_end.close()
+            if info['pid'] != p.pid or info['frames'] != f:
+                raise RuntimeError('worker identity mismatch')
             workers_meta[str(f)] = {
                 'frames': f,
                 'tokens': tokens,
                 'sock': str(sock_path),
-                'shm': mem.name,
+                'shm_v2': mem.name,
+                'nonce': nonce,
                 'in_bytes': in_bytes,
                 'out_offset': in_bytes,
                 'out_bytes': out_bytes,
@@ -259,7 +300,10 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
 
         manifest = {
             'status': 'ready',
-            'protocol_version': 1,
+            'protocol_version': 2,
+            'dtype': 'float32-le',
+            'mmproj': dict(dev=model_stat.st_dev, ino=model_stat.st_ino, size=model_stat.st_size,
+                           mtime_ns=model_stat.st_mtime_ns, sha256=digest),
             'n_mel': 128,
             'n_embd': 2048,
             'supervisor_pid': os.getpid(),
@@ -269,7 +313,10 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             'mid_dir': str(MID),
             'workers': workers_meta,
         }
-        durable(runtime_dir / 'manifest.json', manifest)
+        if stop_flag or not all(p.is_alive() for p in procs.values()):
+            raise RuntimeError('bridge stopped before readiness')
+        durable(runtime_dir / 'ready-snapshot.json', manifest)
+        durable(manifest_path, manifest)
         print(f'[midpoint-npu-bridge] ready in {startup_s:.3f}s manifest={runtime_dir / "manifest.json"}', flush=True)
 
         while not stop_flag:
@@ -278,6 +325,10 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
                     raise RuntimeError(f'worker {f} exited unexpectedly with code {p.exitcode}')
             time.sleep(0.2)
     finally:
+        try:
+            durable(manifest_path, {'status':'stopping'})
+        except OSError:
+            pass
         # Snapshot XRT before shutting down workers
         try:
             context(runtime_dir, 'before-shutdown')
@@ -290,14 +341,9 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
                     p.terminate()
                 except OSError:
                     pass
-        for f, p in procs.items():
-            p.join(15)
-            if p.is_alive():
-                try:
-                    p.terminate()
-                except OSError:
-                    pass
-                p.join(10)
+        deadline = time.monotonic()+15
+        for p in procs.values():
+            p.join(max(0,deadline-time.monotonic()))
         for mem in shms.values():
             try:
                 mem.close()
@@ -314,6 +360,8 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
                 pass
         shutil.rmtree(sock_dir, ignore_errors=True)
         exits = {str(f): p.exitcode for f, p in procs.items()}
+        durable(manifest_path, {'status':'stopped' if stop_flag and not any(
+            code != 0 for code in exits.values()) else 'failed'})
         durable(runtime_dir / 'shutdown.json', {
             'exits': exits,
             'after_context_clean': 'No hardware contexts running' in context(runtime_dir, 'after'),
