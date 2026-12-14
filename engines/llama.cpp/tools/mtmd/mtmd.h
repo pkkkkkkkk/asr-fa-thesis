@@ -243,8 +243,8 @@ MTMD_API double  mtmd_get_last_audio_encode_wait_ms(void);
 MTMD_API double  mtmd_get_last_audio_encode_npu_ms(void);
 MTMD_API int32_t mtmd_get_last_audio_prefetch_hit(void);
 
-// Asynchronous cross-device audio encoder prefetch API (active when MTMD_AUDIO_NPU_MANIFEST is set
-// and MTMD_AUDIO_ASYNC_PREFETCH is not disabled).
+// Asynchronous cross-device audio encoder prefetch API (opt-in: active when MTMD_AUDIO_NPU_MANIFEST is set
+// and MTMD_AUDIO_ASYNC_PREFETCH is explicitly enabled with 1/true/on/yes; defaults to off).
 MTMD_API bool    mtmd_audio_npu_enabled(const mtmd_context * ctx);
 MTMD_API bool    mtmd_audio_async_prefetch_enabled(const mtmd_context * ctx);
 MTMD_API int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * chunk);

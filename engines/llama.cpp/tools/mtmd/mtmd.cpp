@@ -40,16 +40,16 @@ double  mtmd_get_last_audio_encode_wait_ms() { return last_audio_encode_wait_ms;
 double  mtmd_get_last_audio_encode_npu_ms()  { return last_audio_encode_npu_ms; }
 int32_t mtmd_get_last_audio_prefetch_hit()   { return last_audio_prefetch_hit; }
 
-static bool env_flag_enabled_default_true(const char * name) {
+static bool env_flag_enabled_default_false(const char * name) {
     const char * val = std::getenv(name);
     if (val == nullptr || val[0] == '\0') {
-        return true;
+        return false;
     }
     std::string s(val);
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
         return static_cast<char>(std::tolower(c));
     });
-    return !(s == "0" || s == "false" || s == "off" || s == "no");
+    return s == "1" || s == "true" || s == "on" || s == "yes";
 }
 
 // A copied/recreated chunk must never claim an earlier request's prefetch.
@@ -325,7 +325,7 @@ struct mtmd_context {
                 throw std::runtime_error(string_format("failed to init NPU audio bridge: %s", err.c_str()));
             }
             npu_bridge = std::move(bridge);
-            const bool async_prefetch = env_flag_enabled_default_true("MTMD_AUDIO_ASYNC_PREFETCH");
+            const bool async_prefetch = env_flag_enabled_default_false("MTMD_AUDIO_ASYNC_PREFETCH");
             if (async_prefetch) {
                 audio_prefetcher = std::make_unique<mtmd_audio_prefetcher>(npu_bridge.get());
             }
