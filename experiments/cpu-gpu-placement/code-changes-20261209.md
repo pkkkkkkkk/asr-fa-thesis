@@ -1,6 +1,6 @@
 # ASR / FA 从 CPU 基线到全 GPU 放置的代码改动梳理
 
-核对日期：2026-12-09。本文基于服务器实际源码、Git 历史、CMakeCache 和启动脚本进行静态对照；没有重新编译、启动服务或执行模型，没有读取录音或转写。
+核对日期：2026-12-09。本文基于服务器实际源码、Git 历史、CMakeCache 和启动脚本进行静态对照，仅做源码核验（未涉及编译、服务启停、模型执行或录音读取）。
 
 ## 1. 对照范围与核心结论
 
@@ -16,7 +16,7 @@
 
 ### 1.1 改动代码量
 
-从源码规模看，主要是几百行级的后端适配和协同接口。ASR复用已有Vulkan模型图与卸载逻辑；FA七个GPU相关文件相对生产已提交CPU源码的差异为**增加500行、删除36行，净增加464行**。其中还包含阶段拆分、独立ASR支持和诊断，不能全部称为直接GPU迁移代码。逐文件增删、逐函数的修改前后行为及另外7个ASR计时文件详见第9节。
+从源码规模看，主要是几百行级的后端适配和协同接口。ASR复用已有Vulkan模型图与卸载逻辑；FA七个GPU相关文件相对生产已提交CPU源码的差异为**增加500行、删除36行，净增加464行**。其中还包含阶段拆分、独立ASR支持与诊断代码，需与直接GPU迁移代码分开核算。逐文件增删、逐函数的修改前后行为及另外7个ASR计时文件详见第9节。
 
 ## 2. 四个网络模块分别怎样放到GPU
 
@@ -27,9 +27,9 @@
 | FA Encoder及投影 | FA `build`，`GGML_VULKAN=OFF` | GPU设备权重缓冲，Encoder选用GPU优先调度器 | 改动主要在加载与后端调度 |
 | FA Decoder分类前向 | CPU构建中的既有分类图 | Decoder权重与缓存跟随模式放GPU，选择GPU优先调度器 | 改动主要在加载、缓存与调度 |
 
-FA这里的Decoder是给已知文本计算时间戳类别的分类前向，不是ASR逐词元生成文本的Decoder。
+FA 的 Decoder 对已知文本执行一次时间戳类别分类前向（区别于 ASR 的自回归文本生成 Decoder）。
 
-本次读取的构建缓存确认：ASR的生产`build-async`与FA的生产`build`均为`GGML_VULKAN=OFF`；两个work构建均为`GGML_VULKAN=ON`。两边对应的引擎根`CMakeLists.txt`相同，GPU能力通过构建选项开启，不是另写了一套CMake构建系统。
+本次读取的构建缓存确认：ASR的生产`build-async`与FA的生产`build`均为`GGML_VULKAN=OFF`；两个work构建均为`GGML_VULKAN=ON`。两边对应的引擎根`CMakeLists.txt`相同，GPU能力直接通过构建选项开启，复用同一套CMake构建系统。
 
 ## 3. ASR：主要是构建和参数选择
 
@@ -40,18 +40,18 @@ FA这里的Decoder是给已知文本计算时间戳类别的分类前向，不�
 ### 3.2 分别控制音频塔和文本模型
 
 - `--mmproj-offload`控制音频Encoder／投影的GPU卸载，本版本默认开启；显式传入可以固定实验配置。
-- `-ngl 99`控制文本模型层的GPU卸载上限。它不表示模型有99层，也不负责单独控制音频Encoder。
-- Vulkan构建中的`-ngl 0`不能单独证明整个程序纯CPU；历史纯CPU构建的`GGML_VULKAN=OFF`与“Vulkan构建但层数为0”要分开。
+- `-ngl 99`控制文本模型层的GPU卸载层数上限（实际卸载受模型真实层数约束，且独立于音频Encoder控制）。
+- 历史纯CPU构建（`GGML_VULKAN=OFF`）与Vulkan构建下的`-ngl 0`属于不同路径，统计时分开核算。
 
 源码依据为[参数解析](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/engines/llama.cpp/common/arg.cpp#L2214)中的`--mmproj-offload`和同文件的`-ngl`，以及[默认参数](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/engines/llama.cpp/common/common.h#L570)中的`mmproj_use_gpu=true`。
 
-本次对照确认，生产与work的`common/arg.cpp`、`src/llama-model.cpp`、`tools/mtmd/clip.cpp`、`tools/mtmd/models/qwen3a.cpp`内容相同。这些已有GPU入口与模型图不是为了本次迁移在work中重写的。
+本次对照确认，生产与work的`common/arg.cpp`、`src/llama-model.cpp`、`tools/mtmd/clip.cpp`、`tools/mtmd/models/qwen3a.cpp`内容相同，上述GPU入口与模型图均直接复用引擎既有实现。
 
 ### 3.3 后来添加的ASR源码改动属于计时
 
-work的`bcb1519`修改7个文件：`tools/mtmd/mtmd.cpp`、`mtmd.h`及`tools/server/server-common.cpp`、`.h`、`server-context.cpp`、`server-task.cpp`、`.h`，增加阶段计时及返回字段，合计55行增加、3行删除。这些改动用于测量和分析，不是启用GPU的必要条件。
+work的`bcb1519`修改7个文件：`tools/mtmd/mtmd.cpp`、`mtmd.h`及`tools/server/server-common.cpp`、`.h`、`server-context.cpp`、`server-task.cpp`、`.h`，增加阶段计时及返回字段，合计55行增加、3行删除。这些改动仅用于性能观测与阶段分析。
 
-此外，生产ASR在共同起点`3fa2121`之后有`68f3754`、`e902f9d`、`0bad622`的异步音频编码和等待修正；work则沿另一分支增加字节码清理与阶段计时。两者不是简单的“同一版本只切换CPU/GPU”。这些服务器执行结构差异不能误算为GPU移植补丁，也不能在性能比较中忽略。
+此外，生产ASR在共同起点`3fa2121`之后有`68f3754`、`e902f9d`、`0bad622`的异步音频编码和等待修正；work则沿另一分支增加字节码清理与阶段计时。两者在提交历史上存在分叉差异，这些服务器执行结构改动属于独立并发演进，比较CPU／GPU性能时需单独说明。
 
 ## 4. FA：真正的设备管理与放置改动
 
@@ -74,7 +74,7 @@ work的`bcb1519`修改7个文件：`tools/mtmd/mtmd.cpp`、`mtmd.h`及`tools/ser
 
 位置：头文件第16、320行；CPP构造函数第65行、`load_model()`第107行。
 
-### 4.2 分配真实GPU权重缓冲，而不只包装主机指针
+### 4.2 分配真实GPU权重缓冲
 
 旧加载方式会尝试`ggml_backend_dev_buffer_from_host_ptr`，随后让张量指向文件数据中的CPU地址。work的`load_tensor_data()`新增独立`model_.gpu_buffer`：
 
@@ -84,11 +84,11 @@ work的`bcb1519`修改7个文件：`tools/mtmd/mtmd.cpp`、`mtmd.h`及`tools/ser
 4. 根据计算模式选择权重应放的设备；选中GPU的张量指向GPU buffer的相应偏移，并通过`ggml_backend_tensor_set()`上传。
 5. 保留CPU文件数据缓冲，并分别释放GPU buffer和CPU资源。
 
-`both`会选择全部相关权重；两种混合模式只将指定部分的张量指向GPU。当前实现的GPU buffer申请大小仍是GGUF数据区大小，不能将张量选择理解为已经实现按选中权重紧凑分配。
+`both`会选择全部相关权重；两种混合模式只将指定部分的张量指向GPU。当前实现的GPU buffer仍按GGUF完整数据区大小申请，尚未按选中权重紧凑分配。
 
 位置：CPP `load_tensor_data()`第477行，分配逻辑第519行，张量选择第546行；头文件`gpu_buffer`第160行，释放逻辑CPP第1974行。
 
-APU共享物理内存不等于这里没有设备缓冲或传输成本；本代码明确使用后端管理的缓冲和上传／读回接口。
+即便在APU共享物理内存架构下，本代码仍显式使用后端管理的设备缓冲与上传／读回接口，存在相应缓冲与交互开销。
 
 ### 4.3 Encoder与Decoder分别选择调度器
 
@@ -99,9 +99,9 @@ APU共享物理内存不等于这里没有设备缓冲或传输成本；本代�
 | `encode_audio()` | `gpu_encoder`或`gpu_both`选择GPU优先scheduler；否则选择CPU scheduler | CPP第686行 |
 | `forward_decoder()` | `gpu_decoder`或`gpu_both`选择GPU优先scheduler；否则选择CPU scheduler | CPP第1165行 |
 
-图分配、执行、错误分支和reset均跟随选中的scheduler。这里是让已有GGML图按设备模式执行，不是重写卷积、注意力或矩阵乘法的Vulkan内核。
+图分配、执行、错误分支和reset均跟随选中的scheduler。此处改动旨在引导已有GGML计算图按设备模式路由，底层仍复用既有Vulkan算子内核。
 
-旧生产提交已经有GGML scheduler调用；它不是“没有scheduler”。区别在于CPU构建没有注册Vulkan后端，work补上真实设备权重、IGPU识别及独立可选调度。
+旧生产提交已包含GGML scheduler调用；差异在于CPU构建未注册Vulkan后端，work分支补齐了真实设备权重、IGPU识别及独立可选调度。
 
 ### 4.4 Decoder缓存跟随Decoder设备
 
@@ -111,13 +111,13 @@ APU共享物理内存不等于这里没有设备缓冲或传输成本；本代�
 
 ### 4.5 输入上传与结果读回
 
-Encoder输入、Decoder的token／位置／mask／音频特征通过`ggml_backend_tensor_set()`写入；编码特征和logits通过`ggml_backend_tensor_get()`读回。许多set/get调用原本就存在，迁移的关键是它们现在对应GPU实际分配的张量，而不是每个调用都属于新增代码。
+Encoder输入、Decoder的token／位置／mask／音频特征通过`ggml_backend_tensor_set()`写入；编码特征和logits通过`ggml_backend_tensor_get()`读回。多数set/get调用沿用原有源码，迁移的关键在于它们现指向GPU实际分配的张量。
 
-FA仍使用主机`std::vector<float>`保存部分中间结果；Encoder卷积输出也有读回和后续重新组织。因此不能把全GPU配置描述为全程零拷贝或完全没有CPU参与。时间戳类别提取及LIS修正仍在CPU执行。
+FA仍使用主机`std::vector<float>`保存部分中间结果；Encoder卷积输出也有读回和后续重新组织。因此全GPU配置仍包含部分主机拷贝与CPU参与环节。时间戳类别提取及LIS修正仍在CPU执行。
 
 ## 5. 为协同执行增加的接口和Python编排
 
-这部分能够让ASR与FA编码重叠，但不是单独把FA的`/align`计算放到GPU的必要条件。
+这部分改动用于实现ASR与FA编码重叠，独立于单模块FA `/align` 的GPU卸载。
 
 | 文件／入口 | 改动 | 作用 |
 |---|---|---|
@@ -135,9 +135,9 @@ ASR Encoder + Decoder ──→ 转写文本 ───┐
 FA Encoder ─────────────→ 编码特征 ───┘
 ```
 
-新毕设工程中的对应文件为[pipeline/phase2_pipeline.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/pipeline/phase2_pipeline.py#L317)。主机线程并行发起两条分支，不自动证明GPU内核在硬件上同时执行。
+新毕设工程中的对应文件为[pipeline/phase2_pipeline.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/pipeline/phase2_pipeline.py#L317)。主机线程并行发起两条分支属于编排层并发，GPU硬件层面的并发度仍需设备时间线验证。
 
-原实验`run_placement_ab.py`显式设置`--mmproj-offload`、`-ngl`和`FA_COMPUTE_MODE`。新工程统一到[configs/baseline-gpu.json](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/configs/baseline-gpu.json)及[scripts/project_config.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/scripts/project_config.py#L30)：`asr_ngl=99`、`fa_mode=both`，ASR命令显式加入`--mmproj-offload`。这是后续统一路径和复现实验的工程封装，不能倒推成原始GPU内核开发工作。
+原实验`run_placement_ab.py`显式设置`--mmproj-offload`、`-ngl`和`FA_COMPUTE_MODE`。新工程统一到[configs/baseline-gpu.json](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/configs/baseline-gpu.json)及[scripts/project_config.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/scripts/project_config.py#L30)：`asr_ngl=99`、`fa_mode=both`，ASR命令显式加入`--mmproj-offload`。这属于后续统一路径与复现实验的工程封装。
 
 ## 6. 出现在diff中、但需要分开说明的改动
 
@@ -149,20 +149,20 @@ FA Encoder ─────────────→ 编码特征 ───┘
 - `src/text_decoder.cpp`：补充IGPU回退、真实GPU权重缓冲及上传。
 - `src/gguf_loader.cpp`：设备buffer分配、权重用途标记、上传及CPU回退。
 
-这些主要服务于该仓库自带的独立ASR实现。当前完整流水线的ASR使用llama.cpp，FA则使用自己的`ForcedAligner`加载与计算路径；不能把这三个文件当作当前llama.cpp ASR上GPU的核心实现。
+这些主要服务于该仓库自带的独立ASR实现。当前完整流水线的ASR使用llama.cpp，FA则使用自己的`ForcedAligner`加载与计算路径，这三个文件与当前llama.cpp ASR的GPU路径相互独立。
 
 ### 6.2 后端诊断代码
 
-`ggml/src/ggml-backend.cpp`增加`GGML_SCHED_DEBUG >= 2`时的支持算子数、offload检查、权重buffer及后端兼容性日志。它用于定位“设备存在但没有真正卸载”等问题，不是新增GPU矩阵乘法内核。提交还归一化了换行符，不能将数千行表面diff视为数千行GPU算法改写。
+`ggml/src/ggml-backend.cpp`增加`GGML_SCHED_DEBUG >= 2`时的支持算子数、offload检查、权重buffer及后端兼容性日志，仅用于定位“设备存在但未实际卸载”等调度问题。该提交同步归一化了换行符，表面上的数千行diff源自格式归一化。
 
 ### 6.3 已被CPU生产版本共同包含的正确性／CPU优化修正
 
 | 改动 | 本次核对结果 | 如何表述 |
 |---|---|---|
-| 分类头`GGML_PREC_F32`及LLAMAFILE精度门控，`e1c1d42` | 已在生产和work共同历史中；`ggml-cpu.c`内容相同 | 正确性与CPU优化基础，不是work独有的GPU迁移改动 |
-| 官方Slaney滤波器、floor长度计算与pad检查 | 生产与work已有对应修正；`mel_spectrogram.cpp`相同 | 数值语义对齐，不应全部归为GPU计算代码 |
-| FA Encoder全音频注意力 | work `2914a50`，生产 `0a0bd13`均已修正 | 共同模型正确性修复，不是当前差异中的GPU放置能力 |
-| ASR阶段计时`bcb1519` | work新增 | 性能观测，不是启用GPU的必要补丁 |
+| 分类头`GGML_PREC_F32`及LLAMAFILE精度门控，`e1c1d42` | 已在生产和work共同历史中；`ggml-cpu.c`内容相同 | 属于双方共享的正确性与CPU优化基础 |
+| 官方Slaney滤波器、floor长度计算与pad检查 | 生产与work已有对应修正；`mel_spectrogram.cpp`相同 | 属于数值语义对齐修正 |
+| FA Encoder全音频注意力 | work `2914a50`，生产 `0a0bd13`均已修正 | 属于双方共同的模型正确性修复 |
+| ASR阶段计时`bcb1519` | work新增 | 属于性能观测补丁 |
 | ASR生产异步音频worker及等待修正 | 生产有独立提交，work不包含这条分支 | 另一类并发改动，比较CPU/GPU性能时须交代版本差异 |
 
 本次还确认，两边对应的`ggml/src/ggml-vulkan/ggml-vulkan.cpp`相同；上述GPU放置提交没有新增Vulkan算子内核。
@@ -179,7 +179,7 @@ FA Encoder ─────────────→ 编码特征 ───┘
 
 ### 8.1 FA七个文件：行数和修改内容
 
-下列文件路径均相对于`/home/aup/work/fa-vk/`；毕设副本对应`engines/qwen3-asr-cpp/`。行数以生产提交`0a0bd13`的文件内容与work提交`bfc205e`对照，**不是与生产12月8日已回迁的未提交文件对照**。
+下列文件路径均相对于`/home/aup/work/fa-vk/`；毕设副本对应`engines/qwen3-asr-cpp/`。行数严格以生产提交`0a0bd13`与work提交`bfc205e`的已提交文件内容为对照基线（区别于生产12月8日回迁的未提交改动）。
 
 | 文件 | 增加行 | 删除行 | 净增加 | 具体范围 |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ FA Encoder ─────────────→ 编码特征 ───┘
 
 ### 8.2 FA核心类：逐函数和成员对照
 
-位置以work当前版本`bfc205e`为准，与毕设工程当前同名C++文件一致。这里给函数级行为，不对混合hunk强行拆出一个容易误导的“纯GPU新增行数”。
+位置以work当前版本`bfc205e`为准，与毕设工程当前同名C++文件一致。以下按函数级粒度说明修改前后行为，保持混合hunk的原始完整性。
 
 | 文件与位置 | 函数／成员 | 原CPU源码基准中的行为 | work中的具体修改 | 分类 |
 |---|---|---|---|---|
@@ -214,36 +214,36 @@ FA Encoder ─────────────→ 编码特征 ───┘
 | `src/forced_aligner.cpp:1165` | `forward_decoder()` | 统一使用原scheduler | 入口选择`decoder_sched`；分配、计算、错误分支及reset均使用选定scheduler | 直接阶段调度 |
 | `src/forced_aligner.cpp:1746` | `encode_file()` | 没有独立编码入口 | 单独完成WAV读取、Mel及Encoder；保存特征与帧数，不等待转写文本 | 两阶段协同 |
 | `src/forced_aligner.cpp:1786` | `decode_features()` | 没有消费已编码特征的入口 | 校验pad／帧数，组织文本token与音频特征，调用Decoder并生成时间戳结果 | 两阶段协同 |
-| `src/forced_aligner.cpp:27`及`:42` | `debug_dump_timestamp_classes()`、`debug_dump_f32()` | 无这些输出诊断辅助函数 | 可选保存原始／修正时间戳类别、Mel及特征；由环境变量控制 | 数值诊断，非GPU放置 |
-| `src/forced_aligner.cpp:1874` | `align()`中的调试调用 | 原有整段对齐流程 | 增加可选Mel、Encoder特征及时间戳类别dump；不因此改变设备算法 | 数值诊断 |
+| `src/forced_aligner.cpp:27`及`:42` | `debug_dump_timestamp_classes()`、`debug_dump_f32()` | 无这些输出诊断辅助函数 | 可选保存原始／修正时间戳类别、Mel及特征；由环境变量控制 | 数值诊断 |
+| `src/forced_aligner.cpp:1874` | `align()`中的调试调用 | 原有整段对齐流程 | 增加可选Mel、Encoder特征及时间戳类别dump；保持设备算法不变 | 数值诊断 |
 | `src/forced_aligner.cpp:1973` | `free_forced_aligner_model()` | 没有新GPU buffer的释放 | 先释放独立GPU缓冲，再释放其他模型资源 | 生命周期管理 |
 
-FA的`build_decoder_graph()`不是在这次放置改动中重新实现了一套GPU数学图。分类头精度门控、全音频注意力等共同修复，应按第6.3节单列。
+FA的`build_decoder_graph()`沿用原有数学计算图。分类头精度门控、全音频注意力等共同修复按第6.3节单列。
 
 ### 8.3 CLI与辅助文件：逐项对照
 
 | 文件与位置 | 修改的具体内容 | 解决的问题 | 与当前完整流水线的关系 |
 |---|---|---|---|
-| `src/main.cpp`：头文件与帮助 | 增加后端／chrono／map所需引用以及`/encode`、`/decode`、`/drop`帮助 | 支持新增阶段协议及会话结构 | 协同入口，不是新GPU算子 |
+| `src/main.cpp`：头文件与帮助 | 增加后端／chrono／map所需引用以及`/encode`、`/decode`、`/drop`帮助 | 支持新增阶段协议及会话结构 | 协同入口 |
 | `src/main.cpp:613`附近的`run_server()` | 新增`encoded_session`、session map、序号、64条上限、300秒TTL及淘汰逻辑 | 防止已编码而未消费的特征无限累积 | 每条命令检查过期，插入前执行容量淘汰 |
 | `src/main.cpp:752` | `/encode`调用`encode_file()`，保存特征并返回session、帧数和计时 | 在文本尚未返回时先做音频编码 | 直接服务ASR／FA阶段重叠 |
-| `src/main.cpp:778` | `/decode`查找session、读取文本、调用`decode_features()`、消费session并返回结果 | 将FA后半段推迟到ASR文本就绪 | Decoder设备由计算模式决定，不能从命令名推断CPU或GPU |
+| `src/main.cpp:778` | `/decode`查找session、读取文本、调用`decode_features()`、消费session并返回结果 | 将FA后半段推迟到ASR文本就绪 | Decoder实际执行设备由计算模式决定 |
 | `src/main.cpp:830` | `/drop`主动释放未消费session | ASR失败或请求异常时回收特征 | 配合Python finally清理 |
-| `src/audio_encoder.cpp:55` | GPU初始化失败后再尝试IGPU；这一项相对CPU源码仅`+1`行 | 兼容核显设备类型 | 属于qwen3-asr-cpp自带独立ASR路径，不是当前llama.cpp ASR Encoder |
+| `src/audio_encoder.cpp:55` | GPU初始化失败后再尝试IGPU；这一项相对CPU源码仅`+1`行 | 兼容核显设备类型 | 属于qwen3-asr-cpp自带独立ASR路径 |
 | `src/text_decoder.cpp:80`及`:304`附近 | IGPU回退；用GPU buft分配权重，标记WEIGHTS，设置设备地址并逐张量上传，失败时保留CPU路径 | 避免仅包装CPU指针却认为权重已经上GPU | 属于该仓库自带独立ASR Decoder，当前FA有自己的加载器 |
-| `src/gguf_loader.cpp:288`附近 | GPU／IGPU选择、真实设备buffer、WEIGHTS标记、上传及CPU回退 | 通用模型加载路径的设备缓冲适配 | 不应误记成llama.cpp ASR移植补丁 |
-| `ggml/src/ggml-backend.cpp:1032`附近 | 增加GPU支持／offload检查计数、首个失败算子及buffer兼容性日志，受`GGML_SCHED_DEBUG >= 2`控制 | 排查“有GPU设备却没有卸载”等情况 | `+56`行都是这组后端观测代码；不包括GPU矩阵乘法内核实现 |
+| `src/gguf_loader.cpp:288`附近 | GPU／IGPU选择、真实设备buffer、WEIGHTS标记、上传及CPU回退 | 通用模型加载路径的设备缓冲适配 | 独立于llama.cpp ASR路径 |
+| `ggml/src/ggml-backend.cpp:1032`附近 | 增加GPU支持／offload检查计数、首个失败算子及buffer兼容性日志，受`GGML_SCHED_DEBUG >= 2`控制 | 排查“有GPU设备却没有卸载”等情况 | `+56`行全部为后端观测代码 |
 
 ### 8.4 ASR与构建：哪些没有新增GPU算法代码
 
 | 文件／位置 | 实际情况 | GPU迁移代码量应如何理解 |
 |---|---|---|
-| 两套引擎根`CMakeLists.txt` | 生产与work文件相同，构建缓存的Vulkan开关不同 | 通过`GGML_VULKAN=ON`重新构建；不是修改了CMake源文件 |
+| 两套引擎根`CMakeLists.txt` | 生产与work文件相同，构建缓存的Vulkan开关不同 | 通过`GGML_VULKAN=ON`编译选项重新构建，源文件保持原样 |
 | llama.cpp `common/arg.cpp:2214`及`:2351` | 原有`--mmproj-offload`和`-ngl`参数解析，生产与work相同 | 新增的GPU参数解析代码为0；改的是启动配置 |
-| llama.cpp `src/llama-model.cpp` | 生产与work相同，已有层卸载实现 | 没有为本次迁移新增层卸载算法 |
-| llama.cpp `tools/mtmd/clip.cpp` | 生产与work相同，已有音频塔设备选择及图执行 | 没有为本次迁移重写音频Encoder GPU执行图 |
-| llama.cpp `tools/mtmd/models/qwen3a.cpp` | 生产与work相同 | 模型的卷积、Transformer及投影图不是这次上GPU时新写的 |
-| 两个引擎各自的`ggml/src/ggml-vulkan/ggml-vulkan.cpp` | 本次核对内容相同 | 没有把该文件的既有Vulkan实现计为项目新增代码 |
+| llama.cpp `src/llama-model.cpp` | 生产与work相同，已有层卸载实现 | 直接复用既有层卸载实现 |
+| llama.cpp `tools/mtmd/clip.cpp` | 生产与work相同，已有音频塔设备选择及图执行 | 直接复用既有音频Encoder GPU执行图 |
+| llama.cpp `tools/mtmd/models/qwen3a.cpp` | 生产与work相同 | 卷积、Transformer及投影计算图均复用原有实现 |
+| 两个引擎各自的`ggml/src/ggml-vulkan/ggml-vulkan.cpp` | 本次核对内容相同 | 复用引擎既有Vulkan后端实现 |
 
 另外，ASR `bcb1519`的7个计时文件确有`+55 / -3`行，但应另计为观测支持：
 
@@ -273,7 +273,7 @@ FA的`build_decoder_graph()`不是在这次放置改动中重新实现了一套G
 | 同上 | 子进程环境 | 按布局设置`FA_COMPUTE_MODE`及`FA_MEL_FILTERS`，启动匹配FA模式的pipeline | 放置配置与复现 |
 | 毕设`scripts/project_config.py:30` | `runtime_env()` | 从配置传递FA模式、滤波器与实际构建库路径 | 后续路径统一 |
 | 毕设`scripts/project_config.py:47` | `asr_command()` | 从配置组织ASR命令，固定mmproj卸载并选择语言模型卸载层数 | 后续启动封装 |
-| 毕设`configs/baseline-gpu.json` | `runtime.asr_ngl`、`runtime.fa_mode` | 当前GPU基线为99与both | 配置，不是新增模型算子 |
+| 毕设`configs/baseline-gpu.json` | `runtime.asr_ngl`、`runtime.fa_mode` | 当前GPU基线为99与both | 运行配置 |
 
 以上Python工作与FA的两阶段C++接口共同构成协同机制。仅把四个网络模块放到GPU，与进一步实现ASR／FA编码重叠，应分开陈述工作量。
 
