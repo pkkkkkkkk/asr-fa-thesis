@@ -388,7 +388,96 @@ def resident_check(d,w2):
             pause_s=10,identical_calls=192,shm_bytes=sum(x.size for x in pool.shm.values())))
 
 
+def split_mel(x):
+    """Input is a complete normalized mel, before per-window zero padding."""
+    import numpy as np
+    if x.ndim!=3 or x.shape[:2]!=(1,128) or not x.shape[2] or x.dtype!=np.float32:
+        raise ValueError('expected non-empty [1,128,T] FP32')
+    for start in range(0,x.shape[2],800):
+        piece=x[:,:,start:start+800]
+        valid=piece.shape[2]
+        padded=np.zeros((1,128,100*((valid+99)//100)),dtype=np.float32)
+        padded[:,:,:valid]=piece
+        yield valid,padded
+
+
+def boundary_inputs():
+    import numpy as np
+    # Each bin and frame is distinct. Also test a fourth window after three full windows.
+    for n in [1]+[b+j for b in range(100,1601,100) for j in (-1,0,1)]+[2401]:
+        gen=np.random.default_rng(684530+n)
+        yield n,gen.uniform(-0.6,0.7,(1,128,n)).astype('f')
+
+
+def boundaries(d,w2):
+    import numpy as np
+    cases={}
+    counts=Counter()
+    rejected=0
+    with Resident(d/'route',w2) as pool:
+        for bad in (np.zeros((1,128,0),'f'),np.zeros((1,127,100),'f'),np.zeros((1,128,1),'d')):
+            try:
+                list(split_mel(bad))
+            except ValueError:
+                rejected+=1
+        for f in (0,99,101,900):
+            try:
+                pool.encode(np.zeros((1,128,f),'f'))
+            except ValueError:
+                rejected+=1
+        assert rejected==7 and not pool.calls
+        for rev in (False,True):
+            for n,x in sorted(boundary_inputs(),key=lambda pair:pair[0],reverse=rev):
+                lengths=[]
+                labels=[]
+                embeds=[]
+                for i,(valid,z) in enumerate(split_mel(x)):
+                    f=z.shape[-1]
+                    lengths.append(f)
+                    labels.append(valid)
+                    assert valid==min(800,n-800*i)
+                    assert np.array_equal(z[:,:,:valid],x[:,:,800*i:800*i+valid])
+                    assert not np.count_nonzero(z[:,:,valid:])
+                    embeds.append(pool.encode(z))
+                    counts[f]+=1
+                blocks=(n+99)//100
+                assert lengths==[800]*(blocks//8)+([100*(blocks%8)] if blocks%8 else [])
+                full=np.concatenate(embeds)
+                assert full.shape==(blocks*13,2048) and np.isfinite(full).all()
+                path=d/f'{n}.npy'
+                if not rev:
+                    np.save(path,full)
+                    cases[n]=dict(padded=lengths,valid=labels,tokens=len(full))
+                else:
+                    assert full.tobytes()==np.load(path).tobytes()
+    assert set(counts)==set(ALL)
+    durable(d/'route.json',dict(**pool.stats,cases=cases,invalid_rejected=rejected))
+
+
+def boundary_oracle(d,w2):
+    """Independent length/block calculation and original CPU dynamic graph."""
+    import numpy as np
+    from windows import reference
+    s=reference()
+    result=read(d/'route.json')
+    for n,x in boundary_inputs():
+        blocks,rem=divmod(n,100)
+        blocks+=int(rem>0)
+        padded=np.zeros((128,blocks*100),dtype='f')
+        padded[:,:n]=x[0]
+        parts=[]
+        for start in range(0,blocks,8):
+            mel=np.ascontiguousarray(padded[:,100*start:100*(start+8)][None])
+            parts.append(s.run(None,{'mel':mel})[0])
+        result['cases'][str(n)]['vs_cpu']=metric(np.load(d/f'{n}.npy'),np.concatenate(parts))
+    durable(d/'boundary.json',result)
+
+
 def run(d,job,stage,source):
+    if stage=='w4':
+        job('route','route',source,0)
+        job('oracle','oracle',source,0,cpu=True)
+        return read(d/'boundary.json')
     if stage=='w3':
         job('resident','resident',source,0)
         return read(d/'resident.json')
@@ -406,7 +495,11 @@ def run(d,job,stage,source):
 
 
 def child(d,action,source,f,*options):
-    if action=='resident':
+    if action=='route':
+        boundaries(d,Path(source))
+    elif action=='oracle':
+        boundary_oracle(d,Path(source))
+    elif action=='resident':
         resident_check(d,Path(source))
     elif action=='pack':
         pack(d,Path(source),int(f))
