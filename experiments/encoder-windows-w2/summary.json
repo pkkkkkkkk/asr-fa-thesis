@@ -1,0 +1,368 @@
+{
+  "run": "w2-20261214T052532Z-889be9",
+  "stage": "w2",
+  "source": "w1-20261214T051618Z-4d76e9",
+  "code": {
+    "windows.py": "695122e9f1df2dfabdf3285a4e2a40094368ca659b31f14ee9c0e5ffac6b0a7c",
+    "window_stages.py": "40dec44a5be3022ba59bfc9a69f5c86f7c976ff97ac0754b66b62a69db80e350"
+  },
+  "head": "e85970d8214aa9f605532b1ad2807a5b4de6bc0e",
+  "results": {
+    "100": {
+      "package": {
+        "encoder.onnx": "3de8f2f594d54e1654dccf754b7a140ef66bfc13f0d1cf8312d797354b6c9ed1",
+        "encoder_contexts.bin": "a1a4b6557ad50a4f150009bc1432d2dfac168042ac2877112f8dcfb9fdd51da2"
+      },
+      "conv_chunks": [
+        1
+      ],
+      "checks": {
+        "0": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "1": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "2": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "full": {
+          "calls": 6,
+          "xrt": 24,
+          "cpu_ops": {
+            "Mul": 18,
+            "Add": 18
+          },
+          "vs_m2": {
+            "zero": {
+              "max_abs": 0.007083680480718613,
+              "mean_abs": 0.0008565977340595327,
+              "relative_l2": 0.04175877155696563,
+              "absolute_l2": 0.18425553785559573,
+              "reference_l2": 4.412379267532852,
+              "actual_l2": 4.470758727381104,
+              "cosine": 0.9992258723447254
+            },
+            "random": {
+              "max_abs": 0.0038681747391819954,
+              "mean_abs": 0.0005917783151348798,
+              "relative_l2": 0.02864943102587925,
+              "absolute_l2": 0.12441387882576102,
+              "reference_l2": 4.34263000592846,
+              "actual_l2": 4.398768705493666,
+              "cosine": 0.9996773344551437
+            }
+          }
+        }
+      }
+    },
+    "200": {
+      "package": {
+        "encoder.onnx": "92938e46736ced831c243730c24de8930fc6ca3cc2c50140d5322997d7310933",
+        "encoder_contexts.bin": "48a08fb9cc37ee54171b5c10e26ec063a9a6dfe29de6794e0bec767b2154353d"
+      },
+      "conv_chunks": [
+        1,
+        1
+      ],
+      "checks": {
+        "0": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "1": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "2": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "full": {
+          "calls": 6,
+          "xrt": 30,
+          "cpu_ops": {
+            "Mul": 18,
+            "Add": 18,
+            "Split": 6,
+            "Concat": 6
+          },
+          "vs_m2": {
+            "zero": {
+              "max_abs": 0.00625573517754674,
+              "mean_abs": 0.0008401926498226959,
+              "relative_l2": 0.040514473858021496,
+              "absolute_l2": 0.25281221355603006,
+              "reference_l2": 6.240046814923047,
+              "actual_l2": 6.314236572135625,
+              "cosine": 0.9992587789669527
+            },
+            "random": {
+              "max_abs": 0.011664279736578465,
+              "mean_abs": 0.0006923229931768032,
+              "relative_l2": 0.04139281994839117,
+              "absolute_l2": 0.2374401391510701,
+              "reference_l2": 5.7362639087434,
+              "actual_l2": 5.8035404626231974,
+              "cosine": 0.9992212272661711
+            }
+          }
+        }
+      }
+    },
+    "300": {
+      "package": {
+        "encoder.onnx": "37d6cdbaff54fcbfd507484ad707c43ed6ea36b093b3eaee46f61384f2c96a13",
+        "encoder_contexts.bin": "81bf2326bf95147bca6f6e7a6207b1792b91f9bfeb6cfb6a53573de7899e69c2"
+      },
+      "conv_chunks": [
+        3
+      ],
+      "checks": {
+        "0": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "1": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "2": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "full": {
+          "calls": 6,
+          "xrt": 24,
+          "cpu_ops": {
+            "Mul": 18,
+            "Add": 18
+          },
+          "vs_m2": {
+            "zero": {
+              "max_abs": 0.006122364662587643,
+              "mean_abs": 0.0008483125053635637,
+              "relative_l2": 0.040666602545065274,
+              "absolute_l2": 0.31079308516581616,
+              "reference_l2": 7.642464964251842,
+              "actual_l2": 7.715640261718182,
+              "cosine": 0.9992263598689809
+            },
+            "random": {
+              "max_abs": 0.008915852755308151,
+              "mean_abs": 0.0006768019249007304,
+              "relative_l2": 0.03766937632683164,
+              "absolute_l2": 0.26242296675376475,
+              "reference_l2": 6.966480264416872,
+              "actual_l2": 7.031483897110496,
+              "cosine": 0.999340198578336
+            }
+          }
+        }
+      }
+    },
+    "600": {
+      "package": {
+        "encoder.onnx": "aebdb9a0eb1091fde1a16399e398e310ba8bcf7ee69eb93918dceebda0b57d58",
+        "encoder_contexts.bin": "6258ab0ca4523b7c78374a66f57dc870f19881afed76e1e4e4d5b97ca9c9817c"
+      },
+      "conv_chunks": [
+        3,
+        3
+      ],
+      "checks": {
+        "0": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "1": {
+          "calls": 4,
+          "xrt": 4,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "2": {
+          "calls": 2,
+          "xrt": 2,
+          "cpu_ops": {},
+          "vs_m2": {}
+        },
+        "full": {
+          "calls": 6,
+          "xrt": 30,
+          "cpu_ops": {
+            "Mul": 18,
+            "Add": 18,
+            "Split": 6,
+            "Concat": 6
+          },
+          "vs_m2": {
+            "zero": {
+              "max_abs": 0.006961587816476822,
+              "mean_abs": 0.000837422074566129,
+              "relative_l2": 0.04096928632131877,
+              "absolute_l2": 0.44279923404274196,
+              "reference_l2": 10.80807780174406,
+              "actual_l2": 10.926704324606458,
+              "cosine": 0.9992294494457876
+            },
+            "random": {
+              "max_abs": 0.014034319669008255,
+              "mean_abs": 0.000801772751623494,
+              "relative_l2": 0.04550186984223556,
+              "absolute_l2": 0.4497667686815207,
+              "reference_l2": 9.884577716057727,
+              "actual_l2": 9.96561635998762,
+              "cosine": 0.9990065424216931
+            }
+          }
+        }
+      }
+    }
+  },
+  "resources": {
+    "pack-100": {
+      "peak_sampled_bytes": 801435648,
+      "min_host_available_bytes": 25206075392,
+      "elapsed_s": 3.1683134010527283,
+      "exit_code": 0
+    },
+    "0-100": {
+      "peak_sampled_bytes": 48996352,
+      "min_host_available_bytes": 25788542976,
+      "elapsed_s": 0.539297032984905,
+      "exit_code": 0
+    },
+    "1-100": {
+      "peak_sampled_bytes": 267476992,
+      "min_host_available_bytes": 25400516608,
+      "elapsed_s": 0.8019406500970945,
+      "exit_code": 0
+    },
+    "2-100": {
+      "peak_sampled_bytes": 244592640,
+      "min_host_available_bytes": 25698758656,
+      "elapsed_s": 0.8065600590780377,
+      "exit_code": 0
+    },
+    "full-100": {
+      "peak_sampled_bytes": 628678656,
+      "min_host_available_bytes": 24889872384,
+      "elapsed_s": 2.127024731016718,
+      "exit_code": 0
+    },
+    "pack-200": {
+      "peak_sampled_bytes": 437829632,
+      "min_host_available_bytes": 25667268608,
+      "elapsed_s": 3.232179001090117,
+      "exit_code": 0
+    },
+    "0-200": {
+      "peak_sampled_bytes": 227655680,
+      "min_host_available_bytes": 25858174976,
+      "elapsed_s": 0.5381420580670238,
+      "exit_code": 0
+    },
+    "1-200": {
+      "peak_sampled_bytes": 262733824,
+      "min_host_available_bytes": 25393090560,
+      "elapsed_s": 0.8005571169778705,
+      "exit_code": 0
+    },
+    "2-200": {
+      "peak_sampled_bytes": 421634048,
+      "min_host_available_bytes": 25333334016,
+      "elapsed_s": 0.7995092009659857,
+      "exit_code": 0
+    },
+    "full-200": {
+      "peak_sampled_bytes": 746979328,
+      "min_host_available_bytes": 24742617088,
+      "elapsed_s": 2.651075382018462,
+      "exit_code": 0
+    },
+    "pack-300": {
+      "peak_sampled_bytes": 518082560,
+      "min_host_available_bytes": 25496244224,
+      "elapsed_s": 3.510151998954825,
+      "exit_code": 0
+    },
+    "0-300": {
+      "peak_sampled_bytes": 238346240,
+      "min_host_available_bytes": 25828052992,
+      "elapsed_s": 0.5402793089160696,
+      "exit_code": 0
+    },
+    "1-300": {
+      "peak_sampled_bytes": 427249664,
+      "min_host_available_bytes": 25364385792,
+      "elapsed_s": 0.8021413669921458,
+      "exit_code": 0
+    },
+    "2-300": {
+      "peak_sampled_bytes": 421675008,
+      "min_host_available_bytes": 25373601792,
+      "elapsed_s": 0.806753627024591,
+      "exit_code": 0
+    },
+    "full-300": {
+      "peak_sampled_bytes": 615694336,
+      "min_host_available_bytes": 24825212928,
+      "elapsed_s": 2.134696202003397,
+      "exit_code": 0
+    },
+    "pack-600": {
+      "peak_sampled_bytes": 738467840,
+      "min_host_available_bytes": 25361821696,
+      "elapsed_s": 3.496560645988211,
+      "exit_code": 0
+    },
+    "0-600": {
+      "peak_sampled_bytes": 238460928,
+      "min_host_available_bytes": 25878089728,
+      "elapsed_s": 0.5422307139961049,
+      "exit_code": 0
+    },
+    "1-600": {
+      "peak_sampled_bytes": 429301760,
+      "min_host_available_bytes": 25372766208,
+      "elapsed_s": 0.8009953220607713,
+      "exit_code": 0
+    },
+    "2-600": {
+      "peak_sampled_bytes": 422436864,
+      "min_host_available_bytes": 25351663616,
+      "elapsed_s": 0.8022621650015935,
+      "exit_code": 0
+    },
+    "full-600": {
+      "peak_sampled_bytes": 703258624,
+      "min_host_available_bytes": 24750444544,
+      "elapsed_s": 2.65896916994825,
+      "exit_code": 0
+    }
+  }
+}
