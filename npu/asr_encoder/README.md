@@ -1,5 +1,17 @@
 # ASR Encoder：同源表示、历史阻塞与后续部署
 
+**midpoint 八窗口（2026-12-14）** 静态模型已覆盖 100 至 800 帧的所有整百窗长，分别输出 13、26、39、52、65、78、91、104 个 2048 维 token。每种形状一个常驻进程，主机使用共享内存和 IOBinding。八个进程在独立 Encoder 测试中同时就绪，按窗串行调度。没有切换默认流水线。
+
+| 阶段 | 实验与入口 |
+|---|---|
+| [W1](../../experiments/encoder-windows-w1/README.md) | 新四形状主干与动态 M2 对照 |
+| [W2](../../experiments/encoder-windows-w2/README.md) | 新四套单 session 模型与逐组件复现 |
+| [W3](../../experiments/encoder-windows-w3/README.md) | 八个 worker 常驻与资源检查 |
+| [W4](../../experiments/encoder-windows-w4/README.md) | 整段 Mel 分窗、补齐与交错调用 |
+| [W5](../../experiments/encoder-windows-w5/README.md) | 全形状 GPU／NPU 配对与数值误差 |
+
+统一入口为 `scripts/run_encoder_windows.py`。W2 依赖 W1 输出，W3 至 W5 各自传 W2 目录名，原四种窗口依赖 [63778f6 的模型目录](../../experiments/encoder-precision-midpoint/README.md)。详见各阶段 README。模型归档引用本机缓存路径，需保留上游配置。下文描述此前四窗口研究的范围。
+
 **数值优化（2026-12-13）** 在均衡版上用独立合成场拟合卷积输出校正，在主机补偿、复用原 NPU 载荷。[单主干 global](../../experiments/encoder-precision-spatial/README.md) 对 CPU／GPU 的六条开发录音平均相对 L2 为 0.060385／0.060395。[第十二层合并](../../experiments/encoder-precision-midpoint/README.md) 为 0.057302／0.059274，[末端合并](../../experiments/encoder-precision-dual/README.md) 为 0.055426／0.056200，后两套满足原 800 帧两项合成用例的全部工程上限，分别比各自同期均衡版慢 18.143／34.139 ms。新增 64 个合成窗口平均值下降、最坏值上升，仍有真实录音退化。保持实验候选和原默认部署，数值接受、人工识别质量及端到端收益未验收。[起点及校准方法](../../experiments/encoder-precision/README.md)
 
 延迟阶段（2026-12-13）：单模块 NPU Encoder 已完成四阶段提速、去副作用消融及两套主候选的同期四轮 GPU 对照：1）**极限单请求版**（[`67bc8a7`](../../experiments/encoder-lite12/README.md)+[`05bd819`](../../experiments/encoder-shm-iobind/README.md)，`enable_preemption=0`）在[同期四轮配对](../../experiments/encoder-gpu-vs-npu/README.md)（`1121d50`）中以 **46.798 ms** 较原生 Vulkan GPU（110.413 ms）提速 **2.359×**（24/24 更快），启动 6.36 s，相对 CPU／GPU 相对 L2 达该阶段最低 **0.0748／0.0802**；2）**推荐均衡版**（[保留 `lite12`+SHM/`IOBinding` 架构、仅恢复 `enable_preemption=1`](../../experiments/encoder-lite12-preempt/README.md)）在 8 合成／6 真实输出与 `67bc8a7` **100% 逐字节一致**（零精度代价）、启动持平（6.44 s）的前提下，以仅 +4.00 ms 代价（48.40→52.40 ms）彻底恢复多任务可抢占性，同期四轮对照仍以 **51.742 ms** 较原生 Vulkan GPU（107.130 ms）提速 **2.070×**（24/24 更快，95% 区间 `[2.019×, 2.114×]`）；另[去除 `frontsplit` 消融](../../experiments/encoder-intact-preempt/README.md)（`129c507`）证实退回人工分块 `frontend_100` 反而劣化延迟（60.89 ms）、启动（11.64 s）与相对 L2（0.0925/0.0929）。保留全部实验候选与原默认部署；这两套原始候选的 800 帧合成门槛、数值可接受性、人工标注识别质量及完整 ASR／FA 端到端协同收益仍待后续验收。历史[前端卷积展开与拆分](../../experiments/encoder-frontsplit/README.md)、[VAIML O3 + 禁抢占](../../experiments/encoder-opt3/README.md)、[后两层卷积拓宽](../../experiments/encoder-wider/README.md)、[四层合并](../../experiments/encoder-pairfusion/README.md)、[前端分块](../../experiments/encoder-optcall/README.md)、[历史 GPU/NPU 对照](../../experiments/encoder-call-cost/README.md)、[真实Mel](../../experiments/encoder-real-mel/README.md)、[调用内部诊断](../../experiments/encoder-latency/README.md)及[数值来源](../../experiments/encoder-error/README.md)继续保留，原batch8一次性编译仍非前置条件。

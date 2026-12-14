@@ -473,7 +473,192 @@ def boundary_oracle(d,w2):
     durable(d/'boundary.json',result)
 
 
+def data5(d):
+    from windows import reference
+    from run_encoder_precision import cases
+    from project_config import load_config,asset
+    from run_encoder_npu import DEFAULT_EXPORT
+    import numpy as np
+    cpu=reference()
+    model=asset(load_config(),'asr_mmproj')
+    assert sha(model)==read(DEFAULT_EXPORT/'manifest.json')['model']['sha256']
+    rows=[]
+    def add(group,windows):
+        i=len(rows)
+        record={'id':i,'windows':[],'group':group}
+        for j,x in enumerate(windows):
+            f=x.shape[-1]
+            assert f in ALL and x.shape==(1,128,f)
+            p=d/f'm{i}-{j}.f32'
+            x.tofile(p)
+            record['windows'].append(dict(frames=f,mel=str(p),sha256=sha(p)))
+        rows.append(record)
+    gen=np.random.default_rng(121418)
+    for f in ALL:
+        for j in range(6):
+            x=gen.normal(0,0.15,(1,128,f)).astype('f')
+            if j%2:
+                x[:,:, -int(gen.integers(1,100)):]=0
+            add(f'single-{f}',[x])
+            add(f'pair-{f}',[gen.normal(0,0.15,(1,128,800)).astype('f'),x])
+    for c in cases():
+        if c['cohort']=='real':
+            xs=[np.fromfile(w['mel'],'<f4').reshape(1,128,w['frames']) for w in c['windows']]
+            add('development',xs)
+            for f in ALL:
+                add(f'crop-{f}',[np.ascontiguousarray(xs[0][:,:,:f])])
+    assert len(rows)==150
+    for r in rows:
+        y=np.concatenate([cpu.run(None,{'mel':np.fromfile(w['mel'],'<f4').reshape(1,128,w['frames'])})[0]
+                          for w in r['windows']])
+        np.save(d/('cpu-%d.npy'%r['id']),y)
+    for i in range(4):
+        durable(d/f'gpu-{i}.json',dict(cases=rows if i%2==0 else rows[::-1],
+                model=str(model),output=str(d/f'vulkan-{i}'),capture_windows=True))
+
+
+def timed(d,w2,i):
+    import numpy as np
+    rows=read(d/f'gpu-{i}.json')['cases']
+    prepared=[]
+    for r in rows:
+        windows=[]
+        for w in r['windows']:
+            assert sha(w['mel'])==w['sha256']
+            windows.append(np.fromfile(w['mel'],'<f4').reshape(1,128,w['frames']))
+        prepared.append(windows)
+    folder=d/f'npu-{i}'
+    costs=[]
+    with Resident(folder,w2) as pool:
+        for f in (800,400,500,700,100,200,300,600):
+            x=next(z for xs in prepared for z in xs if z.shape[-1]==f)
+            y=pool.encode(x)
+            for _ in range(3):
+                assert pool.encode(x).tobytes()==y.tobytes()
+        pool.counts('warm')
+        for r,windows in zip(rows,prepared):
+            start=time.perf_counter_ns()
+            y=np.concatenate([pool.encode(x) for x in windows])
+            ms=(time.perf_counter_ns()-start)*1e-6
+            assert np.isfinite(y).all()
+            np.save(folder/('%d.npy'%r['id']),y)
+            costs.append(dict(id=r['id'],total_ms=ms))
+    durable(folder/'timing.json',costs)
+
+
+def report5(d,destination):
+    import numpy as np
+    from audit_encoder_lite12_preempt import exact_bootstrap_mean
+    groups={}
+    starts=[]
+    for i in range(4):
+        rows=read(d/f'gpu-{i}.json')['cases']
+        vulkan=d/f'vulkan-{i}'
+        gpu=read(vulkan/'native.json')
+        npu=d/f'npu-{i}'
+        times=read(npu/'timing.json')
+        assert gpu['status']=='completed' and len(gpu['calls'])==len(times)==len(rows)==150
+        assert len(gpu['first_by_shape'])==8 and len(gpu['warmup'])==24
+        workers=read(npu/'workers.json')
+        starts.append(dict(npu_s=workers['startup_s'],gpu_load_ms=gpu['model_load_ms'],
+                           xrt=sum(workers['xrt'].values()),placement=gpu['placement'],
+                           gpu_growth_bytes=read(d/f'gpu-{i}/memory.json')['growth_bytes']))
+        assert sum(workers['calls'].values())==236 and not any(workers['exits'].values())
+        for row,v,t in zip(rows,gpu['calls'],times):
+            k=row['id']
+            assert k==v['id']==t['id']
+            x=np.load(npu/f'{k}.npy')
+            y=np.fromfile(vulkan/v['output_file'],'<f4').reshape(x.shape)
+            z=np.load(d/f'cpu-{k}.npy')
+            group=groups.setdefault(row['group'],{})
+            if not i:
+                group[k]=dict(npu=[],gpu=[],npu_cpu=metric(x,z),npu_gpu=metric(x,y),gpu_cpu=metric(y,z),
+                              x=hashlib.sha256(x.tobytes()).hexdigest(),y=sha(vulkan/v['output_file']))
+            item=group[k]
+            assert item['x']==hashlib.sha256(x.tobytes()).hexdigest() and item['y']==sha(vulkan/v['output_file'])
+            item['npu'].append(t['total_ms'])
+            item['gpu'].append(v['timing']['total_ms'])
+    output={}
+    for name,items in groups.items():
+        assert len(items)==6
+        a,b=[np.array([q[label] for q in items.values()]) for label in ('npu','gpu')]
+        result={}
+        for tag,values in [('npu',a),('gpu',b)]:
+            avg=values.mean(1)
+            result[tag]=dict(mean_ms=float(avg.mean()),median_ms=float(np.median(avg)),
+                p95_ms=float(np.quantile(avg,0.95)),round_means_ms=values.mean(0).tolist())
+        result.update(npu_faster_pairs=int((a<b).sum()),gpu_over_npu=float(b.mean()/a.mean()),
+                      paired_delta_ms=exact_bootstrap_mean((a-b).mean(1)))
+        for k in ('npu_cpu','npu_gpu','gpu_cpu'):
+            result[k]={}
+            for m in ('relative_l2','max_abs','mean_abs','cosine'):
+                vals=[q[k][m] for q in items.values()]
+                result[k][m]=dict(mean=float(np.mean(vals)),min=min(vals),max=max(vals))
+        output[name]=result
+    assert len(output)==25
+    from run_encoder_precision import cases
+    originals=[c for c in cases() if c['cohort']=='real']
+    for c,item in zip(originals,groups['development'].values()):
+        for key in ('x','y'):
+            files=[MID/'private/functional'/(w['key']+'.candidate.f32') if key=='x' else
+                   Path(w['references']['gpu']['path']) for w in c['windows']]
+            assert hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()==item[key]
+    durable(destination/'paired.json',dict(groups=output,rounds=starts,cases_per_group=6,
+            recording_calls_per_backend=600,windows_per_backend=816,repeated_bytes_equal=True))
+
+
+def build_gpu(d):
+    from windows import ROOT
+    subprocess.run(['cmake','-S',ROOT/'scripts/encoder_call_cost','-B',d/'build',
+                    '-DCMAKE_BUILD_TYPE=Release'],check=True)
+    subprocess.run(['cmake','--build',d/'build','-j','2'],check=True)
+
+
+def costs(d,job,w2):
+    job('prepare-data','prepare-data',w2,0,cpu=True)
+    job('build','build',w2,0,cpu=True)
+    for i in range(4):
+        for dev in (('gpu','npu') if i%2==0 else ('npu','gpu')):
+            job(f'{dev}-{i}',dev,w2,i,cpu=dev=='gpu')
+    job('paired','paired',w2,0,cpu=True)
+    return read(d/'paired.json')
+
+
+def gpu_call(d,i):
+    from run_encoder_real_profile import gpu_memory
+    from windows import ROOT
+    env=dict(os.environ,GGML_BACKEND_DL_PATH=str(ROOT/'engines/llama.cpp/build/bin'),GGML_VK_VISIBLE_DEVICES='0')
+    start=gpu_memory()
+    peak=start
+    proc=subprocess.Popen([d/'build/encoder-gpu-call-cost',d/f'gpu-{i}.json'],env=env)
+    try:
+        while proc.poll() is None:
+            peak=max(peak,gpu_memory())
+            if peak-start>3*2**30:
+                raise RuntimeError('GPU budget exceeded')
+            time.sleep(.1)
+        assert proc.returncode==0
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=15)
+        durable(d/f'gpu-{i}/memory.json',dict(growth_bytes=peak-start))
+
+
 def run(d,job,stage,source):
+    if stage=='w5-audit':
+        cfg=read(source/'launch.json')
+        assert cfg['stage']=='w5'
+        assert all(sha(source/k)==v for k,v in cfg['code'].items())
+        stats={}
+        for phase in ['prepare-data','build']+[f'{dev}-{i}' for i in range(4) for dev in ('gpu','npu')]:
+            r=read(source/phase/'resources.json')
+            assert r['exit_code']==0 and not r['remaining_processes']
+            stats[phase]={k:r[k] for k in ('peak_sampled_bytes','min_host_available_bytes','elapsed_s','exit_code')}
+        job('paired','paired',source,0,cpu=True)
+        return dict(**read(d/'paired.json'),measurement=cfg,measurement_resources=stats)
+    if stage=='w5':
+        return costs(d,job,source)
     if stage=='w4':
         job('route','route',source,0)
         job('oracle','oracle',source,0,cpu=True)
@@ -495,7 +680,17 @@ def run(d,job,stage,source):
 
 
 def child(d,action,source,f,*options):
-    if action=='route':
+    if action=='prepare-data':
+        data5(d)
+    elif action=='build':
+        build_gpu(d)
+    elif action=='gpu':
+        gpu_call(d,int(f))
+    elif action=='npu':
+        timed(d,Path(source),int(f))
+    elif action=='paired':
+        report5(Path(source) if read(d/'launch.json')['stage']=='w5-audit' else d,d)
+    elif action=='route':
         boundaries(d,Path(source))
     elif action=='oracle':
         boundary_oracle(d,Path(source))

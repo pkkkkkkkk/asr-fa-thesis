@@ -152,7 +152,8 @@ def controller(d):
             cmd = ['/bin/bash','-c','set -e; source "$1"; shift; exec "$@"','_',
                    ROOT/'npu/activate_npu.sh',root/'ryzen-1.9.0-venv/bin/python','-B',*cmd]
         durable(d/'state.json',dict(current=tag,done=list(stats)))
-        r = guarded(['prlimit','--as='+str((6 if cpu else 12)*GIB),'--core=0',*cmd],folder,
+        space = 6 if cpu and args[0]!='gpu' else 12
+        r = guarded(['prlimit','--as='+str(space*GIB),'--core=0',*cmd],folder,
                     dict(memory_enforcement='AS + sampled tree RSS',host_reserve_gib=8,
                          rss_stop_gib=4 if cpu else 8,child_timeout_s=deadline))
         assert r['exit_code']==0 and not r['remaining_processes'],tag
@@ -182,7 +183,9 @@ def main():
         shutil.copyfile(__file__,d/'windows.py')
         if stage!='w1':
             shutil.copyfile(ROOT/'scripts/window_stages.py',d/'window_stages.py')
-        durable(d/'launch.json',dict(stage=stage,source=source,code={x.name:sha(x) for x in d.glob('*.py')},
+        if stage=='w5':
+            shutil.copyfile(ROOT/'scripts/encoder_call_cost/gpu.cpp',d/'gpu.cpp')
+        durable(d/'launch.json',dict(stage=stage,source=source,code={x.name:sha(x) for x in d.iterdir() if x.is_file()},
                 head=subprocess.check_output(['git','-C',ROOT,'rev-parse','HEAD'],text=True).strip()))
         subprocess.run(['tmux','-L','asr-windows','-f','/dev/null','new-session','-d','-s',d.name,
                         '-c',str(d),'env','PYTHONPATH='+str(ROOT/'scripts'),'python3','-B',
