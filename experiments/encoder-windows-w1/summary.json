@@ -1,0 +1,521 @@
+{
+  "run": "w1-20261214T051618Z-4d76e9",
+  "stage": "w1",
+  "source": null,
+  "code": {
+    "windows.py": "695122e9f1df2dfabdf3285a4e2a40094368ca659b31f14ee9c0e5ffac6b0a7c"
+  },
+  "head": "320c0a994aed054949dfe30eb338044162a2949d",
+  "results": {
+    "100": {
+      "tokens": 13,
+      "cpu": {
+        "zero": {
+          "max_abs": 8.940696716308594e-8,
+          "mean_abs": 1.1561395157472658e-8,
+          "relative_l2": 5.513571007171522e-7,
+          "absolute_l2": 0.0000024327966402113855,
+          "reference_l2": 4.412379267532852,
+          "actual_l2": 4.412379285882384,
+          "cosine": 0.9999999999998489
+        },
+        "random": {
+          "max_abs": 1.3224780559539795e-7,
+          "mean_abs": 1.1768400408020451e-8,
+          "relative_l2": 5.772195628322727e-7,
+          "absolute_l2": 0.0000025066509935643358,
+          "reference_l2": 4.34263000592846,
+          "actual_l2": 4.342629975865827,
+          "cosine": 0.9999999999998346
+        }
+      },
+      "components": {
+        "f100_co_t12": {
+          "sha256": "f9fa9462485fcf8ffbf4a5d174007e5b4156bdc9c231852d1c07ef7e4088b45d",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.164,
+          "assignment": {
+            "all": 329,
+            "VAIML": 329
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 368,
+            "aiecompiler_time_ms": 7391,
+            "use_lite": true,
+            "egops": 5
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.25844573974609375,
+              "mean_abs": 0.01356013373130666,
+              "relative_l2": 0.02202745507507393,
+              "absolute_l2": 2.170343402500194,
+              "reference_l2": 98.5290127753403,
+              "actual_l2": 99.23308707610119,
+              "cosine": 0.9997844674174687
+            },
+            "random": {
+              "max_abs": 0.2718486785888672,
+              "mean_abs": 0.016758628745265014,
+              "relative_l2": 0.026544836578621354,
+              "absolute_l2": 2.6408918223333693,
+              "reference_l2": 99.48796687866171,
+              "actual_l2": 100.55400794727429,
+              "cosine": 0.9997082208939969
+            }
+          }
+        },
+        "f100_t12_proj": {
+          "sha256": "d1d601167b51c76e07b9ce40766a593a4f0331178da6004db277a7f9dfbaad32",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 43.747,
+          "assignment": {
+            "all": 332,
+            "VAIML": 332
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 358,
+            "aiecompiler_time_ms": 6963,
+            "use_lite": true,
+            "egops": 5
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.002662740647792816,
+              "mean_abs": 0.00042038950174496146,
+              "relative_l2": 0.019948565245821778,
+              "absolute_l2": 0.08802063607373724,
+              "reference_l2": 4.412379285882384,
+              "actual_l2": 4.450931666906736,
+              "cosine": 0.9998405905864337
+            },
+            "random": {
+              "max_abs": 0.0025604069232940674,
+              "mean_abs": 0.000444365007388989,
+              "relative_l2": 0.02113580248951079,
+              "absolute_l2": 0.09178496945492913,
+              "reference_l2": 4.342629975865827,
+              "actual_l2": 4.369702158740801,
+              "cosine": 0.9997973340613833
+            }
+          }
+        }
+      }
+    },
+    "200": {
+      "tokens": 26,
+      "cpu": {
+        "zero": {
+          "max_abs": 8.568167686462402e-8,
+          "mean_abs": 1.2586040688288536e-8,
+          "relative_l2": 5.951402953291085e-7,
+          "absolute_l2": 0.000003713703304300765,
+          "reference_l2": 6.240046814923047,
+          "actual_l2": 6.240046602323965,
+          "cosine": 0.999999999999825
+        },
+        "random": {
+          "max_abs": 5.364418029785156e-7,
+          "mean_abs": 2.080610296017172e-8,
+          "relative_l2": 0.0000015637940274566041,
+          "absolute_l2": 0.000008970335240407803,
+          "reference_l2": 5.7362639087434,
+          "actual_l2": 5.7362647728413725,
+          "cosine": 0.9999999999987894
+        }
+      },
+      "components": {
+        "f200_co_t12": {
+          "sha256": "dac799371eb37fee846d2e6e2f750358c39f60217d4eb865c93ca1ec93c67236",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.025,
+          "assignment": {
+            "all": 329,
+            "VAIML": 329
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 386,
+            "aiecompiler_time_ms": 7336,
+            "use_lite": true,
+            "egops": 9
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.31461524963378906,
+              "mean_abs": 0.013774976189149758,
+              "relative_l2": 0.02237294694602899,
+              "absolute_l2": 3.1174702117726114,
+              "reference_l2": 139.34106308359776,
+              "actual_l2": 140.12278163849132,
+              "cosine": 0.99976677072574
+            },
+            "random": {
+              "max_abs": 0.30808258056640625,
+              "mean_abs": 0.0182976146602064,
+              "relative_l2": 0.028884567328560432,
+              "absolute_l2": 4.060855442321385,
+              "reference_l2": 140.5891040751751,
+              "actual_l2": 142.101136812178,
+              "cosine": 0.999644499066961
+            }
+          }
+        },
+        "f200_t12_proj": {
+          "sha256": "520e2189439394d43709a96f62819339405255bbd6a11606a3d67a1e5ca6f192",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 44.768,
+          "assignment": {
+            "all": 332,
+            "VAIML": 332
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 374,
+            "aiecompiler_time_ms": 7268,
+            "use_lite": true,
+            "egops": 9
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.002544879913330078,
+              "mean_abs": 0.0004331884316645534,
+              "relative_l2": 0.020468730919327438,
+              "absolute_l2": 0.12772583482703267,
+              "reference_l2": 6.240046602323965,
+              "actual_l2": 6.290931101643894,
+              "cosine": 0.9998251890110711
+            },
+            "random": {
+              "max_abs": 0.012555360794067383,
+              "mean_abs": 0.0006165764148312347,
+              "relative_l2": 0.04096470195687222,
+              "absolute_l2": 0.23498437676515213,
+              "reference_l2": 5.7362647728413725,
+              "actual_l2": 5.816098757773061,
+              "cosine": 0.9992679816394956
+            }
+          }
+        }
+      }
+    },
+    "300": {
+      "tokens": 39,
+      "cpu": {
+        "zero": {
+          "max_abs": 9.499490261077881e-8,
+          "mean_abs": 1.3813792503032555e-8,
+          "relative_l2": 6.545987996391299e-7,
+          "absolute_l2": 0.000005002748391883362,
+          "reference_l2": 7.642464964251842,
+          "actual_l2": 7.642465511712106,
+          "cosine": 0.9999999999997895
+        },
+        "random": {
+          "max_abs": 2.5704503059387207e-7,
+          "mean_abs": 1.8426444028727055e-8,
+          "relative_l2": 0.0000010854356627968649,
+          "absolute_l2": 0.000007561666123168606,
+          "reference_l2": 6.966480264416872,
+          "actual_l2": 6.966480608276363,
+          "cosine": 0.9999999999994132
+        }
+      },
+      "components": {
+        "f300_co_t12": {
+          "sha256": "a2dca78ee2443706d38533107432e2d2130604161e2ec85eefb9f293b9dec5bb",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.969,
+          "assignment": {
+            "all": 329,
+            "VAIML": 329
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 410,
+            "aiecompiler_time_ms": 7743,
+            "use_lite": true,
+            "egops": 13
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.25844573974609375,
+              "mean_abs": 0.013535334792602672,
+              "relative_l2": 0.02193114737206712,
+              "absolute_l2": 3.7427094121728013,
+              "reference_l2": 170.65725512107724,
+              "actual_l2": 171.78530621943324,
+              "cosine": 0.9997827944319939
+            },
+            "random": {
+              "max_abs": 0.3966197967529297,
+              "mean_abs": 0.017170126411609744,
+              "relative_l2": 0.02708436934192347,
+              "absolute_l2": 4.677728958432012,
+              "reference_l2": 172.70953956426186,
+              "actual_l2": 174.39671819440443,
+              "cosine": 0.9996840207324666
+            }
+          }
+        },
+        "f300_t12_proj": {
+          "sha256": "c7dcde8a4e55c5e9823d93718f469f286f4f4c93fc7dcc4eb1e98a1befbef2b6",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.163,
+          "assignment": {
+            "all": 332,
+            "VAIML": 332
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 397,
+            "aiecompiler_time_ms": 7506,
+            "use_lite": true,
+            "egops": 13
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.0028080306947231293,
+              "mean_abs": 0.0004226832741165933,
+              "relative_l2": 0.02005403549598666,
+              "absolute_l2": 0.15326227464872844,
+              "reference_l2": 7.642465511712106,
+              "actual_l2": 7.710362482464832,
+              "cosine": 0.9998398052750096
+            },
+            "random": {
+              "max_abs": 0.003982147201895714,
+              "mean_abs": 0.0004968388241652796,
+              "relative_l2": 0.02577759802977738,
+              "absolute_l2": 0.1795791368023871,
+              "reference_l2": 6.966480608276363,
+              "actual_l2": 7.027647039119116,
+              "cosine": 0.9997088590890888
+            }
+          }
+        }
+      }
+    },
+    "600": {
+      "tokens": 78,
+      "cpu": {
+        "zero": {
+          "max_abs": 7.543712854385376e-8,
+          "mean_abs": 1.1727926527363216e-8,
+          "relative_l2": 5.573336605100108e-7,
+          "absolute_l2": 0.0000060237055643230074,
+          "reference_l2": 10.80807780174406,
+          "actual_l2": 10.808077517409748,
+          "cosine": 0.9999999999998441
+        },
+        "random": {
+          "max_abs": 2.2910535335540771e-7,
+          "mean_abs": 1.6284882046846132e-8,
+          "relative_l2": 9.562249887662068e-7,
+          "absolute_l2": 0.000009451880215495999,
+          "reference_l2": 9.884577716057727,
+          "actual_l2": 9.88457718305956,
+          "cosine": 0.9999999999995431
+        }
+      },
+      "components": {
+        "f600_co_t12": {
+          "sha256": "f8cfc4428a7d4868bcb52fd3b9e75d00a58274a738b6e24bfa2e522d78aa4559",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.567,
+          "assignment": {
+            "all": 329,
+            "VAIML": 329
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 482,
+            "aiecompiler_time_ms": 7733,
+            "use_lite": true,
+            "egops": 26
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.3146181106567383,
+              "mean_abs": 0.013472651336926971,
+              "relative_l2": 0.022023536414152133,
+              "absolute_l2": 5.3152880041938255,
+              "reference_l2": 241.3457995228354,
+              "actual_l2": 243.01323589793773,
+              "cosine": 0.9997828487182983
+            },
+            "random": {
+              "max_abs": 0.36675167083740234,
+              "mean_abs": 0.01689617635882384,
+              "relative_l2": 0.02656877818479288,
+              "absolute_l2": 6.4956315326912,
+              "reference_l2": 244.48363743008295,
+              "actual_l2": 246.88338476038373,
+              "cosine": 0.9996981852483321
+            }
+          }
+        },
+        "f600_t12_proj": {
+          "sha256": "e275e71dd09a38e8e64e8b6d3bb14e6fa4fbdedee7a102d656886310c571690f",
+          "xrt": {
+            "submitted": 6,
+            "completed": 6
+          },
+          "time_s": 46.151,
+          "assignment": {
+            "all": 332,
+            "VAIML": 332
+          },
+          "partition": {
+            "overlay": "rai_2x4x4.json",
+            "tp_size": 2,
+            "dp_size": 1,
+            "enable_preemption": 1,
+            "data_movement": 463,
+            "aiecompiler_time_ms": 7306,
+            "use_lite": true,
+            "egops": 25
+          },
+          "local": {
+            "zero": {
+              "max_abs": 0.0029808804392814636,
+              "mean_abs": 0.00043637781652961806,
+              "relative_l2": 0.02063200892205807,
+              "absolute_l2": 0.22299235176949314,
+              "reference_l2": 10.808077517409748,
+              "actual_l2": 10.911925990879192,
+              "cosine": 0.9998349071849152
+            },
+            "random": {
+              "max_abs": 0.006717722862958908,
+              "mean_abs": 0.0005307882189607099,
+              "relative_l2": 0.028527562966181946,
+              "absolute_l2": 0.281982897983817,
+              "reference_l2": 9.88457718305956,
+              "actual_l2": 9.981806709168398,
+              "cosine": 0.999644959674891
+            }
+          }
+        }
+      }
+    }
+  },
+  "resources": {
+    "cpu-100": {
+      "peak_sampled_bytes": 2181541888,
+      "min_host_available_bytes": 23794315264,
+      "elapsed_s": 9.862408768036403,
+      "exit_code": 0
+    },
+    "f100_co_t12": {
+      "peak_sampled_bytes": 6761869312,
+      "min_host_available_bytes": 19574292480,
+      "elapsed_s": 47.38389191403985,
+      "exit_code": 0
+    },
+    "f100_t12_proj": {
+      "peak_sampled_bytes": 6578450432,
+      "min_host_available_bytes": 19558887424,
+      "elapsed_s": 44.69047972292174,
+      "exit_code": 0
+    },
+    "cpu-200": {
+      "peak_sampled_bytes": 2578616320,
+      "min_host_available_bytes": 23288840192,
+      "elapsed_s": 9.829449616954662,
+      "exit_code": 0
+    },
+    "f200_co_t12": {
+      "peak_sampled_bytes": 6787395584,
+      "min_host_available_bytes": 19555430400,
+      "elapsed_s": 47.47265515103936,
+      "exit_code": 0
+    },
+    "f200_t12_proj": {
+      "peak_sampled_bytes": 6577455104,
+      "min_host_available_bytes": 19689033728,
+      "elapsed_s": 45.7982442980865,
+      "exit_code": 0
+    },
+    "cpu-300": {
+      "peak_sampled_bytes": 2087690240,
+      "min_host_available_bytes": 23885963264,
+      "elapsed_s": 9.84181399596855,
+      "exit_code": 0
+    },
+    "f300_co_t12": {
+      "peak_sampled_bytes": 6817308672,
+      "min_host_available_bytes": 19475189760,
+      "elapsed_s": 48.24078527104575,
+      "exit_code": 0
+    },
+    "f300_t12_proj": {
+      "peak_sampled_bytes": 6428876800,
+      "min_host_available_bytes": 19779833856,
+      "elapsed_s": 47.39089772303123,
+      "exit_code": 0
+    },
+    "cpu-600": {
+      "peak_sampled_bytes": 2167828480,
+      "min_host_available_bytes": 23730548736,
+      "elapsed_s": 12.242052527028136,
+      "exit_code": 0
+    },
+    "f600_co_t12": {
+      "peak_sampled_bytes": 6790705152,
+      "min_host_available_bytes": 19396374528,
+      "elapsed_s": 47.912958969012834,
+      "exit_code": 0
+    },
+    "f600_t12_proj": {
+      "peak_sampled_bytes": 6457180160,
+      "min_host_available_bytes": 19741057024,
+      "elapsed_s": 47.273048273986205,
+      "exit_code": 0
+    }
+  }
+}
