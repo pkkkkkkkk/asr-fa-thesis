@@ -194,7 +194,204 @@ def package_row(folder):
     return {k:sha(folder/k) for k in ('encoder.onnx','encoder_contexts.bin')}
 
 
+def model_map(w2):
+    m = read(MID/'private/plan.json')['models']['candidate']
+    extra = read(w2/'summary.json')
+    assert extra['stage']=='w2'
+    models = {}
+    for f in ALL:
+        if f in NEW:
+            path = w2/'models'/str(f)
+            expected = extra['results'][str(f)]['package']
+        else:
+            path = MID/'models'/str(f)
+            expected = {'encoder.onnx':m[str(f)]['model_sha256'],
+                        'encoder_contexts.bin':m[str(f)]['context_sha256']}
+        assert package_row(path)==expected
+        models[f] = path/'encoder.onnx'
+    return models
+
+
+def worker(conn,model,f,shared,cache):
+    import numpy as np
+    import onnxruntime as ort
+    from multiprocessing import shared_memory
+    class Strict(ort.InferenceSession):
+        def set_providers(self,providers=None,provider_options=None):
+            assert providers and 'VitisAIExecutionProvider' in providers
+            return super().set_providers(providers,provider_options)
+    shm=shared_memory.SharedMemory(name=shared)
+    try:
+        x,y=views(shm,f)
+        opts=ort.SessionOptions()
+        opts.intra_op_num_threads=opts.inter_op_num_threads=1
+        s=Strict(str(model),sess_options=opts,providers=['VitisAIExecutionProvider','CPUExecutionProvider'],
+                 provider_options=[{'cache_dir':str(cache)},{}])
+        s.disable_fallback()
+        assert s.get_inputs()[0].shape==list(x.shape) and s.get_outputs()[0].shape==list(y.shape)
+        io_bind=s.io_binding()
+        a,b=ort.OrtValue.ortvalue_from_numpy(x),ort.OrtValue.ortvalue_from_numpy(y)
+        io_bind.bind_ortvalue_input('mel',a)
+        io_bind.bind_ortvalue_output('audio_embeddings',b)
+        seq=0
+        conn.send((os.getpid(),f))
+        while True:
+            msg=conn.recv()
+            if msg is None:
+                break
+            seq+=1
+            assert msg==seq
+            s.run_with_iobinding(io_bind)
+            conn.send(seq)
+        del io_bind,a,b,s,x,y
+    finally:
+        conn.close()
+        shm.close()
+
+
+def views(shm,f):
+    import numpy as np
+    return (np.ndarray((1,128,f),dtype='<f4',buffer=shm.buf),
+            np.ndarray((13*(f//100),2048),dtype='<f4',buffer=shm.buf,offset=f*128*4))
+
+
+class Resident:
+    """A single synchronous dispatcher. One worker and split shared buffer per length."""
+    def __init__(self,folder,w2,shapes=ALL):
+        self.folder=folder
+        self.models=model_map(w2)
+        self.shapes=shapes
+        self.procs={}
+        self.conn={}
+        self.buffers={}
+        self.shm={}
+        self.calls=Counter()
+        self.stats={}
+
+    def __enter__(self):
+        import multiprocessing as mp
+        from multiprocessing import shared_memory
+        assert 'No hardware contexts running' in context(self.folder,'before')
+        ctx=mp.get_context('spawn')
+        started=time.monotonic()
+        try:
+            for f in self.shapes:
+                size=(128*f+13*(f//100)*2048)*4
+                mem=shared_memory.SharedMemory(create=True,size=size)
+                self.shm[f]=mem
+                self.buffers[f]=views(mem,f)
+                parent,child_end=ctx.Pipe()
+                self.conn[f]=parent
+                p=ctx.Process(target=worker,args=(child_end,self.models[f],f,mem.name,self.folder/f'cache-{f}'))
+                p.start()
+                self.procs[f]=p
+                child_end.close()
+                assert parent.poll(60) and parent.recv()==(p.pid,f),f
+            self.stats['startup_s']=time.monotonic()-started
+            self.counts('ready')
+            return self
+        except BaseException:
+            self.close()
+            raise
+
+    def counts(self,tag):
+        from audit_encoder_lite12_preempt import parse_worker_xrt
+        context(self.folder,tag)
+        snap={f:parse_worker_xrt(self.folder/(tag+'.txt'),p.pid) for f,p in self.procs.items()}
+        if tag=='ready':
+            self.first=snap
+        else:
+            for f in self.shapes:
+                assert snap[f]-self.first[f]==self.calls[f]*(4 if f in (100,300,400) else 5),(f,snap,self.calls)
+        self.stats['xrt']={f:snap[f]-self.first[f] for f in self.shapes}
+        self.stats['calls']=dict(self.calls)
+
+    def encode(self,x):
+        import numpy as np
+        if x.ndim!=3 or x.shape[:2]!=(1,128) or x.shape[2] not in self.buffers or x.dtype!=np.float32:
+            raise ValueError('invalid Mel interface')
+        f=x.shape[2]
+        a,b=self.buffers[f]
+        np.copyto(a,x)
+        self.calls[f]+=1
+        c=self.conn[f]
+        c.send(self.calls[f])
+        if not c.poll(30) or c.recv()!=self.calls[f]:
+            raise RuntimeError('window response mismatch')
+        return b.copy()
+
+    def close(self):
+        for c in self.conn.values():
+            try:
+                c.send(None)
+            except OSError:
+                pass
+            c.close()
+        for p in self.procs.values():
+            p.join(10)
+            if p.is_alive():
+                p.terminate()
+                p.join(10)
+        self.buffers.clear()
+        for mem in self.shm.values():
+            mem.close()
+            mem.unlink()
+        self.stats['exits']={f:p.exitcode for f,p in self.procs.items()}
+        durable(self.folder/'workers.json',self.stats)
+
+    def __exit__(self,t,exc,tb):
+        try:
+            if exc is None:
+                self.counts('end')
+        finally:
+            self.close()
+        assert not any(self.stats['exits'].values())
+        assert 'No hardware contexts running' in context(self.folder,'after')
+
+
+def resident_check(d,w2):
+    import numpy as np
+    from run_encoder_real_profile import available
+    from run_encoder_c1 import descendants
+    folder=d/'resident'
+    w1=ROOT_W/read(w2/'launch.json')['source']
+    original=read(MID/'private/plan.json')['cases']
+    tests={}
+    for f in ALL:
+        for key in ('zero','random'):
+            if f in NEW:
+                x=np.load(w1/f'cpu-{f}'/(key+'.npy'))
+                y=np.load(w2/f'full-{f}'/(key+'.npy'))
+            else:
+                w=next(c['windows'][0] for c in original if c['id']==f'synthetic-{f}-{key}')
+                assert sha(w['mel'])==w['mel_sha256']
+                x=np.fromfile(w['mel'],'<f4').reshape(1,128,f)
+                y=np.fromfile(MID/'private/functional'/(w['key']+'.candidate.f32'),'<f4')
+            tests[f,key]=x,y.tobytes()
+    samples=[]
+    with Resident(folder,w2) as pool:
+        for i in range(24):
+            order=np.random.default_rng(6548+i).permutation(ALL)
+            for f in order:
+                x,expected=tests[int(f),('zero','random')[i%2]]
+                assert pool.encode(x).tobytes()==expected
+            if i==1:
+                pool.counts('warm')
+            if i==11:
+                time.sleep(10)
+            samples.append(sum(p['rss'] for p in descendants(os.getpid()).values()))
+            assert available()>=8*2**30
+        assert len(set(p.pid for p in pool.procs.values() if p.is_alive()))==8
+    growth=max(samples[-4:])-max(samples[2:6])
+    assert growth<256*2**20
+    durable(d/'resident.json',dict(**pool.stats,rss_samples=samples,growth_bytes=growth,
+            pause_s=10,identical_calls=192,shm_bytes=sum(x.size for x in pool.shm.values())))
+
+
 def run(d,job,stage,source):
+    if stage=='w3':
+        job('resident','resident',source,0)
+        return read(d/'resident.json')
     if stage=='w2':
         assert read(source/'summary.json')['stage']=='w1'
         rows={}
@@ -209,7 +406,9 @@ def run(d,job,stage,source):
 
 
 def child(d,action,source,f,*options):
-    if action=='pack':
+    if action=='resident':
+        resident_check(d,Path(source))
+    elif action=='pack':
         pack(d,Path(source),int(f))
     elif action=='check':
         check_session(d,Path(source),int(f),*options)
