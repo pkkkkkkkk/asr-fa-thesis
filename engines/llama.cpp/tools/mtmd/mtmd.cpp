@@ -1155,6 +1155,9 @@ int32_t mtmd_tokenize(mtmd_context * ctx,
 }
 
 int32_t mtmd_encode_chunk(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
+    if (!ctx || !chunk) {
+        return 1;
+    }
     if (chunk->type == MTMD_INPUT_CHUNK_TYPE_TEXT) {
         LOG_WRN("mtmd_encode_chunk has no effect for text chunks\n");
         return 0;
@@ -1244,7 +1247,10 @@ int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * 
 }
 
 int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
-    if (ctx == nullptr || chunk == nullptr || chunk->type != MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+    if (!ctx || !chunk) {
+        return 1;
+    }
+    if (chunk->type != MTMD_INPUT_CHUNK_TYPE_AUDIO) {
         return mtmd_encode_chunk(ctx, chunk);
     }
     if (mtmd_audio_async_prefetch_enabled(ctx)) {

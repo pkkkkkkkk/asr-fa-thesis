@@ -2904,30 +2904,23 @@ private:
                             n_swa > 0);
 
                     bool has_mtmd = false;
+                    bool media_failed = false;
 
                     // check if we should process the image
                     while (slot.prompt.n_tokens() < slot.task->n_tokens() && input_tokens[slot.prompt.n_tokens()] == LLAMA_TOKEN_NULL) {
                         // process the image
                         size_t n_tokens_out = 0;
                         int32_t res = input_tokens.process_chunk(ctx_tgt, mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out, &slot.t_audio_encode_ms, ctx_dft == nullptr);
-                        if (res != 0) {
-                            if (mctx) {
-                                mtmd_audio_prefetch_cancel(mctx);
-                            }
-                            SLT_ERR(slot, "failed to process image, res = %d\n", res);
-                            send_error(slot, "failed to process image", ERROR_TYPE_SERVER);
-                            slot.release();
-                            continue;
-                        }
-
-                        if (ctx_dft) {
+                        if (res == 0 && ctx_dft) {
                             // TODO: in the future, figure out how to infuse target embeddings to the images
                             //       for now, we skip this for simplicity
                             //       maybe we simply need to call `common_speculative_process()` on the mtmd batches in the `process_chunk` above?
                             res = input_tokens.process_chunk(ctx_dft.get(), mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out, nullptr, false);
-                            if (res != 0) {
-                                GGML_ABORT("failed to process multi-modal data on draft context\n");
-                            }
+                        }
+                        if (res != 0) {
+                            SLT_ERR(slot, "failed to process media, res = %d\n", res);
+                            media_failed = true;
+                            break;
                         }
 
                         slot.n_prompt_tokens_processed += n_tokens_out;
@@ -2939,6 +2932,17 @@ private:
                         }
 
                         has_mtmd = true;
+                    }
+
+                    // release() resets task. Continue the outer slot loop, never
+                    // re-enter the media loop or cache a partially decoded prompt.
+                    if (media_failed) {
+                        mtmd_audio_prefetch_cancel(mctx);
+                        send_error(slot, "failed to process media", ERROR_TYPE_SERVER);
+                        slot.prompt_clear(true);
+                        slot.prompt.checkpoints.clear();
+                        slot.release();
+                        continue;
                     }
 
                     const int32_t n_before_user = slot.task->params.n_before_user;

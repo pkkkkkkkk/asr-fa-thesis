@@ -567,6 +567,11 @@ int32_t server_tokens::process_chunk(
         n_batch,
         true, // logits last
         &new_n_past);
+    if (result != 0) {
+        LOG_ERR("mtmd_helper_eval failed with status %d", result);
+        n_tokens_out = 0;
+        return result;
+    }
     if (audio_encode_ms && chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
         *audio_encode_ms += mtmd_get_last_audio_encode_ms();
     }
@@ -578,11 +583,6 @@ int32_t server_tokens::process_chunk(
             mtmd_get_last_audio_prefetch_hit());
     } else {
         SRV_INF("%s processed in %" PRId64 " ms\n", name, ggml_time_ms() - t0);
-    }
-    if (result != 0) {
-        LOG_ERR("mtmd_helper_eval failed with status %d", result);
-        n_tokens_out = 0;
-        return result;
     }
     n_tokens_out = cur_n_tokens;
     return 0;
