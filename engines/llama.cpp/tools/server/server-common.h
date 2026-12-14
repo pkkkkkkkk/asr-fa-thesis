@@ -228,7 +228,8 @@ public:
                 llama_pos pos,
                 int32_t seq_id,
                 size_t & n_tokens_out,
-                double * audio_encode_ms = nullptr) const;
+                double * audio_encode_ms = nullptr,
+                bool allow_prefetch = true) const;
 
     server_tokens clone() const;
 };

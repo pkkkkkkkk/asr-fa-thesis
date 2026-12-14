@@ -2909,8 +2909,11 @@ private:
                     while (slot.prompt.n_tokens() < slot.task->n_tokens() && input_tokens[slot.prompt.n_tokens()] == LLAMA_TOKEN_NULL) {
                         // process the image
                         size_t n_tokens_out = 0;
-                        int32_t res = input_tokens.process_chunk(ctx_tgt, mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out, &slot.t_audio_encode_ms);
+                        int32_t res = input_tokens.process_chunk(ctx_tgt, mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out, &slot.t_audio_encode_ms, ctx_dft == nullptr);
                         if (res != 0) {
+                            if (mctx) {
+                                mtmd_audio_prefetch_cancel(mctx);
+                            }
                             SLT_ERR(slot, "failed to process image, res = %d\n", res);
                             send_error(slot, "failed to process image", ERROR_TYPE_SERVER);
                             slot.release();
@@ -2921,7 +2924,7 @@ private:
                             // TODO: in the future, figure out how to infuse target embeddings to the images
                             //       for now, we skip this for simplicity
                             //       maybe we simply need to call `common_speculative_process()` on the mtmd batches in the `process_chunk` above?
-                            res = input_tokens.process_chunk(ctx_dft.get(), mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out);
+                            res = input_tokens.process_chunk(ctx_dft.get(), mctx, slot.prompt.n_tokens(), slot.prompt.tokens.pos_next(), slot.id, n_tokens_out, nullptr, false);
                             if (res != 0) {
                                 GGML_ABORT("failed to process multi-modal data on draft context\n");
                             }
@@ -2946,6 +2949,12 @@ private:
                         // get next token to process
                         llama_token cur_tok = input_tokens[slot.prompt.n_tokens()];
                         if (cur_tok == LLAMA_TOKEN_NULL) {
+                            if (mctx && !ctx_dft && mtmd_audio_async_prefetch_enabled(mctx) && batch.n_tokens > n_tokens_prev) {
+                                const auto & next_chunk = input_tokens.find_chunk(slot.prompt.n_tokens());
+                                if (mtmd_input_chunk_get_type(next_chunk.get()) == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+                                    mtmd_audio_prefetch_submit(mctx, next_chunk.get());
+                                }
+                            }
                             break; // end of text chunk
                         }
 

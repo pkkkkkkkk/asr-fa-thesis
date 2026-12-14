@@ -3,6 +3,7 @@
 #include "mtmd.h"
 #include "mtmd-audio.h"
 #include "mtmd-image.h"
+#include "mtmd-npu-bridge.h"
 #include "debug/mtmd-debug.h"
 
 #include "llama.h"
@@ -17,6 +18,7 @@
 #endif
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -25,11 +27,51 @@
 #include <vector>
 
 // Read immediately after the corresponding call, on the calling thread.
-static thread_local double last_audio_preprocess_ms = 0.0;
-static thread_local double last_audio_encode_ms = 0.0;
+static thread_local double  last_audio_preprocess_ms  = 0.0;
+static thread_local double  last_audio_encode_ms      = 0.0;
+static thread_local double  last_audio_encode_wait_ms = 0.0;
+static thread_local double  last_audio_encode_npu_ms  = 0.0;
+static thread_local int32_t last_audio_prefetch_hit   = 0;
 
-double mtmd_get_last_audio_preprocess_ms() { return last_audio_preprocess_ms; }
-double mtmd_get_last_audio_encode_ms() { return last_audio_encode_ms; }
+double  mtmd_get_last_audio_preprocess_ms()  { return last_audio_preprocess_ms; }
+double  mtmd_get_last_audio_encode_ms()      { return last_audio_encode_ms; }
+double  mtmd_get_last_audio_encode_wait_ms() { return last_audio_encode_wait_ms; }
+double  mtmd_get_last_audio_encode_npu_ms()  { return last_audio_encode_npu_ms; }
+int32_t mtmd_get_last_audio_prefetch_hit()   { return last_audio_prefetch_hit; }
+
+static bool env_flag_enabled_default_true(const char * name) {
+    const char * val = std::getenv(name);
+    if (val == nullptr || val[0] == '\0') {
+        return true;
+    }
+    std::string s(val);
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return !(s == "0" || s == "false" || s == "off" || s == "no");
+}
+
+static uint64_t compute_mel_fingerprint(int frames, const float * data, size_t n) {
+    uint64_t h = 14695981039346656037ULL;
+    auto mix = [&](uint64_t v) {
+        h ^= v;
+        h *= 1099511628211ULL;
+    };
+    mix(static_cast<uint64_t>(frames));
+    mix(static_cast<uint64_t>(n));
+    if (data && n > 0) {
+        const size_t step = std::max<size_t>(1, n / 64);
+        for (size_t i = 0; i < n; i += step) {
+            uint32_t bits = 0;
+            std::memcpy(&bits, &data[i], sizeof(bits));
+            mix(bits);
+        }
+        uint32_t last_bits = 0;
+        std::memcpy(&last_bits, &data[n - 1], sizeof(last_bits));
+        mix(last_bits);
+    }
+    return h;
+}
 
 // represents raw image data, layout is RGBRGBRGB...
 // length of data must be nx * ny * 3
@@ -181,13 +223,16 @@ struct mtmd_context {
 
     std::unique_ptr<mtmd_audio_preprocessor> audio_preproc;
     std::unique_ptr<mtmd_image_preprocessor> image_preproc;
+    std::unique_ptr<mtmd_npu_bridge> npu_bridge;
+    std::unique_ptr<mtmd_audio_prefetcher> audio_prefetcher;
 
     // TODO @ngxson : add timings
 
     mtmd_context(const char * mmproj_fname,
                    const llama_model * text_model,
                    const mtmd_context_params & ctx_params,
-                   bool no_alloc = false) :
+                   bool no_alloc = false,
+                   bool allow_npu_bridge = true) :
         print_timings(ctx_params.print_timings),
         n_threads    (ctx_params.n_threads),
         media_marker (ctx_params.media_marker),
@@ -221,15 +266,27 @@ struct mtmd_context {
             }
         }
 
+        const char * npu_manifest_env = allow_npu_bridge ? std::getenv("MTMD_AUDIO_NPU_MANIFEST") : nullptr;
+        const bool use_npu_audio = (npu_manifest_env != nullptr && npu_manifest_env[0] != '\0');
+        bool clip_no_alloc = no_alloc;
+        bool clip_warmup   = ctx_params.warmup;
+        if (use_npu_audio && !clip_no_alloc) {
+            auto cap = clip_get_cap(mmproj_fname);
+            if (cap.has_audio && !cap.has_vision) {
+                clip_no_alloc = true;
+                clip_warmup   = false;
+            }
+        }
+
         clip_context_params ctx_clip_params {
             /* use_gpu           */ ctx_params.use_gpu,
             /* flash_attn_type   */ mtmd_get_clip_flash_attn_type(ctx_params.flash_attn_type),
             /* image_min_tokens  */ ctx_params.image_min_tokens,
             /* image_max_tokens  */ ctx_params.image_max_tokens,
-            /* warmup            */ ctx_params.warmup,
+            /* warmup            */ clip_warmup,
             /* cb_eval           */ ctx_params.cb_eval,
             /* cb_eval_user_data */ ctx_params.cb_eval_user_data,
-            /* no_alloc          */ no_alloc,
+            /* no_alloc          */ clip_no_alloc,
         };
 
         auto res = clip_init(mmproj_fname, ctx_clip_params);
@@ -264,6 +321,31 @@ struct mtmd_context {
         }
         if (ctx_a) {
             init_audio();
+        }
+        if (use_npu_audio) {
+            if (!ctx_a) {
+                throw std::runtime_error("MTMD_AUDIO_NPU_MANIFEST is set, but mmproj has no audio encoder");
+            }
+            if (clip_get_projector_type(ctx_a) != PROJECTOR_TYPE_QWEN3A) {
+                throw std::runtime_error("MTMD_AUDIO_NPU_MANIFEST currently supports only QWEN3A audio projectors");
+            }
+            if (n_embd_clip != 2048) {
+                throw std::runtime_error(string_format(
+                    "MTMD_AUDIO_NPU_MANIFEST expects n_embd=2048, got %d", n_embd_clip));
+            }
+            auto bridge = std::make_unique<mtmd_npu_bridge>();
+            std::string err;
+            if (!bridge->init(npu_manifest_env, err)) {
+                throw std::runtime_error(string_format("failed to init NPU audio bridge: %s", err.c_str()));
+            }
+            npu_bridge = std::move(bridge);
+            const bool async_prefetch = env_flag_enabled_default_true("MTMD_AUDIO_ASYNC_PREFETCH");
+            if (async_prefetch) {
+                audio_prefetcher = std::make_unique<mtmd_audio_prefetcher>(npu_bridge.get());
+            }
+            LOG_INF("%s: NPU audio bridge ready (manifest=%s, workers=%zu, async_prefetch=%s, mmproj_no_alloc=%s)\n",
+                __func__, npu_manifest_env, npu_bridge->worker_count(),
+                async_prefetch ? "on" : "off", clip_no_alloc ? "true" : "false");
         }
     }
 
@@ -611,6 +693,8 @@ struct mtmd_context {
     }
 
     ~mtmd_context() {
+        audio_prefetcher.reset();
+        npu_bridge.reset();
         clip_free(ctx_a);
         clip_free(ctx_v);
     }
@@ -1085,7 +1169,35 @@ int32_t mtmd_encode_chunk(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
             LOG_ERR("%s: model does not support audio input\n", __func__);
             return 1;
         }
-        int n_mmproj_embd = ctx->n_embd_text;
+        if (ctx->npu_bridge && ctx->npu_bridge->is_ready()) {
+            const auto & entries = chunk->tokens_audio->batch_f32.entries;
+            if (entries.size() != 1 || !entries[0]) {
+                LOG_ERR("%s: NPU audio bridge expects exactly 1 mel window per chunk, got %zu\n", __func__, entries.size());
+                return 1;
+            }
+            const clip_image_f32 * mel = entries[0].get();
+            if (mel->ny != ctx->npu_bridge->n_mel()) {
+                LOG_ERR("%s: unexpected mel bins %d (expected %d)\n", __func__, mel->ny, ctx->npu_bridge->n_mel());
+                return 1;
+            }
+            double wall_ms = 0.0;
+            std::string err;
+            if (!ctx->npu_bridge->encode_window(mel->nx, mel->buf.data(), mel->buf.size(), ctx->image_embd_v, &wall_ms, &err)) {
+                LOG_ERR("%s: NPU audio encode failed: %s\n", __func__, err.c_str());
+                return 1;
+            }
+            const size_t expected_floats = static_cast<size_t>(chunk->tokens_audio->n_tokens) * static_cast<size_t>(ctx->npu_bridge->n_embd());
+            if (ctx->image_embd_v.size() != expected_floats) {
+                LOG_ERR("%s: NPU audio output size mismatch (%zu vs %zu)\n", __func__, ctx->image_embd_v.size(), expected_floats);
+                return 1;
+            }
+            last_audio_encode_ms      = wall_ms;
+            last_audio_encode_wait_ms = wall_ms;
+            last_audio_encode_npu_ms  = wall_ms;
+            last_audio_prefetch_hit   = 0;
+            return 0;
+        }
+        int n_mmproj_embd = ctx->n_embd_text > 0 ? ctx->n_embd_text : clip_n_mmproj_embd(ctx->ctx_a);
         ctx->image_embd_v.resize(chunk->tokens_audio->n_tokens * n_mmproj_embd);
         const int64_t encode_start = ggml_time_us();
         bool ok = clip_image_batch_encode(
@@ -1093,12 +1205,75 @@ int32_t mtmd_encode_chunk(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
             ctx->n_threads,
             &chunk->tokens_audio->batch_f32,
             ctx->image_embd_v.data());
-        last_audio_encode_ms = (ggml_time_us() - encode_start) / 1000.0;
+        last_audio_encode_ms      = (ggml_time_us() - encode_start) / 1000.0;
+        last_audio_encode_wait_ms = last_audio_encode_ms;
+        last_audio_encode_npu_ms  = 0.0;
+        last_audio_prefetch_hit   = 0;
         return ok ? 0 : 1;
     }
 
     LOG_ERR("%s: unknown chunk type %d\n", __func__, (int)chunk->type);
     return 1;
+}
+
+bool mtmd_audio_npu_enabled(const mtmd_context * ctx) {
+    return ctx != nullptr && ctx->npu_bridge != nullptr && ctx->npu_bridge->is_ready();
+}
+
+bool mtmd_audio_async_prefetch_enabled(const mtmd_context * ctx) {
+    return mtmd_audio_npu_enabled(ctx) && ctx->audio_prefetcher != nullptr;
+}
+
+int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
+    if (!mtmd_audio_async_prefetch_enabled(ctx) || chunk == nullptr || chunk->type != MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+        return 0;
+    }
+    const auto & entries = chunk->tokens_audio->batch_f32.entries;
+    if (entries.size() != 1 || !entries[0]) {
+        LOG_ERR("%s: invalid audio chunk entries (%zu)\n", __func__, entries.size());
+        return 1;
+    }
+    const clip_image_f32 * mel = entries[0].get();
+    if (mel->ny != ctx->npu_bridge->n_mel()) {
+        LOG_ERR("%s: unexpected mel bins %d\n", __func__, mel->ny);
+        return 1;
+    }
+    const uint64_t fp = compute_mel_fingerprint(mel->nx, mel->buf.data(), mel->buf.size());
+    return ctx->audio_prefetcher->submit(
+        chunk, mel->nx, mel->buf.data(), mel->buf.size(), chunk->tokens_audio->n_tokens, fp) ? 0 : 1;
+}
+
+int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * chunk) {
+    if (ctx == nullptr || chunk == nullptr || chunk->type != MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+        return mtmd_encode_chunk(ctx, chunk);
+    }
+    if (mtmd_audio_async_prefetch_enabled(ctx)) {
+        const auto & entries = chunk->tokens_audio->batch_f32.entries;
+        if (entries.size() == 1 && entries[0]) {
+            const clip_image_f32 * mel = entries[0].get();
+            const uint64_t fp = compute_mel_fingerprint(mel->nx, mel->buf.data(), mel->buf.size());
+            double wait_ms = 0.0;
+            double npu_ms  = 0.0;
+            int st = ctx->audio_prefetcher->take(chunk, fp, ctx->image_embd_v, wait_ms, npu_ms);
+            if (st == 1) {
+                last_audio_encode_ms      = wait_ms;
+                last_audio_encode_wait_ms = wait_ms;
+                last_audio_encode_npu_ms  = npu_ms;
+                last_audio_prefetch_hit   = 1;
+                return 0;
+            }
+            if (st < 0) {
+                return 1;
+            }
+        }
+    }
+    return mtmd_encode_chunk(ctx, chunk);
+}
+
+void mtmd_audio_prefetch_cancel(mtmd_context * ctx) {
+    if (ctx != nullptr && ctx->audio_prefetcher != nullptr) {
+        ctx->audio_prefetcher->cancel();
+    }
 }
 
 int32_t mtmd_encode(mtmd_context * ctx, const mtmd_image_tokens * image_tokens) {
@@ -1605,7 +1780,7 @@ std::map<ggml_backend_dev_t, size_t> mtmd_get_memory_usage(const char * mmproj_f
     auto saved_log_user_data = g_logger_state.log_callback_user_data;
     try {
         mtmd_log_set(stub_log_callback, nullptr); // suppress logging
-        ctx.reset(new mtmd_context(mmproj_fname, nullptr, ctx_params));
+        ctx.reset(new mtmd_context(mmproj_fname, nullptr, ctx_params, false, false));
         mtmd_log_set(saved_log_callback, saved_log_user_data); // restore log callback
         std::map<ggml_backend_dev_t, size_t> total_mem;
         auto merge = [&](const struct clip_ctx * c) {

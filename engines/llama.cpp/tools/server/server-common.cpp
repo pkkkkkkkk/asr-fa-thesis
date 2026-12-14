@@ -538,31 +538,53 @@ int32_t server_tokens::process_chunk(
             llama_pos pos,
             int32_t seq_id,
             size_t & n_tokens_out,
-            double * audio_encode_ms) const {
+            double * audio_encode_ms,
+            bool allow_prefetch) const {
     const auto & chunk = find_chunk(idx);
-    const char * name = mtmd_input_chunk_get_type(chunk.get()) == MTMD_INPUT_CHUNK_TYPE_IMAGE
+    const auto chunk_type = mtmd_input_chunk_get_type(chunk.get());
+    const char * name = chunk_type == MTMD_INPUT_CHUNK_TYPE_IMAGE
                         ? "image" : "audio";
     SRV_INF("processing %s...\n", name);
     int32_t n_batch = llama_n_batch(ctx);
     int64_t t0 = ggml_time_ms();
     llama_pos new_n_past; // unused for now
-    int32_t result = mtmd_helper_eval_chunk_single(mctx, ctx,
+    const size_t cur_n_tokens = mtmd_input_chunk_get_n_tokens(chunk.get());
+    const mtmd_input_chunk * next_chunk = nullptr;
+    if (allow_prefetch && mctx && mtmd_audio_async_prefetch_enabled(mctx)) {
+        const size_t next_idx = idx + cur_n_tokens;
+        if (next_idx < tokens.size() && tokens[next_idx] == LLAMA_TOKEN_NULL) {
+            const auto & cand = find_chunk(next_idx);
+            if (mtmd_input_chunk_get_type(cand.get()) == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+                next_chunk = cand.get();
+            }
+        }
+    }
+    int32_t result = mtmd_helper_eval_chunk_single_prefetch(mctx, ctx,
         chunk.get(),
+        next_chunk,
         pos,
         seq_id,
         n_batch,
         true, // logits last
         &new_n_past);
-    if (audio_encode_ms && mtmd_input_chunk_get_type(chunk.get()) == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+    if (audio_encode_ms && chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
         *audio_encode_ms += mtmd_get_last_audio_encode_ms();
     }
-    SRV_INF("%s processed in %" PRId64 " ms\n", name, ggml_time_ms() - t0);
+    if (chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO && mctx && mtmd_audio_npu_enabled(mctx)) {
+        SRV_INF("audio processed in %" PRId64 " ms (wait=%.3f ms, npu=%.3f ms, prefetch_hit=%d)\n",
+            ggml_time_ms() - t0,
+            mtmd_get_last_audio_encode_wait_ms(),
+            mtmd_get_last_audio_encode_npu_ms(),
+            mtmd_get_last_audio_prefetch_hit());
+    } else {
+        SRV_INF("%s processed in %" PRId64 " ms\n", name, ggml_time_ms() - t0);
+    }
     if (result != 0) {
         LOG_ERR("mtmd_helper_eval failed with status %d", result);
         n_tokens_out = 0;
         return result;
     }
-    n_tokens_out = mtmd_input_chunk_get_n_tokens(chunk.get());
+    n_tokens_out = cur_n_tokens;
     return 0;
 }
 

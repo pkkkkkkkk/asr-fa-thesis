@@ -77,6 +77,25 @@ MTMD_API int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
                                                bool logits_last,
                                                llama_pos * new_n_past);
 
+// works like mtmd_helper_eval_chunk_single(), with optional lookahead next_chunk
+// to asynchronously prefetch the next audio window on NPU while GPU prefills current chunk.
+MTMD_API int32_t mtmd_helper_eval_chunk_single_prefetch(mtmd_context * ctx,
+                                                        struct llama_context * lctx,
+                                                        const mtmd_input_chunk * chunk,
+                                                        const mtmd_input_chunk * next_chunk,
+                                                        llama_pos n_past,
+                                                        llama_seq_id seq_id,
+                                                        int32_t n_batch,
+                                                        bool logits_last,
+                                                        llama_pos * new_n_past);
+
+// Calling-thread telemetry from the last mtmd_helper_eval_chunks() call.
+MTMD_API int32_t mtmd_helper_get_last_eval_audio_windows(void);
+MTMD_API int32_t mtmd_helper_get_last_eval_audio_prefetch_hits(void);
+MTMD_API double  mtmd_helper_get_last_eval_audio_encode_wait_ms(void);
+MTMD_API double  mtmd_helper_get_last_eval_audio_encode_npu_ms(void);
+MTMD_API double  mtmd_helper_get_last_eval_llm_prefill_ms(void);
+
 // helper function to decode an image whose embeddings have already been calculated
 // this helper will handle batching and pre/post decoding setup (for ex. gemma 3 requires non-causal attention)
 // ret 0 on success, -1 on chunk not being a valid image chunk, 1 on decode failure

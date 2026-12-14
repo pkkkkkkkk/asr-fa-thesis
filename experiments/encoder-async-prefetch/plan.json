@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "experiment": "encoder-async-prefetch",
+  "title": "Asynchronous Cross-Device Audio Window Prefetch in mtmd-helper.cpp and llama-server (8-Process Resident midpoint NPU)",
+  "base_commit": "a0cb7ee",
+  "npu_models": {
+    "variant": "midpoint",
+    "windows_400_500_700_800_dir": "results/encoder-precision/20261213T123804Z-5df60a/models",
+    "windows_100_200_300_600_dir": "results/encoder-windows/w2-20261214T052532Z-889be9/models",
+    "resident_workers": [100, 200, 300, 400, 500, 600, 700, 800],
+    "expected_xrt_contexts": {
+      "100": 4,
+      "200": 5,
+      "300": 4,
+      "400": 4,
+      "500": 5,
+      "600": 5,
+      "700": 5,
+      "800": 5
+    },
+    "total_expected_xrt_contexts": 37
+  },
+  "build": {
+    "out_of_tree_dir": "results/build-mtmd-npu",
+    "preserve_baseline_dir": "engines/llama.cpp/build",
+    "targets": ["mtmd", "llama-server", "llama-mtmd-cli", "mtmd-async-bench"]
+  },
+  "gates": {
+    "gate_a_build_and_isolation": "Out-of-tree CMake build succeeds; baseline engines/llama.cpp/build hashes remain byte-identical.",
+    "gate_b_cpp_bridge_parity": "Direct C++ POSIX SHM + AF_UNIX bridge matches frozen W5/midpoint reference embeddings byte-for-byte across all 6 dev recordings (12 windows), and sync vs async embeddings are byte-identical with 12/12 prefetch hits.",
+    "gate_c_mtmd_helper_paired": "4-round counterbalanced 3-mode comparison (gpu-sync vs npu-sync vs npu-async) via mtmd_helper_eval_chunks() on the 6 fixed dev recordings (24 formal calls/mode, max_tokens=256, greedy temp=0).",
+    "gate_d_multiwindow_scaling": "Synthetic 1/2/3/4 x 800-frame multi-window scaling sweep (4 repeats/mode) measuring overlap efficiency vs window count.",
+    "gate_e_llama_server_e2e": "Live llama-server HTTP /v1/audio/transcriptions 2-round verification on temp port 8092 (1 server at a time, --no-cache-prompt) across gpu-sync, npu-sync, and npu-async on the 6 dev recordings."
+  },
+  "privacy_rules": [
+    "No recording filenames, stems, raw audio, Mel spectrograms, embeddings, or raw transcripts in tracked files.",
+    "All per-recording outputs and raw logs remain strictly under gitignored results/encoder-async-prefetch/ on server."
+  ]
+}

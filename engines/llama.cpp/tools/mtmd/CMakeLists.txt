@@ -9,6 +9,8 @@ add_library(mtmd
             mtmd.h
             mtmd-helper.cpp
             mtmd-helper.h
+            mtmd-npu-bridge.cpp
+            mtmd-npu-bridge.h
             clip.cpp
             clip.h
             clip-impl.h
@@ -55,6 +57,9 @@ set_target_properties(mtmd PROPERTIES
 
 target_link_libraries     (mtmd PUBLIC ggml llama)
 target_link_libraries     (mtmd PRIVATE Threads::Threads)
+if (UNIX AND NOT APPLE)
+    target_link_libraries (mtmd PRIVATE rt)
+endif()
 target_include_directories(mtmd PUBLIC  .)
 target_include_directories(mtmd PRIVATE ../..)
 target_include_directories(mtmd PRIVATE ../../vendor)

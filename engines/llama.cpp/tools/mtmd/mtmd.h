@@ -237,8 +237,19 @@ MTMD_API int32_t mtmd_encode_chunk(mtmd_context * ctx,
                                    const mtmd_input_chunk * chunk);
 
 // Calling-thread timing from the last audio tokenize/encode call (milliseconds).
-MTMD_API double mtmd_get_last_audio_preprocess_ms(void);
-MTMD_API double mtmd_get_last_audio_encode_ms(void);
+MTMD_API double  mtmd_get_last_audio_preprocess_ms(void);
+MTMD_API double  mtmd_get_last_audio_encode_ms(void);
+MTMD_API double  mtmd_get_last_audio_encode_wait_ms(void);
+MTMD_API double  mtmd_get_last_audio_encode_npu_ms(void);
+MTMD_API int32_t mtmd_get_last_audio_prefetch_hit(void);
+
+// Asynchronous cross-device audio encoder prefetch API (active when MTMD_AUDIO_NPU_MANIFEST is set
+// and MTMD_AUDIO_ASYNC_PREFETCH is not disabled).
+MTMD_API bool    mtmd_audio_npu_enabled(const mtmd_context * ctx);
+MTMD_API bool    mtmd_audio_async_prefetch_enabled(const mtmd_context * ctx);
+MTMD_API int32_t mtmd_audio_prefetch_submit(mtmd_context * ctx, const mtmd_input_chunk * chunk);
+MTMD_API int32_t mtmd_audio_prefetch_finish(mtmd_context * ctx, const mtmd_input_chunk * chunk);
+MTMD_API void    mtmd_audio_prefetch_cancel(mtmd_context * ctx);
 
 // get output embeddings from the last encode pass
 // the reading size (in bytes) is equal to:

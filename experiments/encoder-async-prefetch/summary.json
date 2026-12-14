@@ -1,0 +1,1516 @@
+{
+  "schema_version": 1,
+  "experiment": "encoder-async-prefetch",
+  "run_id": "ap-20261214T063801Z",
+  "audited": true,
+  "epistemic_scope": {
+    "dataset": "6 fixed development recordings (11.01-14.91s, 12 windows) + synthetic 1/2/3/4 x 800f scaling waveforms",
+    "caveats": [
+      "Development recordings are not an independent held-out test set and have no human ground-truth transcripts.",
+      "GPU vs NPU transcript comparison is a backend-agreement proxy, not final human-labeled WER/CER acceptance.",
+      "Synthetic scaling sweep uses synthetic waveforms with max_tokens=1 and measures prompt-eval overlap scaling only.",
+      "Baseline deployment (configs/baseline-gpu.json and engines/llama.cpp/build/) remains untouched."
+    ]
+  },
+  "gate_a_build": {
+    "out_of_tree_dir": "results/build-mtmd-npu",
+    "baseline_preserved": true,
+    "libmtmd_sha256": "122c68e77f1f7fe6ecbd9b9ed7c63cc787ef235ab40c52e94900dfb137739b8d",
+    "llama_server_sha256": "2ff7a2633ab533862db9d8399b14bd5b9575fa0a942f657b30d4ca86b4172855",
+    "mtmd_async_bench_sha256": "19e966fcd8c64aee785fd31c9b553677d4870cfe28dc7947e65dd6ba488431ef"
+  },
+  "gate_b_parity": {
+    "all_exact_frozen_midpoint": true,
+    "all_exact_sync_vs_async": true,
+    "total_windows": 12,
+    "total_async_hits": 12,
+    "bridge": {
+      "startup_s": 15.535,
+      "xrt_cmds_by_shape": {
+        "100": 16,
+        "200": 20,
+        "300": 16,
+        "400": 40,
+        "500": 30,
+        "600": 20,
+        "700": 40,
+        "800": 80
+      },
+      "xrt_cmds_total": 262,
+      "worker_calls_total": 56,
+      "after_clean": true
+    }
+  },
+  "gate_c_mtmd_helper": {
+    "rounds": 4,
+    "recordings_per_round": 6,
+    "formal_calls_per_mode": 24,
+    "audio_windows_per_mode": {
+      "gpu-sync": 48,
+      "npu-sync": 48,
+      "npu-async": 48
+    },
+    "prefetch_hits_per_mode": {
+      "gpu-sync": 0,
+      "npu-sync": 0,
+      "npu-async": 48
+    },
+    "repeat_token_deterministic": {
+      "gpu-sync": true,
+      "npu-sync": true,
+      "npu-async": true
+    },
+    "npu_sync_vs_npu_async_exact_token_calls": 24,
+    "gpu_vs_npu_transcript_proxy": {
+      "note": "Comparison of NPU midpoint ASR output against GPU Vulkan ASR output on 6 fixed dev recordings (no human ground-truth labels; proxy only).",
+      "exact_text_match_cases": 6,
+      "total_cases": 6,
+      "char_diff_rate_vs_gpu_aggregate": 0.0,
+      "per_case_char_diff_rate_sorted": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "init_ms_mean": {
+      "gpu-sync": 463.53,
+      "npu-sync": 293.21,
+      "npu-async": 311.58
+    },
+    "bench_peak_rss_mib_max": {
+      "gpu-sync": 1195.8,
+      "npu-sync": 1195.8,
+      "npu-async": 1195.8
+    },
+    "bridge_startup_s_mean": 16.128,
+    "metrics": {
+      "prompt_eval_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 270.328,
+          "median_ms": 265.533,
+          "min_case_mean_ms": 246.799,
+          "max_case_mean_ms": 300.586,
+          "all_calls_mean_ms": 270.328,
+          "round_means_ms": [
+            274.711,
+            266.773,
+            271.211,
+            268.618
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 182.55,
+          "median_ms": 182.103,
+          "min_case_mean_ms": 169.674,
+          "max_case_mean_ms": 195.758,
+          "all_calls_mean_ms": 182.55,
+          "round_means_ms": [
+            185.767,
+            181.08,
+            185.322,
+            178.034
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 182.697,
+          "median_ms": 183.602,
+          "min_case_mean_ms": 167.402,
+          "max_case_mean_ms": 196.674,
+          "all_calls_mean_ms": 182.697,
+          "round_means_ms": [
+            177.629,
+            190.229,
+            176.261,
+            186.669
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 0.146,
+            "pct_change": 0.08,
+            "speedup_b_over_a": 0.9992,
+            "a_faster_pairs": 13,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 0.146,
+              "lower": -2.694,
+              "upper": 2.683,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -87.631,
+            "pct_change": -32.42,
+            "speedup_b_over_a": 1.4797,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -87.631,
+              "lower": -96.64,
+              "upper": -79.19,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -87.778,
+            "pct_change": -32.47,
+            "speedup_b_over_a": 1.4808,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -87.778,
+              "lower": -97.178,
+              "upper": -78.786,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "audio_encode_wait_ms": {
+        "gpu-sync": {
+          "mean_ms": 209.397,
+          "median_ms": 205.91,
+          "min_case_mean_ms": 198.228,
+          "max_case_mean_ms": 224.856,
+          "all_calls_mean_ms": 209.398,
+          "round_means_ms": [
+            211.525,
+            207.666,
+            209.749,
+            208.65
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 84.539,
+          "median_ms": 82.87,
+          "min_case_mean_ms": 80.427,
+          "max_case_mean_ms": 91.557,
+          "all_calls_mean_ms": 84.539,
+          "round_means_ms": [
+            82.943,
+            87.898,
+            82.191,
+            85.124
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 81.324,
+          "median_ms": 79.565,
+          "min_case_mean_ms": 76.083,
+          "max_case_mean_ms": 88.703,
+          "all_calls_mean_ms": 81.324,
+          "round_means_ms": [
+            83.173,
+            80.64,
+            82.536,
+            78.947
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -3.215,
+            "pct_change": -3.8,
+            "speedup_b_over_a": 1.0395,
+            "a_faster_pairs": 17,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -3.215,
+              "lower": -4.573,
+              "upper": -1.975,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -128.073,
+            "pct_change": -61.16,
+            "speedup_b_over_a": 2.5749,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -128.073,
+              "lower": -132.961,
+              "upper": -123.521,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -124.859,
+            "pct_change": -59.63,
+            "speedup_b_over_a": 2.4769,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -124.859,
+              "lower": -130.453,
+              "upper": -119.438,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "audio_encode_npu_ms": {
+        "gpu-sync": {
+          "mean_ms": 0.0,
+          "median_ms": 0.0,
+          "min_case_mean_ms": 0.0,
+          "max_case_mean_ms": 0.0,
+          "all_calls_mean_ms": 0.0,
+          "round_means_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 84.539,
+          "median_ms": 82.87,
+          "min_case_mean_ms": 80.427,
+          "max_case_mean_ms": 91.557,
+          "all_calls_mean_ms": 84.539,
+          "round_means_ms": [
+            82.943,
+            87.898,
+            82.191,
+            85.124
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 84.635,
+          "median_ms": 82.985,
+          "min_case_mean_ms": 79.252,
+          "max_case_mean_ms": 91.753,
+          "all_calls_mean_ms": 84.635,
+          "round_means_ms": [
+            86.374,
+            84.504,
+            85.534,
+            82.127
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 0.096,
+            "pct_change": 0.11,
+            "speedup_b_over_a": 0.9989,
+            "a_faster_pairs": 10,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 0.096,
+              "lower": -1.324,
+              "upper": 1.337,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": 84.635,
+            "pct_change": 0.0,
+            "speedup_b_over_a": 0.0,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 84.635,
+              "lower": 80.789,
+              "upper": 88.704,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": 84.539,
+            "pct_change": 0.0,
+            "speedup_b_over_a": 0.0,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 84.539,
+              "lower": 81.25,
+              "upper": 88.078,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "llm_prefill_ms": {
+        "gpu-sync": {
+          "mean_ms": 60.638,
+          "median_ms": 59.339,
+          "min_case_mean_ms": 48.276,
+          "max_case_mean_ms": 75.413,
+          "all_calls_mean_ms": 60.638,
+          "round_means_ms": [
+            62.859,
+            58.844,
+            61.166,
+            59.683
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 97.508,
+          "median_ms": 97.08,
+          "min_case_mean_ms": 88.734,
+          "max_case_mean_ms": 106.803,
+          "all_calls_mean_ms": 97.508,
+          "round_means_ms": [
+            102.368,
+            92.686,
+            102.617,
+            92.359
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 101.011,
+          "median_ms": 101.304,
+          "min_case_mean_ms": 90.903,
+          "max_case_mean_ms": 111.647,
+          "all_calls_mean_ms": 101.011,
+          "round_means_ms": [
+            94.074,
+            109.19,
+            93.386,
+            107.397
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 3.504,
+            "pct_change": 3.59,
+            "speedup_b_over_a": 0.9653,
+            "a_faster_pairs": 12,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 3.504,
+              "lower": 1.732,
+              "upper": 5.268,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": 40.373,
+            "pct_change": 66.58,
+            "speedup_b_over_a": 0.6003,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 40.373,
+              "lower": 36.082,
+              "upper": 44.239,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": 36.87,
+            "pct_change": 60.8,
+            "speedup_b_over_a": 0.6219,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 36.87,
+              "lower": 32.77,
+              "upper": 40.347,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "overlap_hidden_ms": {
+        "gpu-sync": {
+          "mean_ms": 0.0,
+          "median_ms": 0.0,
+          "min_case_mean_ms": 0.0,
+          "max_case_mean_ms": 0.0,
+          "all_calls_mean_ms": 0.0,
+          "round_means_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 0.0,
+          "median_ms": 0.0,
+          "min_case_mean_ms": 0.0,
+          "max_case_mean_ms": 0.0,
+          "all_calls_mean_ms": 0.0,
+          "round_means_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 3.311,
+          "median_ms": 3.269,
+          "min_case_mean_ms": 3.041,
+          "max_case_mean_ms": 3.754,
+          "all_calls_mean_ms": 3.311,
+          "round_means_ms": [
+            3.201,
+            3.864,
+            2.998,
+            3.18
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 3.311,
+            "pct_change": 0.0,
+            "speedup_b_over_a": 0.0,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 3.311,
+              "lower": 3.12,
+              "upper": 3.524,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": 3.311,
+            "pct_change": 0.0,
+            "speedup_b_over_a": 0.0,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 3.311,
+              "lower": 3.12,
+              "upper": 3.524,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": 0.0,
+            "pct_change": 0.0,
+            "speedup_b_over_a": null,
+            "a_faster_pairs": 0,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 0.0,
+              "lower": 0.0,
+              "upper": 0.0,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "tokenize_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 11.472,
+          "median_ms": 10.989,
+          "min_case_mean_ms": 8.977,
+          "max_case_mean_ms": 14.432,
+          "all_calls_mean_ms": 11.472,
+          "round_means_ms": [
+            10.817,
+            12.287,
+            12.213,
+            10.572
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 11.166,
+          "median_ms": 10.806,
+          "min_case_mean_ms": 9.54,
+          "max_case_mean_ms": 12.879,
+          "all_calls_mean_ms": 11.166,
+          "round_means_ms": [
+            10.97,
+            11.211,
+            10.927,
+            11.557
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 10.737,
+          "median_ms": 10.356,
+          "min_case_mean_ms": 9.372,
+          "max_case_mean_ms": 12.67,
+          "all_calls_mean_ms": 10.737,
+          "round_means_ms": [
+            10.924,
+            10.906,
+            10.427,
+            10.689
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -0.43,
+            "pct_change": -3.85,
+            "speedup_b_over_a": 1.04,
+            "a_faster_pairs": 19,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -0.43,
+              "lower": -0.81,
+              "upper": -0.091,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -0.736,
+            "pct_change": -6.41,
+            "speedup_b_over_a": 1.0685,
+            "a_faster_pairs": 12,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -0.736,
+              "lower": -1.54,
+              "upper": -0.023,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -0.306,
+            "pct_change": -2.67,
+            "speedup_b_over_a": 1.0274,
+            "a_faster_pairs": 10,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -0.306,
+              "lower": -0.881,
+              "upper": 0.175,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "decode_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 396.04,
+          "median_ms": 382.398,
+          "min_case_mean_ms": 360.649,
+          "max_case_mean_ms": 453.918,
+          "all_calls_mean_ms": 396.04,
+          "round_means_ms": [
+            389.541,
+            396.005,
+            401.958,
+            396.656
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 399.369,
+          "median_ms": 392.354,
+          "min_case_mean_ms": 358.464,
+          "max_case_mean_ms": 442.02,
+          "all_calls_mean_ms": 399.369,
+          "round_means_ms": [
+            405.727,
+            408.308,
+            386.536,
+            396.903
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 391.225,
+          "median_ms": 376.818,
+          "min_case_mean_ms": 359.343,
+          "max_case_mean_ms": 451.03,
+          "all_calls_mean_ms": 391.225,
+          "round_means_ms": [
+            396.123,
+            385.768,
+            388.595,
+            394.415
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -8.143,
+            "pct_change": -2.04,
+            "speedup_b_over_a": 1.0208,
+            "a_faster_pairs": 15,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -8.143,
+              "lower": -15.139,
+              "upper": 0.039,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -4.815,
+            "pct_change": -1.22,
+            "speedup_b_over_a": 1.0123,
+            "a_faster_pairs": 18,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -4.815,
+              "lower": -10.122,
+              "upper": -1.47,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": 3.329,
+            "pct_change": 0.84,
+            "speedup_b_over_a": 0.9917,
+            "a_faster_pairs": 13,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 3.329,
+              "lower": -7.889,
+              "upper": 13.373,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "total_asr_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 677.841,
+          "median_ms": 676.834,
+          "min_case_mean_ms": 630.587,
+          "max_case_mean_ms": 745.215,
+          "all_calls_mean_ms": 677.841,
+          "round_means_ms": [
+            675.069,
+            675.065,
+            685.383,
+            675.846
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 593.085,
+          "median_ms": 578.498,
+          "min_case_mean_ms": 566.581,
+          "max_case_mean_ms": 643.498,
+          "all_calls_mean_ms": 593.085,
+          "round_means_ms": [
+            602.465,
+            600.599,
+            582.785,
+            586.494
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 584.659,
+          "median_ms": 567.938,
+          "min_case_mean_ms": 550.332,
+          "max_case_mean_ms": 654.154,
+          "all_calls_mean_ms": 584.659,
+          "round_means_ms": [
+            584.675,
+            586.904,
+            575.282,
+            591.773
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -8.427,
+            "pct_change": -1.42,
+            "speedup_b_over_a": 1.0144,
+            "a_faster_pairs": 15,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -8.427,
+              "lower": -17.155,
+              "upper": 1.193,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -93.182,
+            "pct_change": -13.75,
+            "speedup_b_over_a": 1.1594,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -93.182,
+              "lower": -106.671,
+              "upper": -82.186,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -84.755,
+            "pct_change": -12.5,
+            "speedup_b_over_a": 1.1429,
+            "a_faster_pairs": 24,
+            "total_pairs": 24,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -84.755,
+              "lower": -103.907,
+              "upper": -67.474,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      }
+    }
+  },
+  "gate_d_synthetic_scaling": {
+    "bridge": {
+      "startup_s": 16.047,
+      "xrt_cmds_by_shape": {
+        "100": 16,
+        "200": 20,
+        "300": 16,
+        "400": 16,
+        "500": 20,
+        "600": 20,
+        "700": 20,
+        "800": 680
+      },
+      "xrt_cmds_total": 808,
+      "worker_calls_total": 164,
+      "after_clean": true
+    },
+    "by_windows": {
+      "w1": {
+        "gpu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 175.833,
+          "audio_encode_wait_mean_ms": 97.284,
+          "audio_encode_npu_mean_ms": 0.0,
+          "llm_prefill_mean_ms": 78.32,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 4
+        },
+        "npu-serial": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 121.573,
+          "audio_encode_wait_mean_ms": 42.552,
+          "audio_encode_npu_mean_ms": 42.552,
+          "llm_prefill_mean_ms": 78.74,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 4
+        },
+        "npu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 122.365,
+          "audio_encode_wait_mean_ms": 46.881,
+          "audio_encode_npu_mean_ms": 46.881,
+          "llm_prefill_mean_ms": 75.142,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 4
+        },
+        "npu-async": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 121.783,
+          "audio_encode_wait_mean_ms": 46.982,
+          "audio_encode_npu_mean_ms": 48.371,
+          "llm_prefill_mean_ms": 74.581,
+          "overlap_hidden_mean_ms": 1.388,
+          "prefetch_hits_total": 4,
+          "windows_total": 4
+        },
+        "deltas": {
+          "npu_async_vs_npu_sync_prompt_ms": -0.582,
+          "npu_async_vs_npu_sync_prompt_pct": -0.48,
+          "npu_async_vs_gpu_sync_prompt_ms": -54.05,
+          "npu_async_vs_gpu_sync_prompt_pct": -30.74,
+          "npu_hidden_fraction_of_npu_time": 0.0287,
+          "npu_sync_vs_npu_serial_prompt_ms": 0.792,
+          "npu_async_vs_npu_serial_prompt_ms": 0.21,
+          "npu_async_vs_npu_serial_prompt_pct": 0.17
+        }
+      },
+      "w2": {
+        "gpu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 302.369,
+          "audio_encode_wait_mean_ms": 228.731,
+          "audio_encode_npu_mean_ms": 0.0,
+          "llm_prefill_mean_ms": 73.379,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 8
+        },
+        "npu-serial": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 212.269,
+          "audio_encode_wait_mean_ms": 93.627,
+          "audio_encode_npu_mean_ms": 93.627,
+          "llm_prefill_mean_ms": 118.16,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 8
+        },
+        "npu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 197.842,
+          "audio_encode_wait_mean_ms": 91.915,
+          "audio_encode_npu_mean_ms": 91.915,
+          "llm_prefill_mean_ms": 105.345,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 8
+        },
+        "npu-async": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 192.701,
+          "audio_encode_wait_mean_ms": 87.638,
+          "audio_encode_npu_mean_ms": 91.124,
+          "llm_prefill_mean_ms": 104.641,
+          "overlap_hidden_mean_ms": 3.486,
+          "prefetch_hits_total": 8,
+          "windows_total": 8
+        },
+        "deltas": {
+          "npu_async_vs_npu_sync_prompt_ms": -5.141,
+          "npu_async_vs_npu_sync_prompt_pct": -2.6,
+          "npu_async_vs_gpu_sync_prompt_ms": -109.668,
+          "npu_async_vs_gpu_sync_prompt_pct": -36.27,
+          "npu_hidden_fraction_of_npu_time": 0.0383,
+          "npu_sync_vs_npu_serial_prompt_ms": -14.427,
+          "npu_async_vs_npu_serial_prompt_ms": -19.568,
+          "npu_async_vs_npu_serial_prompt_pct": -9.22
+        }
+      },
+      "w3": {
+        "gpu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 438.953,
+          "audio_encode_wait_mean_ms": 363.629,
+          "audio_encode_npu_mean_ms": 0.0,
+          "llm_prefill_mean_ms": 74.992,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 12
+        },
+        "npu-serial": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 285.372,
+          "audio_encode_wait_mean_ms": 134.511,
+          "audio_encode_npu_mean_ms": 134.511,
+          "llm_prefill_mean_ms": 150.146,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 12
+        },
+        "npu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 273.5,
+          "audio_encode_wait_mean_ms": 146.05,
+          "audio_encode_npu_mean_ms": 146.05,
+          "llm_prefill_mean_ms": 126.565,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 12
+        },
+        "npu-async": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 268.618,
+          "audio_encode_wait_mean_ms": 97.65,
+          "audio_encode_npu_mean_ms": 138.64,
+          "llm_prefill_mean_ms": 170.388,
+          "overlap_hidden_mean_ms": 40.991,
+          "prefetch_hits_total": 12,
+          "windows_total": 12
+        },
+        "deltas": {
+          "npu_async_vs_npu_sync_prompt_ms": -4.882,
+          "npu_async_vs_npu_sync_prompt_pct": -1.79,
+          "npu_async_vs_gpu_sync_prompt_ms": -170.335,
+          "npu_async_vs_gpu_sync_prompt_pct": -38.8,
+          "npu_hidden_fraction_of_npu_time": 0.2957,
+          "npu_sync_vs_npu_serial_prompt_ms": -11.872,
+          "npu_async_vs_npu_serial_prompt_ms": -16.754,
+          "npu_async_vs_npu_serial_prompt_pct": -5.87
+        }
+      },
+      "w4": {
+        "gpu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 577.892,
+          "audio_encode_wait_mean_ms": 500.397,
+          "audio_encode_npu_mean_ms": 0.0,
+          "llm_prefill_mean_ms": 77.047,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 16
+        },
+        "npu-serial": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 366.175,
+          "audio_encode_wait_mean_ms": 179.143,
+          "audio_encode_npu_mean_ms": 179.143,
+          "llm_prefill_mean_ms": 186.247,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 16
+        },
+        "npu-sync": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 344.458,
+          "audio_encode_wait_mean_ms": 196.21,
+          "audio_encode_npu_mean_ms": 196.21,
+          "llm_prefill_mean_ms": 147.123,
+          "overlap_hidden_mean_ms": 0.0,
+          "prefetch_hits_total": 0,
+          "windows_total": 16
+        },
+        "npu-async": {
+          "repeats": 4,
+          "prompt_eval_mean_ms": 341.848,
+          "audio_encode_wait_mean_ms": 94.667,
+          "audio_encode_npu_mean_ms": 183.934,
+          "llm_prefill_mean_ms": 246.439,
+          "overlap_hidden_mean_ms": 89.268,
+          "prefetch_hits_total": 16,
+          "windows_total": 16
+        },
+        "deltas": {
+          "npu_async_vs_npu_sync_prompt_ms": -2.61,
+          "npu_async_vs_npu_sync_prompt_pct": -0.76,
+          "npu_async_vs_gpu_sync_prompt_ms": -236.044,
+          "npu_async_vs_gpu_sync_prompt_pct": -40.85,
+          "npu_hidden_fraction_of_npu_time": 0.4853,
+          "npu_sync_vs_npu_serial_prompt_ms": -21.717,
+          "npu_async_vs_npu_serial_prompt_ms": -24.327,
+          "npu_async_vs_npu_serial_prompt_pct": -6.64
+        }
+      }
+    }
+  },
+  "gate_e_llama_server": {
+    "rounds": 2,
+    "formal_calls_per_mode": 12,
+    "startup_s": {
+      "gpu-sync": 1.016,
+      "npu-sync": 0.768,
+      "npu-async": 0.753
+    },
+    "peak_rss_mib": {
+      "gpu-sync": 483.3,
+      "npu-sync": 462.2,
+      "npu-async": 463.6
+    },
+    "npu_sync_vs_npu_async_exact_text_calls": 12,
+    "server_log_npu_chunks_total": {
+      "npu-sync": 26,
+      "npu-async": 26
+    },
+    "server_log_npu_prefetch_hits_total": {
+      "npu-sync": 0,
+      "npu-async": 26
+    },
+    "bridge": {
+      "startup_s": 16.111,
+      "xrt_cmds_by_shape": {
+        "100": 16,
+        "200": 20,
+        "300": 16,
+        "400": 72,
+        "500": 40,
+        "600": 20,
+        "700": 60,
+        "800": 150
+      },
+      "xrt_cmds_total": 394,
+      "worker_calls_total": 84,
+      "after_clean": true
+    },
+    "metrics": {
+      "http_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 691.995,
+          "median_ms": 690.558,
+          "min_case_mean_ms": 622.519,
+          "max_case_mean_ms": 769.416,
+          "all_calls_mean_ms": 691.995,
+          "round_means_ms": [
+            694.706,
+            689.284
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 590.193,
+          "median_ms": 583.988,
+          "min_case_mean_ms": 544.032,
+          "max_case_mean_ms": 647.938,
+          "all_calls_mean_ms": 590.193,
+          "round_means_ms": [
+            599.595,
+            580.792
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 594.267,
+          "median_ms": 589.778,
+          "min_case_mean_ms": 542.876,
+          "max_case_mean_ms": 666.657,
+          "all_calls_mean_ms": 594.267,
+          "round_means_ms": [
+            576.293,
+            612.24
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 4.073,
+            "pct_change": 0.69,
+            "speedup_b_over_a": 0.9931,
+            "a_faster_pairs": 7,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 4.073,
+              "lower": -14.71,
+              "upper": 22.966,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -97.728,
+            "pct_change": -14.12,
+            "speedup_b_over_a": 1.1645,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -97.728,
+              "lower": -105.372,
+              "upper": -89.132,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -101.801,
+            "pct_change": -14.71,
+            "speedup_b_over_a": 1.1725,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -101.801,
+              "lower": -127.435,
+              "upper": -77.288,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "prompt_ms": {
+        "gpu-sync": {
+          "mean_ms": 292.48,
+          "median_ms": 291.954,
+          "min_case_mean_ms": 266.978,
+          "max_case_mean_ms": 318.072,
+          "all_calls_mean_ms": 292.48,
+          "round_means_ms": [
+            294.691,
+            290.27
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 203.435,
+          "median_ms": 201.589,
+          "min_case_mean_ms": 188.723,
+          "max_case_mean_ms": 221.128,
+          "all_calls_mean_ms": 203.435,
+          "round_means_ms": [
+            208.838,
+            198.032
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 195.836,
+          "median_ms": 194.71,
+          "min_case_mean_ms": 181.161,
+          "max_case_mean_ms": 215.536,
+          "all_calls_mean_ms": 195.836,
+          "round_means_ms": [
+            193.313,
+            198.359
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -7.599,
+            "pct_change": -3.74,
+            "speedup_b_over_a": 1.0388,
+            "a_faster_pairs": 10,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -7.599,
+              "lower": -10.733,
+              "upper": -4.557,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -96.644,
+            "pct_change": -33.04,
+            "speedup_b_over_a": 1.4935,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -96.644,
+              "lower": -103.709,
+              "upper": -88.762,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -89.045,
+            "pct_change": -30.44,
+            "speedup_b_over_a": 1.4377,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -89.045,
+              "lower": -95.7,
+              "upper": -82.176,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "audio_encode_ms": {
+        "gpu-sync": {
+          "mean_ms": 212.429,
+          "median_ms": 209.274,
+          "min_case_mean_ms": 201.251,
+          "max_case_mean_ms": 227.688,
+          "all_calls_mean_ms": 212.429,
+          "round_means_ms": [
+            214.07,
+            210.788
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 83.5,
+          "median_ms": 81.443,
+          "min_case_mean_ms": 80.357,
+          "max_case_mean_ms": 89.026,
+          "all_calls_mean_ms": 83.5,
+          "round_means_ms": [
+            82.782,
+            84.217
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 83.649,
+          "median_ms": 81.72,
+          "min_case_mean_ms": 75.832,
+          "max_case_mean_ms": 97.736,
+          "all_calls_mean_ms": 83.649,
+          "round_means_ms": [
+            81.153,
+            86.146
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 0.15,
+            "pct_change": 0.18,
+            "speedup_b_over_a": 0.9982,
+            "a_faster_pairs": 7,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 0.15,
+              "lower": -2.97,
+              "upper": 3.927,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -128.779,
+            "pct_change": -60.62,
+            "speedup_b_over_a": 2.5395,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -128.779,
+              "lower": -132.806,
+              "upper": -124.46,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -128.929,
+            "pct_change": -60.69,
+            "speedup_b_over_a": 2.5441,
+            "a_faster_pairs": 12,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -128.929,
+              "lower": -134.653,
+              "upper": -123.646,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "text_prefill_wall_ms": {
+        "gpu-sync": {
+          "mean_ms": 80.051,
+          "median_ms": 80.8,
+          "min_case_mean_ms": 65.727,
+          "max_case_mean_ms": 93.558,
+          "all_calls_mean_ms": 80.051,
+          "round_means_ms": [
+            80.621,
+            79.482
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 119.935,
+          "median_ms": 119.556,
+          "min_case_mean_ms": 108.366,
+          "max_case_mean_ms": 133.013,
+          "all_calls_mean_ms": 119.935,
+          "round_means_ms": [
+            126.056,
+            113.815
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 112.187,
+          "median_ms": 112.05,
+          "min_case_mean_ms": 104.513,
+          "max_case_mean_ms": 121.468,
+          "all_calls_mean_ms": 112.187,
+          "round_means_ms": [
+            112.16,
+            112.214
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": -7.749,
+            "pct_change": -6.46,
+            "speedup_b_over_a": 1.0691,
+            "a_faster_pairs": 8,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -7.749,
+              "lower": -11.004,
+              "upper": -4.751,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": 32.135,
+            "pct_change": 40.14,
+            "speedup_b_over_a": 0.7136,
+            "a_faster_pairs": 0,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 32.135,
+              "lower": 28.682,
+              "upper": 35.843,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": 39.884,
+            "pct_change": 49.82,
+            "speedup_b_over_a": 0.6675,
+            "a_faster_pairs": 0,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 39.884,
+              "lower": 37.267,
+              "upper": 42.622,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      },
+      "predicted_ms": {
+        "gpu-sync": {
+          "mean_ms": 384.734,
+          "median_ms": 381.066,
+          "min_case_mean_ms": 342.146,
+          "max_case_mean_ms": 446.776,
+          "all_calls_mean_ms": 384.734,
+          "round_means_ms": [
+            385.397,
+            384.071
+          ]
+        },
+        "npu-sync": {
+          "mean_ms": 371.927,
+          "median_ms": 365.223,
+          "min_case_mean_ms": 335.734,
+          "max_case_mean_ms": 422.05,
+          "all_calls_mean_ms": 371.927,
+          "round_means_ms": [
+            375.364,
+            368.491
+          ]
+        },
+        "npu-async": {
+          "mean_ms": 383.208,
+          "median_ms": 378.831,
+          "min_case_mean_ms": 341.924,
+          "max_case_mean_ms": 448.952,
+          "all_calls_mean_ms": 383.208,
+          "round_means_ms": [
+            368.41,
+            398.006
+          ]
+        },
+        "paired": {
+          "npu_async_vs_npu_sync": {
+            "delta_mean_ms": 11.281,
+            "pct_change": 3.03,
+            "speedup_b_over_a": 0.9706,
+            "a_faster_pairs": 3,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": 11.281,
+              "lower": -7.45,
+              "upper": 32.983,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_async_vs_gpu_sync": {
+            "delta_mean_ms": -1.526,
+            "pct_change": -0.4,
+            "speedup_b_over_a": 1.004,
+            "a_faster_pairs": 7,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -1.526,
+              "lower": -3.36,
+              "upper": 0.31,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          },
+          "npu_sync_vs_gpu_sync": {
+            "delta_mean_ms": -12.807,
+            "pct_change": -3.33,
+            "speedup_b_over_a": 1.0344,
+            "a_faster_pairs": 10,
+            "total_pairs": 12,
+            "exact_bootstrap_case_delta_ms": {
+              "independent_units": 6,
+              "resamples": 46656,
+              "confidence": 0.95,
+              "estimate": -12.806,
+              "lower": -34.134,
+              "upper": 6.366,
+              "method": "exact recording-paired percentile bootstrap with replacement; linear quantiles"
+            }
+          }
+        }
+      }
+    }
+  },
+  "xrt_verified_sessions": 7,
+  "all_xrt_teardowns_clean": true
+}

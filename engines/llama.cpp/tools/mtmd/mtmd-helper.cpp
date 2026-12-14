@@ -314,9 +314,22 @@ int32_t mtmd_helper_decode_image_chunk(
     return 0;
 }
 
-int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
+static thread_local int32_t last_eval_audio_windows       = 0;
+static thread_local int32_t last_eval_audio_prefetch_hits = 0;
+static thread_local double  last_eval_audio_encode_wait_ms = 0.0;
+static thread_local double  last_eval_audio_encode_npu_ms  = 0.0;
+static thread_local double  last_eval_llm_prefill_ms       = 0.0;
+
+int32_t mtmd_helper_get_last_eval_audio_windows(void)        { return last_eval_audio_windows; }
+int32_t mtmd_helper_get_last_eval_audio_prefetch_hits(void)  { return last_eval_audio_prefetch_hits; }
+double  mtmd_helper_get_last_eval_audio_encode_wait_ms(void) { return last_eval_audio_encode_wait_ms; }
+double  mtmd_helper_get_last_eval_audio_encode_npu_ms(void)  { return last_eval_audio_encode_npu_ms; }
+double  mtmd_helper_get_last_eval_llm_prefill_ms(void)       { return last_eval_llm_prefill_ms; }
+
+int32_t mtmd_helper_eval_chunk_single_prefetch(mtmd_context * ctx,
         struct llama_context * lctx,
         const mtmd_input_chunk * chunk,
+        const mtmd_input_chunk * next_chunk,
         llama_pos n_past,
         llama_seq_id seq_id,
         int32_t n_batch,
@@ -326,10 +339,16 @@ int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
     int32_t ret;
     llama_batch text_batch = llama_batch_init(n_batch, 0, 1);
     auto chunk_type = mtmd_input_chunk_get_type(chunk);
+    const bool async_audio = mtmd_audio_async_prefetch_enabled(ctx);
+    const bool next_is_audio = (next_chunk != nullptr
+                                && mtmd_input_chunk_get_type(next_chunk) == MTMD_INPUT_CHUNK_TYPE_AUDIO);
 
     if (chunk_type == MTMD_INPUT_CHUNK_TYPE_TEXT) {
         size_t n_tokens;
         const auto tokens = mtmd_input_chunk_get_tokens_text(chunk, &n_tokens);
+        if (async_audio && next_is_audio && n_tokens > 0) {
+            mtmd_audio_prefetch_submit(ctx, next_chunk);
+        }
         // LOG_INF("decoding text chunk, n_tokens = %zu\n", n_tokens);
         size_t i = 0;
         while (i < n_tokens) { // split into batches
@@ -348,7 +367,9 @@ int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
             if (logits_last && is_last_token) {
                 text_batch.logits[text_batch.n_tokens - 1] = true;
             }
+            const int64_t t_dec0 = ggml_time_us();
             ret = llama_decode(lctx, text_batch);
+            last_eval_llm_prefill_ms += (ggml_time_us() - t_dec0) / 1000.0;
             if (ret != 0) {
                 LOG_ERR("failed to decode text\n");
                 llama_batch_free(text_batch);
@@ -363,17 +384,38 @@ int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
 
         LOG_INF("encoding %s slice...\n", name);
 
-        ret = mtmd_encode_chunk(ctx, chunk);
-        if (ret != 0) {
-            LOG_ERR("failed to encode %s slice\n", name);
-            llama_batch_free(text_batch);
-            return ret;
+        if (chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO && async_audio) {
+            ret = mtmd_audio_prefetch_finish(ctx, chunk);
+            if (ret != 0) {
+                LOG_ERR("failed to encode %s slice\n", name);
+                llama_batch_free(text_batch);
+                return ret;
+            }
+            if (next_is_audio) {
+                mtmd_audio_prefetch_submit(ctx, next_chunk);
+            }
+        } else {
+            ret = mtmd_encode_chunk(ctx, chunk);
+            if (ret != 0) {
+                LOG_ERR("failed to encode %s slice\n", name);
+                llama_batch_free(text_batch);
+                return ret;
+            }
+        }
+
+        if (chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+            last_eval_audio_windows       += 1;
+            last_eval_audio_prefetch_hits += mtmd_get_last_audio_prefetch_hit();
+            last_eval_audio_encode_wait_ms += mtmd_get_last_audio_encode_wait_ms();
+            last_eval_audio_encode_npu_ms  += mtmd_get_last_audio_encode_npu_ms();
         }
 
         LOG_INF("%s slice encoded in %" PRId64 " ms\n", name, ggml_time_ms() - t0);
 
         float * embd = mtmd_get_output_embd(ctx);
+        const int64_t t_dec0 = ggml_time_us();
         ret = mtmd_helper_decode_image_chunk(ctx, lctx, chunk, embd, n_past, seq_id, n_batch, new_n_past);
+        last_eval_llm_prefill_ms += (ggml_time_us() - t_dec0) / 1000.0;
         if (ret != 0) {
             LOG_ERR("failed to decode %s\n", name);
             llama_batch_free(text_batch);
@@ -387,6 +429,18 @@ int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
     return 0;
 }
 
+int32_t mtmd_helper_eval_chunk_single(mtmd_context * ctx,
+        struct llama_context * lctx,
+        const mtmd_input_chunk * chunk,
+        llama_pos n_past,
+        llama_seq_id seq_id,
+        int32_t n_batch,
+        bool logits_last,
+        llama_pos * new_n_past) {
+    return mtmd_helper_eval_chunk_single_prefetch(
+        ctx, lctx, chunk, nullptr, n_past, seq_id, n_batch, logits_last, new_n_past);
+}
+
 int32_t mtmd_helper_eval_chunks(mtmd_context * ctx,
                                 struct llama_context * lctx,
                                 const mtmd_input_chunks * chunks,
@@ -395,17 +449,40 @@ int32_t mtmd_helper_eval_chunks(mtmd_context * ctx,
                                 int32_t n_batch,
                                 bool logits_last,
                                 llama_pos * new_n_past) {
+    last_eval_audio_windows        = 0;
+    last_eval_audio_prefetch_hits  = 0;
+    last_eval_audio_encode_wait_ms = 0.0;
+    last_eval_audio_encode_npu_ms  = 0.0;
+    last_eval_llm_prefill_ms       = 0.0;
+
     size_t n_chunks = mtmd_input_chunks_size(chunks);
     if (n_chunks == 0) {
         LOG_WRN("no chunks to eval\n");
         return 0;
     }
 
+    struct prefetch_cancel_guard {
+        mtmd_context * ctx;
+        ~prefetch_cancel_guard() {
+            if (ctx) {
+                mtmd_audio_prefetch_cancel(ctx);
+            }
+        }
+    } cancel_guard{ mtmd_audio_async_prefetch_enabled(ctx) ? ctx : nullptr };
+
     for (size_t i = 0; i < n_chunks; i++) {
         bool chunk_logits_last = (i == n_chunks - 1) && logits_last;
         auto chunk = mtmd_input_chunks_get(chunks, i);
+        const mtmd_input_chunk * next_audio = nullptr;
+        if (i + 1 < n_chunks) {
+            const mtmd_input_chunk * cand = mtmd_input_chunks_get(chunks, i + 1);
+            if (cand != nullptr && mtmd_input_chunk_get_type(cand) == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
+                next_audio = cand;
+            }
+        }
 
-        int32_t res = mtmd_helper_eval_chunk_single(ctx, lctx, chunk, n_past, seq_id, n_batch, chunk_logits_last, &n_past);
+        int32_t res = mtmd_helper_eval_chunk_single_prefetch(
+            ctx, lctx, chunk, next_audio, n_past, seq_id, n_batch, chunk_logits_last, &n_past);
         if (res != 0) {
             LOG_ERR("failed to eval chunk %zu\n", i);
             return res;
