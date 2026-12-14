@@ -30,6 +30,11 @@ def stub(sock, mem, frames, fault, calls):
             if len(seq) != 8:
                 return
             calls.append(frames)
+            if frames == 400:
+                return  # peer disconnect
+            if frames == 500:
+                conn.sendall(struct.pack('<Q', struct.unpack('<Q', seq)[0] + 1))
+                return
             if frames == 300:
                 # A live peer that sends only half an ACK must not stall shutdown.
                 conn.sendall(seq[:4])
@@ -64,7 +69,7 @@ def simulate(pool, root, fault, calls):
     return manifest
 
 
-def run(binary, port, folder):
+def run(binary, port, folder, *, default_sync=False):
     cfg = load_config()
     cfg['network']['asr_port'] = port
     cfg['runtime']['max_tokens'] = 4
@@ -77,8 +82,11 @@ def run(binary, port, folder):
     with tempfile.TemporaryDirectory(prefix='mtmd-fault-') as tmp, ExitStack() as stack:
         root = Path(tmp)
         manifest = simulate(stack,root,fault,calls)
-        env.update(MTMD_AUDIO_NPU_MANIFEST=str(manifest), MTMD_AUDIO_ASYNC_PREFETCH='1',
-                   MTMD_AUDIO_NPU_TIMEOUT_MS='500')
+        env.update(MTMD_AUDIO_NPU_MANIFEST=str(manifest), MTMD_AUDIO_NPU_TIMEOUT_MS='500')
+        if default_sync:
+            env.pop('MTMD_AUDIO_ASYNC_PREFETCH', None)
+        else:
+            env['MTMD_AUDIO_ASYNC_PREFETCH'] = '1'
         wav = root/'silent.wav'
         with wave.open(str(wav),'wb') as w:
             w.setparams((1,2,16000,0,'NONE','NONE'))
@@ -116,24 +124,33 @@ def run(binary, port, folder):
                 assert proc.poll() is None
                 statuses.append(status)
             print('HTTP',statuses, 'same process; windows',len(calls), flush=True)
-            with wave.open(str(wav),'wb') as w:
-                w.setparams((1,2,16000,0,'NONE','NONE'))
-                w.writeframes(bytes(2*40000))
-            start = time.monotonic()
-            for _ in range(2):
-                try:
-                    http_transcribe(port,wav)
-                except urllib.error.HTTPError as exc:
-                    assert exc.code == 500
-                    exc.close()
-                else:
-                    raise AssertionError('expected failed channel to reject the request')
-            assert calls.count(300)==1 and time.monotonic()-start < 5
-            with wave.open(str(wav),'wb') as w:
-                w.setparams((1,2,16000,0,'NONE','NONE'))
-                w.writeframes(bytes(2*8000))
-            assert 'text' in http_transcribe(port,wav)[0] and calls[-1]==100
-            print('partial ACK bounded, second call rejected, other shape healthy',flush=True)
+            failures = {}
+            for frames, label in ((300, 'partial_ack'), (400, 'disconnect'), (500, 'wrong_ack')):
+                with wave.open(str(wav),'wb') as w:
+                    w.setparams((1,2,16000,0,'NONE','NONE'))
+                    w.writeframes(bytes(2 * (frames - 50) * 160))
+                start = time.monotonic()
+                observed = []
+                for _ in range(2):
+                    try:
+                        http_transcribe(port,wav)
+                    except urllib.error.HTTPError as exc:
+                        observed.append(exc.code)
+                        exc.close()
+                    else:
+                        raise AssertionError('expected failed channel to reject the request')
+                elapsed = time.monotonic()-start
+                assert observed == [500,500] and calls.count(frames)==1 and elapsed < 5
+                if frames == 300:
+                    assert elapsed >= .45, 'half ACK should wait for the deadline'
+                with wave.open(str(wav),'wb') as w:
+                    w.setparams((1,2,16000,0,'NONE','NONE'))
+                    w.writeframes(bytes(2*8000))
+                before = len(calls)
+                assert 'text' in http_transcribe(port,wav)[0] and calls[before:]==[100]
+                assert proc.poll() is None
+                failures[label] = dict(http=observed, worker_calls=1, recovery_http=200)
+            return dict(second_window_nan=statuses, channel_failures=failures, same_server=True)
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -145,10 +162,11 @@ if __name__=='__main__':
     parser.add_argument('binary',type=Path)
     parser.add_argument('folder',type=Path)
     parser.add_argument('--port',type=int,default=8096)
+    parser.add_argument('--default-sync',action='store_true')
     args=parser.parse_args()
     os.umask(0o077)
     if not 8090<=args.port<=65535:
         parser.error('temporary port required')
     with LOCK.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        run(args.binary.resolve(),args.port,args.folder)
+        print(json.dumps(run(args.binary.resolve(),args.port,args.folder,default_sync=args.default_sync)))

@@ -1,0 +1,392 @@
+{
+  "run": "test",
+  "scope": "Synthetic WAV only; no FA, latency or quality assessment",
+  "head": "0d828d00a8ad1ddc0e68ad5fdc2e7ac2f895bd3e",
+  "port": 8096,
+  "slots": 1,
+  "protocol": 2,
+  "binaries": {
+    "llama-server": "3c7ee9ad227256523077ca4964a1f98fb1634f0ea51c8865f4f0c206e1885eb8",
+    "libmtmd.so.0": "52171a78380becb59a13323dd26338c4f770ab1241307124e18235d91425b6b8",
+    "libllama-server-impl.so": "bed067eeba48db02d65e5490c7c84ff0899b3dd5944cd36865dffa21b96cf42a"
+  },
+  "sources": {
+    "check_midpoint_p5.py": "ba581c9dc0b643b52ba10367be6b2cd84dd5f682bb8a568ef21520a45c691f02",
+    "check_mtmd_failures.py": "3b6f42fe80cfdbe7bd10279864e5bdf8359cff5f2ac1fd99641b628b8259f700"
+  },
+  "fault": {
+    "second_window_nan": [
+      200,
+      500,
+      500,
+      500,
+      500,
+      200
+    ],
+    "channel_failures": {
+      "partial_ack": {
+        "http": [
+          500,
+          500
+        ],
+        "worker_calls": 1,
+        "recovery_http": 200
+      },
+      "disconnect": {
+        "http": [
+          500,
+          500
+        ],
+        "worker_calls": 1,
+        "recovery_http": 200
+      },
+      "wrong_ack": {
+        "http": [
+          500,
+          500
+        ],
+        "worker_calls": 1,
+        "recovery_http": 200
+      }
+    },
+    "same_server": true,
+    "resources": {
+      "elapsed_s": 2.6520562999648973,
+      "peak_sampled_bytes": 1321828352,
+      "min_host_available_bytes": 25514184704,
+      "exit_code": 0
+    }
+  },
+  "live": {
+    "gpu": {
+      "audio_windows": 2,
+      "prefetch_hits": 0,
+      "audio_tokens": [
+        104,
+        26
+      ],
+      "requests": [
+        {
+          "frames": 1000,
+          "windows": [
+            800,
+            200
+          ],
+          "prompt_n": 145,
+          "predicted_n": 8
+        }
+      ]
+    },
+    "sync": {
+      "audio_windows": 41,
+      "prefetch_hits": 0,
+      "audio_tokens": [
+        13,
+        104,
+        26,
+        91,
+        39,
+        78,
+        52,
+        65,
+        104,
+        13,
+        104,
+        104,
+        104,
+        26,
+        104,
+        91,
+        104,
+        39,
+        104,
+        78,
+        104,
+        52,
+        104,
+        65,
+        13,
+        26,
+        104,
+        104,
+        13,
+        104,
+        104,
+        104,
+        104,
+        13,
+        104,
+        104,
+        104,
+        13,
+        13,
+        104,
+        26
+      ],
+      "requests": [
+        {
+          "frames": 100,
+          "windows": [
+            100
+          ],
+          "prompt_n": 28,
+          "predicted_n": 7
+        },
+        {
+          "frames": 800,
+          "windows": [
+            800
+          ],
+          "prompt_n": 119,
+          "predicted_n": 6
+        },
+        {
+          "frames": 200,
+          "windows": [
+            200
+          ],
+          "prompt_n": 41,
+          "predicted_n": 7
+        },
+        {
+          "frames": 700,
+          "windows": [
+            700
+          ],
+          "prompt_n": 106,
+          "predicted_n": 8
+        },
+        {
+          "frames": 300,
+          "windows": [
+            300
+          ],
+          "prompt_n": 54,
+          "predicted_n": 8
+        },
+        {
+          "frames": 600,
+          "windows": [
+            600
+          ],
+          "prompt_n": 93,
+          "predicted_n": 8
+        },
+        {
+          "frames": 400,
+          "windows": [
+            400
+          ],
+          "prompt_n": 67,
+          "predicted_n": 6
+        },
+        {
+          "frames": 500,
+          "windows": [
+            500
+          ],
+          "prompt_n": 80,
+          "predicted_n": 6
+        },
+        {
+          "frames": 900,
+          "windows": [
+            800,
+            100
+          ],
+          "prompt_n": 132,
+          "predicted_n": 6
+        },
+        {
+          "frames": 1600,
+          "windows": [
+            800,
+            800
+          ],
+          "prompt_n": 223,
+          "predicted_n": 6
+        },
+        {
+          "frames": 1000,
+          "windows": [
+            800,
+            200
+          ],
+          "prompt_n": 145,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1500,
+          "windows": [
+            800,
+            700
+          ],
+          "prompt_n": 210,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1100,
+          "windows": [
+            800,
+            300
+          ],
+          "prompt_n": 158,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1400,
+          "windows": [
+            800,
+            600
+          ],
+          "prompt_n": 197,
+          "predicted_n": 6
+        },
+        {
+          "frames": 1200,
+          "windows": [
+            800,
+            400
+          ],
+          "prompt_n": 171,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1300,
+          "windows": [
+            800,
+            500
+          ],
+          "prompt_n": 184,
+          "predicted_n": 8
+        },
+        {
+          "frames": 99,
+          "windows": [
+            100
+          ],
+          "prompt_n": 28,
+          "predicted_n": 7
+        },
+        {
+          "frames": 101,
+          "windows": [
+            200
+          ],
+          "prompt_n": 41,
+          "predicted_n": 6
+        },
+        {
+          "frames": 799,
+          "windows": [
+            800
+          ],
+          "prompt_n": 119,
+          "predicted_n": 6
+        },
+        {
+          "frames": 801,
+          "windows": [
+            800,
+            100
+          ],
+          "prompt_n": 132,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1599,
+          "windows": [
+            800,
+            800
+          ],
+          "prompt_n": 223,
+          "predicted_n": 8
+        },
+        {
+          "frames": 1601,
+          "windows": [
+            800,
+            800,
+            100
+          ],
+          "prompt_n": 236,
+          "predicted_n": 8
+        },
+        {
+          "frames": 2401,
+          "windows": [
+            800,
+            800,
+            800,
+            100
+          ],
+          "prompt_n": 340,
+          "predicted_n": 8
+        },
+        {
+          "frames": 100,
+          "windows": [
+            100
+          ],
+          "prompt_n": 28,
+          "predicted_n": 7
+        },
+        {
+          "frames": 1000,
+          "windows": [
+            800,
+            200
+          ],
+          "prompt_n": 145,
+          "predicted_n": 8
+        }
+      ]
+    },
+    "async_smoke": {
+      "audio_windows": 2,
+      "prefetch_hits": 2,
+      "audio_tokens": [
+        104,
+        26
+      ],
+      "requests": [
+        {
+          "frames": 1000,
+          "windows": [
+            800,
+            200
+          ],
+          "prompt_n": 145,
+          "predicted_n": 8
+        }
+      ]
+    },
+    "bridge": {
+      "startup_s": 14.613,
+      "xrt_cmds_by_shape": {
+        "100": 32,
+        "200": 30,
+        "300": 12,
+        "400": 12,
+        "500": 15,
+        "600": 15,
+        "700": 15,
+        "800": 110
+      },
+      "xrt_cmds_total": 241,
+      "worker_calls_total": 51,
+      "after_clean": true
+    },
+    "fixed_prompt_tokens": 15,
+    "repeated_sync_identical": true,
+    "sync_async_smoke_text_and_counts_equal": true,
+    "ipc_clean": true,
+    "resources": {
+      "elapsed_s": 27.382454242906533,
+      "peak_sampled_bytes": 3785105408,
+      "min_host_available_bytes": 19770191872,
+      "exit_code": 0
+    }
+  },
+  "status": "passed"
+}
