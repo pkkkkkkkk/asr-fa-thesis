@@ -4,9 +4,13 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 UNIT="asr-fa-thesis-build-$(date +%Y%m%d-%H%M%S)-$$"
 REPORT="$ROOT/results/build/resources-$(date +%Y%m%d-%H%M%S).json"
 COMMAND=(systemd-run --user --wait --pipe --collect --unit "$UNIT"
+    --working-directory="$PWD"
     -p MemoryMax=6G -p MemorySwapMax=0 -p CPUQuota=100% -p RuntimeMaxSec=3600
     /usr/bin/python3 "$ROOT/npu/run_npu_job.py" --report "$REPORT" --memory-gib 6
     -- /usr/bin/python3 "$ROOT/scripts/build.py" --jobs 1)
+if [ -n "${THESIS_CONFIG:-}" ]; then
+    COMMAND+=(--config "$THESIS_CONFIG")
+fi
 if [ "${1:-}" = "--dry-run" ]; then
     printf '%q ' "${COMMAND[@]}"
     printf '\n'

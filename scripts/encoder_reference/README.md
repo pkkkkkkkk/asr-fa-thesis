@@ -9,7 +9,7 @@ python3 scripts/check_encoder_reference.py
 python3 scripts/run_encoder_reference.py
 ```
 
-默认读取 `configs/baseline-gpu.json` 的 `paths.asr_mmproj`，可用 `--config` 选择配置。只加载音频塔，`use_gpu=false`，不加载 ASR 文本权重或 FA，不启动 HTTP 服务或第二个 llama-server，不读取录音、转写。
+默认读取 `configs/llama-fa.json` 的 `paths.asr_mmproj`，可用 `--config` 选择配置。只加载音频塔，`use_gpu=false`，不加载 ASR 文本权重或 FA，不启动 HTTP 服务或第二个 llama-server，不读取录音、转写。
 
 ## 输入与输出
 

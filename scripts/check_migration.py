@@ -70,7 +70,8 @@ for line in sys.stdin:
         config.pop('_file')
         config['paths']['asr_binary'] = str(stub)
         config['paths']['fa_binary'] = str(stub)
-        for key in ('asr_model', 'asr_mmproj', 'fa_model', 'fa_filters'):
+        fa_asset = 'fa_mmproj' if config['runtime'].get('fa_backend') == 'llama' else 'fa_filters'
+        for key in ('asr_model', 'asr_mmproj', 'fa_model', fa_asset):
             config['paths'][key] = str(dummy)
         for key in ('npu_runtime_root', 'npu_reference_model_dir', 'npu_seed_dir'):
             config['paths'][key] = directory
@@ -117,9 +118,22 @@ for line in sys.stdin:
             except urllib.error.HTTPError as exc:
                 assert exc.code == 500
                 exc.close()
-            lines = [json.loads(line) for line in events.read_text().splitlines()]
-            assert any(line.get('command') == '/drop' for line in lines)
-            assert lines[0]['argv'][lines[0]['argv'].index('-m') + 1] == str(dummy)
+            # The HTTP error response can arrive before the handler's finally block runs.
+            deadline = time.monotonic() + 5
+            while True:
+                lines = [json.loads(line) for line in events.read_text().splitlines(keepends=True)
+                         if line.endswith('\n')]
+                if any(line.get('command') == '/drop' for line in lines):
+                    break
+                if time.monotonic() >= deadline:
+                    raise AssertionError('FA session not dropped after ASR failure')
+                time.sleep(0.02)
+            argv = lines[0]['argv']
+            assert argv[argv.index('-m') + 1] == str(dummy)
+            if fa_asset == 'fa_mmproj':
+                assert argv[argv.index('--mmproj') + 1] == str(dummy)
+            else:
+                assert '--align' in argv and '--mmproj' not in argv
         finally:
             process.terminate()
             process.wait(timeout=10)
@@ -137,10 +151,16 @@ def main():
     for path in list((ROOT / 'npu').glob('*.sh')) + list((ROOT / 'scripts').glob('*.sh')):
         subprocess.run(['bash', '-n', str(path)], check=True)
     report['checks'].append('Python syntax and shell syntax')
+    config = load_config()
+    if not os.environ.get('THESIS_CONFIG'):
+        assert config['runtime']['fa_backend'] == 'llama'
+        assert Path(config['paths']['fa_binary']).name == 'llama-fa'
     for script in ('run_pipeline.py', 'run_placement_ab.py', 'run_asr_profile_baseline.py'):
         value = json.loads(run(ROOT / 'scripts' / script, '--dry-run'))
         text = json.dumps(value)
-        assert str(ROOT / 'engines/llama.cpp/build/bin/llama-server') in text
+        assert config['paths']['asr_binary'] in text
+        if script == 'run_pipeline.py':
+            assert value['fa_binary'] == config['paths']['fa_binary']
         assert 'work/llama-vk/build/bin/llama-server' not in text
         assert 'work/fa-vk/build/qwen3-asr-cli' not in text
     for task in ('export', 'compile', 'externalize', 'quicktest'):

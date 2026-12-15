@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONFIG = ROOT / 'configs/baseline-gpu.json'
+DEFAULT_CONFIG = ROOT / 'configs/llama-fa.json'
 
 
 def load_config(filename=None):

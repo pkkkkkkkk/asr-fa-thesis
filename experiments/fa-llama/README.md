@@ -4,12 +4,12 @@
 
 ## 在 aup 使用
 
-当前 `results/build-mtmd-npu/bin/` 已增量构建以下三个目标，`results/fa-llama/` 已有 FA 的 F16 文本模型和音频投影。以下命令从毕设仓库根目录执行。最后一行只在没有其他模型进程、可用内存至少 8 GiB 的测试窗口执行，切回基线时省略配置参数。
+默认配置为 `configs/llama-fa.json`。`results/build-mtmd-npu/bin/` 已构建所需程序，`results/fa-llama/` 已有 FA 的 F16 文本模型和音频投影。以下命令从毕设仓库根目录执行。最后一行只在没有其他模型进程、可用内存至少 8 GiB 的测试窗口执行，切回旧基线时添加 `--config configs/baseline-gpu.json`。
 
 ```bash
-python3 scripts/project_config.py --config configs/llama-fa.json --check
-python3 scripts/run_pipeline.py --config configs/llama-fa.json --dry-run
-python3 scripts/run_pipeline.py --config configs/llama-fa.json
+python3 scripts/project_config.py --check
+python3 scripts/run_pipeline.py --dry-run
+python3 scripts/run_pipeline.py
 ```
 
 Pipeline 仍用 8766 的 `POST /pipeline`，ASR 用 8090。新后端默认 `both`，支持 `FA_COMPUTE_MODE=cpu|gpu_encoder|gpu_decoder|both`。FA 子进程不继承 ASR 专用的 NPU Manifest。4096 的上下文预算包含音频、文本和每词两个时间标记，最多缓存 8 个会话。文本分词覆盖中文逐字、英文按词及两者混排，保留转写原文，移除对齐输入中的标点（保留英文单引号）。日语、韩语专门分词未接入。无有效词或超出上下文会返回错误。

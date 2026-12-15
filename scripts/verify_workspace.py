@@ -23,7 +23,8 @@ def sha(path):
 
 
 def main():
-    config = load_config()
+    # The migration inventory and original build report describe the two-engine baseline.
+    config = load_config(ROOT / 'configs/baseline-gpu.json')
     validate(config)
     inventory = json.loads((ROOT / 'docs/baseline-inventory.json').read_text())
     build = json.loads((ROOT / 'results/build/build-report.json').read_text())

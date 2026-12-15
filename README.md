@@ -4,7 +4,7 @@
 
 ## 目录与版本
 
-- `engines/llama.cpp/`：ASR 引擎与可选 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
+- `engines/llama.cpp/`：ASR 引擎与默认 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
 - `engines/qwen3-asr-cpp/`：原 FA 基线引擎源码，继承 `bfc205e`，由顶层 Git 管理。
 - `pipeline/`：两阶段 FA 与 ASR 重叠编排。
 - `npu/`：Encoder 导出、编译检查、存储转换和资源验证工具。
@@ -20,7 +20,7 @@
 
 ## 配置与共享资源
 
-默认配置为 `configs/baseline-gpu.json`。如需让 ASR 与 FA 都使用 llama.cpp，可选择 [configs/llama-fa.json](configs/llama-fa.json)，详见[构建、启动及合成语音验证](experiments/fa-llama/README.md)。可通过各入口的 `--config /绝对路径/config.json`，或环境变量 `THESIS_CONFIG` 选择配置。配置内相对路径始终以项目根目录解析，与启动时当前目录无关。
+默认配置为 [configs/llama-fa.json](configs/llama-fa.json)。ASR 与 FA 共用 llama.cpp，FA 使用 `llama-fa` 与 F16 模型，详见[构建、启动及合成语音验证](experiments/fa-llama/README.md)。复现 qwen3-asr-cpp 的 Q8_0 基线时，显式添加 `--config configs/baseline-gpu.json`。配置优先级为命令行 `--config`、环境变量 `THESIS_CONFIG`、项目默认值。配置文件内的相对路径始终以项目根目录解析。
 
 ASR/FA 可执行文件来自本目录独立构建。现有模型、Slaney 滤波器、NPU SDK/venv、官方参考权重和历史 NPU 导出工件通过配置引用，不复制、不覆盖。真实音频仍在原位置；迁移检查不读取真实录音或转写。
 
@@ -35,7 +35,7 @@ python3 scripts/run_npu.py --dry-run compile
 
 ## 构建和检查
 
-`bash scripts/build.sh` 使用新的构建目录，构建 Vulkan / LLAMAFILE 版本的 FA CLI、ASR server 和 llama-bench。入口检查至少 9 GiB 可用内存，以用户服务限制为单编译任务、1 核 CPU 配额、6 GiB 内存、禁用 cgroup swap。Vulkan 生成的 `mul_mm.comp.cpp` 约 140 MiB；本次较低的 3 / 4 GiB 限额均触发编译 cgroup OOM，6 GiB 限额的实际资源见构建报告。可先执行 `bash scripts/build.sh --dry-run` 查看命令。
+`bash scripts/build.sh` 默认在 `results/build-mtmd-npu/` 构建 llama-fa、llama-server、llama-mtmd-cli 和 llama-bench。需要重新构建旧基线时，执行 `bash scripts/build.sh --config configs/baseline-gpu.json`，使用原先两个引擎各自的 build 目录。入口检查至少 9 GiB 可用内存，以用户服务限制为单编译任务、1 核 CPU 配额、6 GiB 内存、禁用 cgroup swap。可先执行 `bash scripts/build.sh --dry-run` 查看命令。
 
 ```bash
 python3 scripts/check_migration.py
