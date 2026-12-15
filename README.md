@@ -4,8 +4,8 @@
 
 ## 目录与版本
 
-- `engines/llama.cpp/`：ASR 引擎源码，继承 `bcb1519`，由顶层 Git 管理。
-- `engines/qwen3-asr-cpp/`：FA 引擎源码，继承 `bfc205e`，由顶层 Git 管理。
+- `engines/llama.cpp/`：ASR 引擎与可选 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
+- `engines/qwen3-asr-cpp/`：原 FA 基线引擎源码，继承 `bfc205e`，由顶层 Git 管理。
 - `pipeline/`：两阶段 FA 与 ASR 重叠编排。
 - `npu/`：Encoder 导出、编译检查、存储转换和资源验证工具。
 - `configs/`：运行路径与配置。
@@ -20,7 +20,7 @@
 
 ## 配置与共享资源
 
-默认配置为 `configs/baseline-gpu.json`。可通过各入口的 `--config /绝对路径/config.json`，或环境变量 `THESIS_CONFIG` 选择配置。配置内相对路径始终以项目根目录解析，与启动时当前目录无关。
+默认配置为 `configs/baseline-gpu.json`。如需让 ASR 与 FA 都使用 llama.cpp，可选择 [configs/llama-fa.json](configs/llama-fa.json)，详见[构建、启动及合成语音验证](experiments/fa-llama/README.md)。可通过各入口的 `--config /绝对路径/config.json`，或环境变量 `THESIS_CONFIG` 选择配置。配置内相对路径始终以项目根目录解析，与启动时当前目录无关。
 
 ASR/FA 可执行文件来自本目录独立构建。现有模型、Slaney 滤波器、NPU SDK/venv、官方参考权重和历史 NPU 导出工件通过配置引用，不复制、不覆盖。真实音频仍在原位置；迁移检查不读取真实录音或转写。
 

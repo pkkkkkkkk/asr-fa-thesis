@@ -61,7 +61,11 @@ class FAProcess:
         if self.ready and self.proc.poll() is None:
             return
         self._close_child()
-        cmd = [FA_BIN, "-m", FA_MODEL, "--align", "--server", "--no-timing", "-t", str(CONFIG["runtime"]["fa_threads"])]
+        cmd = [FA_BIN, "-m", FA_MODEL]
+        if CONFIG["runtime"].get("fa_backend") == "llama":
+            cmd += ["-t", str(CONFIG["runtime"]["fa_threads"]), "--mmproj", CONFIG["paths"]["fa_mmproj"]]
+        else:
+            cmd += ["--align", "--server", "--no-timing", "-t", str(CONFIG["runtime"]["fa_threads"])]
         proc = self.proc = subprocess.Popen(
             cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1,
@@ -208,6 +212,13 @@ def segment_chinese(text):
         else:
             parts.append(ch)
     return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def llama_fa_text(text):
+    # Qwen3ForceAlignProcessor.tokenize_space_lang. Preserve the original ASR response separately.
+    cleaned = " ".join("".join(c for c in word if c.isalnum() or c == "'") for word in text.split())
+    return " ".join(re.sub(r"([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002ceaf])",
+                           r" \1 ", cleaned).split())
 
 
 def extract_transcript(raw):
@@ -384,7 +395,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             transcript = extract_transcript(raw_text)
             use_lang = lang or detect_language(raw_text)
-            fa_text = segment_chinese(transcript)
+            fa_text = (llama_fa_text(transcript) if CONFIG["runtime"].get("fa_backend") == "llama"
+                       else segment_chinese(transcript))
 
             t_dec = time.time()
             dec = FA.decode(session, fa_text, use_lang)

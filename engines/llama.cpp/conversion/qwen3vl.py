@@ -346,7 +346,11 @@ class Qwen3ASRTextModel(Qwen3VLTextModel):
         self.gguf_writer.add_num_deepstack_layers(0)
 
     def set_vocab(self):
-        super().set_vocab()
+        # Qwen3-ForcedAligner ships byte BPE files and needs no SentencePiece runtime.
+        if (self.dir_model / "vocab.json").is_file() and not (self.dir_model / "tokenizer.model").exists():
+            self._set_vocab_gpt2()
+        else:
+            super().set_vocab()
         # fix chat template, use correct chatml format
         self.gguf_writer.add_chat_template("{% for message in messages %}{{'<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>' + '\\n'}}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}")
         # correct BOS/EOS tokens

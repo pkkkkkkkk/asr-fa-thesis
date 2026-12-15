@@ -115,6 +115,11 @@ add_executable(llama-gemma3-cli   deprecation-warning.cpp)
 add_executable(llama-minicpmv-cli deprecation-warning.cpp)
 add_executable(llama-qwen2vl-cli  deprecation-warning.cpp)
 
+add_executable(llama-fa fa.cpp)
+target_link_libraries(llama-fa PRIVATE mtmd llama ggml)
+target_include_directories(llama-fa PRIVATE ../../vendor)
+target_compile_features(llama-fa PRIVATE cxx_std_17)
+
 set(TARGET llama-mtmd-cli)
 add_executable         (${TARGET} mtmd-cli.cpp)
 set_target_properties  (${TARGET} PROPERTIES OUTPUT_NAME llama-mtmd-cli)

@@ -30,8 +30,12 @@ def asset(config, key):
 def runtime_env(config, fa_mode=None, component=None):
     env = os.environ.copy()
     env['THESIS_CONFIG'] = config['_file']
-    env['FA_MEL_FILTERS'] = config['paths']['fa_filters']
+    if 'fa_filters' in config['paths']:
+        env['FA_MEL_FILTERS'] = config['paths']['fa_filters']
     env['FA_COMPUTE_MODE'] = fa_mode or config['runtime']['fa_mode']
+    if component == 'fa' and config['runtime'].get('fa_backend') == 'llama':
+        # The ASR NPU graph and its calibration are specific to the 1.7B tower.
+        env.pop('MTMD_AUDIO_NPU_MANIFEST', None)
     env['PYTHONDONTWRITEBYTECODE'] = '1'
     env['GGUF_PY_PATH'] = str(ROOT / 'engines/llama.cpp/gguf-py')
     for key in ('FA_DEBUG_CLASSES', 'FA_DEBUG_MEL', 'FA_DEBUG_FEATURES'):
@@ -59,10 +63,11 @@ def asr_command(config, slots=1, ngl=None, binary=None, no_cache_prompt=False):
 
 
 def validate(config, require_binaries=True):
-    keys = ['pipeline_script', 'asr_model', 'asr_mmproj', 'fa_model', 'fa_filters',
+    keys = ['pipeline_script', 'asr_model', 'asr_mmproj', 'fa_model',
             'npu_runtime_root', 'npu_export_python', 'npu_reference_model_dir', 'npu_seed_dir']
     if require_binaries:
         keys += ['asr_binary', 'fa_binary']
+    keys.append('fa_mmproj' if config['runtime'].get('fa_backend') == 'llama' else 'fa_filters')
     missing = [key for key in keys if not asset(config, key).exists()]
     if missing:
         raise FileNotFoundError('Missing configured assets: ' + ', '.join(missing))

@@ -29,7 +29,7 @@ def main():
         print(json.dumps(plan, indent=2))
         return
     validate(config)
-    if process_ids('llama-server') or process_ids('qwen3-asr-cli'):
+    if process_ids('llama-server') or process_ids('qwen3-asr-cli') or process_ids('llama-fa'):
         raise ExperimentError('existing model process; refusing another instance')
     if available_bytes() < 8 * 1024**3:
         raise ExperimentError('less than 8 GiB available before startup')
