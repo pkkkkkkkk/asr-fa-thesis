@@ -60,9 +60,9 @@ def check_device(pid, binary, manifest=None):
     return dict(pid=pid, binary=str(binary), mtmd=str(libs.pop()), manifest=bool(manifest))
 
 
-def block(cfg, directory, mode, batch, repeat_guard, *, pause_s=0):
+def block(cfg, directory, mode, batch, repeat_guard, *, pause_s=0, asr_dry=False):
     directory.mkdir()
-    plan = plan_for(cfg, 1, mode, repeat_guard)
+    plan = plan_for(cfg, 1, mode, repeat_guard, asr_dry)
     subprocess.run(['free', '-g'], check=True)
     start = time.monotonic()
     with running(cfg, plan, directory) as (asr, pipe, guard, daemon):

@@ -7,13 +7,19 @@ import os
 import signal
 import sys
 import time
+import urllib.request
 from project_config import load_config, validate, runtime_env, asr_command
 from run_placement_ab import (ManagedProcess, MemoryGuard, ExperimentError, process_ids,
                               available_bytes, assert_ports_free, wait_ready, descendant_ids)
 from pathlib import Path
 
+DRY_SETTINGS = dict(dry_multiplier=1.0, dry_base=1.75,
+                    dry_allowed_length=4, dry_penalty_last_n=64)
 
-def plan_for(config, slots, encoder, repeat_guard=False):
+
+def plan_for(config, slots, encoder, repeat_guard=False, asr_dry=False):
+    if repeat_guard and asr_dry:
+        raise ExperimentError('select only one repetition strategy')
     if repeat_guard and config['runtime'].get('fa_backend') != 'llama':
         raise ExperimentError('repeat guard requires the updated thesis server build')
     if encoder == 'npu-sync' and (slots != 1 or config['runtime'].get('fa_backend') != 'llama'):
@@ -22,9 +28,14 @@ def plan_for(config, slots, encoder, repeat_guard=False):
     asr_url = f"http://{network['host']}:{network['asr_port']}"
     pipe_url = f"http://{network['host']}:{network['pipeline_port']}"
     asr = asr_command(config, slots=slots, no_cache_prompt=True)
+    if asr_dry:
+        # Penalize continuing a repeated token sequence before greedy selection.
+        for key, value in DRY_SETTINGS.items():
+            asr.extend(['--' + key.replace('_','-'), str(value)])
+        asr.extend(['--dry-sequence-breaker', 'none'])
     pipeline = [sys.executable, config['paths']['pipeline_script'], '--config', config['_file']]
     return {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
-            'asr_url': asr_url, 'encoder': encoder, 'repeat_guard': repeat_guard,
+            'asr_url': asr_url, 'encoder': encoder, 'repeat_guard': repeat_guard, 'asr_dry': asr_dry,
             'fa_binary': config['paths']['fa_binary'], 'fa_mode': config['runtime']['fa_mode']}
 
 
@@ -67,6 +78,12 @@ def running(config, plan, directory=None):
         worker = launch(plan['pipeline_command'], env, 'pipeline.log')
         guard = stack.enter_context(MemoryGuard(upstream, worker))
         wait_ready(plan['asr_url'], upstream, guard)
+        if plan.get('asr_dry'):
+            with urllib.request.urlopen(plan['asr_url'] + '/props', timeout=5) as response:
+                params = json.load(response)['default_generation_settings']['params']
+            if 'dry' not in params['samplers'] or any(params.get(k) != v for k,v in DRY_SETTINGS.items()):
+                raise ExperimentError('ASR server did not activate the requested DRY settings')
+            plan['dry_verified'] = {k:params[k] for k in DRY_SETTINGS}
         wait_ready(plan['pipeline_url'], worker, guard, plan['asr_url'])
         children = descendant_ids(worker.proc.pid) - {worker.proc.pid}
         yield upstream, worker, guard, daemon
@@ -88,11 +105,13 @@ def main():
     parser.add_argument('--config')
     parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
     parser.add_argument('--encoder', choices=('gpu', 'npu-sync'), default='gpu')
-    parser.add_argument('--repeat-guard', action='store_true', help='Stop long repeated ASR suffixes')
+    repetition = parser.add_mutually_exclusive_group()
+    repetition.add_argument('--repeat-guard', action='store_true', help='Stop long repeated ASR suffixes')
+    repetition.add_argument('--asr-dry', action='store_true', help='Experimental DRY sampling for ASR only')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     config = load_config(args.config)
-    plan = plan_for(config, args.slots, args.encoder, args.repeat_guard)
+    plan = plan_for(config, args.slots, args.encoder, args.repeat_guard, args.asr_dry)
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return
