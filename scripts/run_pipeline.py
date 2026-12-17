@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Run one foreground ASR/FA pair; refuse existing model processes."""
 import argparse
+from contextlib import ExitStack, contextmanager
 import json
+import os
 import signal
 import sys
 import time
@@ -11,64 +13,99 @@ from run_placement_ab import (ManagedProcess, MemoryGuard, ExperimentError, proc
 from pathlib import Path
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config')
-    parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
-    parser.add_argument('--dry-run', action='store_true')
-    args = parser.parse_args()
-    config = load_config(args.config)
+def plan_for(config, slots, encoder):
+    if encoder == 'npu-sync' and (slots != 1 or config['runtime'].get('fa_backend') != 'llama'):
+        raise ExperimentError('npu-sync requires the single-slot llama-fa configuration')
     network = config['network']
     asr_url = f"http://{network['host']}:{network['asr_port']}"
     pipe_url = f"http://{network['host']}:{network['pipeline_port']}"
-    asr = asr_command(config, slots=args.slots, no_cache_prompt=True)
+    asr = asr_command(config, slots=slots, no_cache_prompt=True)
     pipeline = [sys.executable, config['paths']['pipeline_script'], '--config', config['_file']]
-    plan = {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
+    return {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
+            'asr_url': asr_url, 'encoder': encoder,
             'fa_binary': config['paths']['fa_binary'], 'fa_mode': config['runtime']['fa_mode']}
-    if args.dry_run:
-        print(json.dumps(plan, indent=2))
-        return
+
+
+@contextmanager
+def running(config, plan, directory=None):
+    """Own the NPU bridge for the full ASR lifetime. Keep its manifest out of FA."""
+    import fcntl
+    from run_encoder_real_profile import LOCK as window_lock
+    from run_mtmd_async_prefetch import BridgeDaemon, LOCK
     validate(config)
+    network = config['network']
+    with ExitStack() as stack:
+        for path in (LOCK, window_lock):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fcntl.flock(stack.enter_context(path.open('a')), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        check_idle(network)
+        env = runtime_env(config)
+        asr_env = runtime_env(config, component='asr')
+        for e in (env, asr_env):
+            e.pop('MTMD_AUDIO_NPU_MANIFEST', None)
+            e.pop('MTMD_AUDIO_ASYNC_PREFETCH', None)
+        daemon = None
+        if plan['encoder'] == 'npu-sync':
+            run_dir = directory or Path(config['paths']['results_dir']) / 'pipeline' / str(time.time_ns())
+            daemon = BridgeDaemon(Path(config['paths']['npu_runtime_root']), run_dir / 'bridge', warmup=1)
+            stack.enter_context(daemon)
+            asr_env['MTMD_AUDIO_NPU_MANIFEST'] = str(daemon.manifest_path)
+            check_idle(network)
+
+        def launch(cmd, env, name):
+            log = stack.enter_context((directory / name).open('x')) if directory else None
+            process = ManagedProcess(cmd, env=env, log=log)
+            stack.callback(process.stop)
+            return process
+
+        upstream = launch(plan['asr_command'], asr_env, 'asr.log')
+        worker = launch(plan['pipeline_command'], env, 'pipeline.log')
+        guard = stack.enter_context(MemoryGuard(upstream, worker))
+        wait_ready(plan['asr_url'], upstream, guard)
+        wait_ready(plan['pipeline_url'], worker, guard, plan['asr_url'])
+        children = descendant_ids(worker.proc.pid) - {worker.proc.pid}
+        yield upstream, worker, guard, daemon
+    remaining = [pid for pid in children if Path(f'/proc/{pid}').exists()]
+    if remaining:
+        raise ExperimentError(f'owned children remain: {remaining}')
+
+
+def check_idle(network):
     if process_ids('llama-server') or process_ids('qwen3-asr-cli') or process_ids('llama-fa'):
         raise ExperimentError('existing model process; refusing another instance')
     if available_bytes() < 8 * 1024**3:
         raise ExperimentError('less than 8 GiB available before startup')
     assert_ports_free((network['asr_port'], network['pipeline_port']))
-    upstream = worker = None
-    children = set()
-    try:
-        env = runtime_env(config)
-        upstream = ManagedProcess(asr, env=runtime_env(config, component='asr'))
-        worker = ManagedProcess(pipeline, env=env)
-        with MemoryGuard(upstream, worker) as guard:
-            wait_ready(asr_url, upstream, guard)
-            wait_ready(pipe_url, worker, guard, asr_url)
-            children = descendant_ids(worker.proc.pid) - {worker.proc.pid}
-            print(json.dumps({'status': 'ready', **plan}), flush=True)
-            while True:
-                guard.check()
-                if upstream.proc.poll() is not None or worker.proc.poll() is not None:
-                    raise ExperimentError('a model service exited')
-                time.sleep(0.5)
-    finally:
-        errors = []
-        for process in (upstream, worker):
-            if process:
-                try:
-                    process.stop()
-                except ExperimentError as exc:
-                    errors.append(str(exc))
-        remaining = [pid for pid in children if Path(f'/proc/{pid}').exists()]
-        if remaining:
-            errors.append(f'owned children remain: {remaining}')
-        if errors:
-            raise ExperimentError('; '.join(errors))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config')
+    parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
+    parser.add_argument('--encoder', choices=('gpu', 'npu-sync'), default='gpu')
+    parser.add_argument('--dry-run', action='store_true')
+    args = parser.parse_args()
+    config = load_config(args.config)
+    plan = plan_for(config, args.slots, args.encoder)
+    if args.dry_run:
+        print(json.dumps(plan, indent=2))
+        return
+    os.umask(0o077)
+    with running(config, plan) as (upstream, worker, guard, daemon):
+        print(json.dumps({'status': 'ready', **plan}), flush=True)
+        while True:
+            guard.check()
+            if any(p and p.proc.poll() is not None for p in (upstream, worker, daemon)):
+                raise ExperimentError('a model service exited')
+            time.sleep(0.5)
 
 
 if __name__ == '__main__':
     def stop(signum, frame):
         raise SystemExit(128 + signum)
-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    for sig in (signal.SIGINT, signal.SIGTERM, getattr(signal, 'SIGHUP', None)):
+        if sig is None:
+            continue
         signal.signal(sig, stop)
     try:
         main()

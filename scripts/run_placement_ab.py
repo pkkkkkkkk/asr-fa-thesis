@@ -87,18 +87,21 @@ def assert_ports_free(ports):
 
 
 class ManagedProcess:
-    def __init__(self, command, env=None):
+    def __init__(self, command, env=None, log=None):
+        self.log = log
         self.offloaded_layers = None
         self.fa_compute_mode = None
         self.proc = subprocess.Popen(command, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.PIPE, text=True,
                                      errors='replace', env=env)
-        # Drain without saving or printing stderr: runtime logs may contain text.
+        # Only explicit benchmark callers supply a private log. Stderr can contain text.
         self.reader = threading.Thread(target=self._drain, daemon=True)
         self.reader.start()
 
     def _drain(self):
         for line in self.proc.stderr:
+            if self.log is not None:
+                self.log.write(line)
             match = re.search(r'offloaded (\d+)/(\d+) layers to GPU', line)
             if match:
                 self.offloaded_layers = [int(value) for value in match.groups()]
