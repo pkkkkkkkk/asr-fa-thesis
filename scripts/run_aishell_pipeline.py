@@ -48,6 +48,9 @@ def check_device(pid, binary, manifest=None):
     assert (proc / 'exe').resolve() == binary.resolve()
     mappings = (proc / 'maps').read_text().splitlines()
     libs = {Path(x.split()[-1]).resolve() for x in mappings if '/libmtmd.so' in x}
+    if binary.name == 'llama-server':
+        impl = {Path(x.split()[-1]).resolve() for x in mappings if '/libllama-server-impl.so' in x}
+        assert impl == {(binary.parent/'libllama-server-impl.so').resolve()}
     assert libs == {(binary.parent / 'libmtmd.so.0').resolve()}
     env = dict(x.split('=', 1) for x in (proc / 'environ').read_text().split('\0') if '=' in x)
     assert env.get('MTMD_AUDIO_NPU_MANIFEST') == (str(manifest) if manifest else None)
@@ -57,9 +60,9 @@ def check_device(pid, binary, manifest=None):
     return dict(pid=pid, binary=str(binary), mtmd=str(libs.pop()), manifest=bool(manifest))
 
 
-def block(cfg, directory, mode, batch):
+def block(cfg, directory, mode, batch, repeat_guard):
     directory.mkdir()
-    plan = plan_for(cfg, 1, mode)
+    plan = plan_for(cfg, 1, mode, repeat_guard)
     subprocess.run(['free', '-g'], check=True)
     start = time.monotonic()
     with running(cfg, plan, directory) as (asr, pipe, guard, daemon):
@@ -77,6 +80,8 @@ def block(cfg, directory, mode, batch):
                 path = DATA / row['audio_filepath'] if row else WARM[i]
                 guard.check()
                 payload, wall = pipeline_request(path, plan['pipeline_url'])
+                if ('asr_repeat_period' in payload['asr_profile']) != repeat_guard:
+                    raise RuntimeError('repeat guard mismatch: check server build and environment')
                 guard.check()
                 if daemon and daemon.proc.poll() is not None:
                     raise RuntimeError('bridge exited')
@@ -109,6 +114,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', type=Path)
     parser.add_argument('--preflight', action='store_true')
+    parser.add_argument('--repeat-guard', action='store_true')
     args = parser.parse_args()
     if not __debug__:
         raise RuntimeError('requires Python assertions')
@@ -130,11 +136,13 @@ def main():
                                       'fa_model', 'fa_mmproj', 'pipeline_script')]
     assets.extend([Path(__file__), ROOT/'scripts/run_pipeline.py', ROOT/'scripts/run_placement_ab.py',
                    ROOT/'scripts/midpoint_npu_bridge.py', asset(cfg, 'asr_binary').parent/'libmtmd.so.0',
+                   asset(cfg, 'asr_binary').parent/'libllama-server-impl.so',
                    Path(cfg['_file']), *WARM])
     durable(directory/'setup.json', dict(manifest=MANIFEST, sha256={str(p): sha(p) for p in assets},
-                                         config=cfg, order=BLOCKS, seed=20261217))
+                                         config=cfg, order=BLOCKS, seed=20261217,
+                                         repeat_guard=args.repeat_guard))
     for i, (mode, half) in enumerate(BLOCKS):
-        block(cfg, directory/f'{i}-{mode}', mode, rows[150*half:150*(half+1)])
+        block(cfg, directory/f'{i}-{mode}', mode, rows[150*half:150*(half+1)], args.repeat_guard)
     print('all blocks complete', flush=True)
 
 

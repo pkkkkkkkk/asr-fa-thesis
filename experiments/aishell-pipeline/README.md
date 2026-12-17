@@ -28,6 +28,21 @@
 
 两侧均出现重复生成直至 256 token 上限的样本。GPU 首半批两条触顶请求贡献 354 次字符编辑。首个 NPU 区块共 201 个音频窗（含两条服务预热），加上 8 个 worker 预热，合计 209 次调用、975 次 XRT 命令完成。退出后 XRT、共享内存和 Socket 清理通过。
 
+## 重复生成早停实验
+
+在毕设构建中，`--repeat-guard` 只给 ASR 进程设置 `LLAMA_ASR_REPEAT_GUARD=1`。默认关闭。对非流式转写，每个完整 UTF-8 片段生成后，在末尾检查 1～16 个 Unicode 码点的精确周期。连续至少五遍、且第一遍之外至少多出 16 个码点时，保留首遍并结束解码。FA 使用处理后的文本。原 256 token 上限和解码参数保持一致。
+
+开启时 `asr_profile.asr_repeat_period` 为 0 表示未触发，正数为触发周期。输出 token 计数记录实际计算量。审计按组报告触顶数、早停数、早停样本的字符编辑总数。真实长复读可能被截短，变体循环可能漏检。须结合全样本 CER、触顶数、正常样本的转写变化与端到端延迟判断取舍。
+
+本机使用 g++ 编译检测器，17 个合成用例通过。300 条参考文本分别按原始和去空格形式逐字回放，600 份均未触发。每条去空格参考后人为追加逗号及末两字重复 20 次，300 份均触发。尚待实机验证。以下第一条命令可直接回放已有记录，支持只完成部分区块的运行。逐字回放只能检查文本模式，实际停止位置取决于模型的 token 边界。
+
+```bash
+python3 -B scripts/check_asr_repeat.py --run results/aishell-pipeline/ab01
+bash scripts/build.sh
+python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/guard01 --repeat-guard
+python3 -B scripts/audit_aishell_pipeline.py results/aishell-pipeline/guard01
+```
+
 ## 复现
 
 在服务器仓库根目录执行。需要已有的模型、冻结清单和合成预热文件。正式运行使用新目录，并遵守单实例和生产服务停启约定。

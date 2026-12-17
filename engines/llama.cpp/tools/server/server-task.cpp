@@ -644,6 +644,10 @@ json result_timings::to_json() const {
         {"predicted_per_second",   predicted_per_second},
     };
 
+    if (asr_repeat_period >= 0) {
+        base["asr_repeat_period"] = asr_repeat_period;
+    }
+
     if (draft_n > 0) {
         base["draft_n"] = draft_n;
         base["draft_n_accepted"] = draft_n_accepted;

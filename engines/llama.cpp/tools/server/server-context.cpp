@@ -1,5 +1,6 @@
 
 #include "server-context.h"
+#include "asr-repeat.h"
 #include "server-chat.h"
 #include "server-common.h"
 #include "server-http.h"
@@ -18,6 +19,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <cinttypes>
 #include <exception>
 #include <memory>
@@ -174,6 +176,7 @@ struct server_slot {
     double t_prompt_processing = 0.0; // ms
     double t_token_generation = 0.0;  // ms
     double t_audio_encode_ms = 0.0;
+    int asr_repeat_period = -1;
 
     std::function<void(int /* id_slot */)> callback_on_release;
 
@@ -188,6 +191,7 @@ struct server_slot {
 
         last_nl_pos    = 0;
         generated_text = "";
+        asr_repeat_period = -1;
         has_new_line   = false;
         truncated      = false;
         stop           = STOP_TYPE_NONE;
@@ -390,6 +394,7 @@ struct server_slot {
                 ? std::max<int64_t>(0, t_start_process_prompt - task->tokens.prepared_at_us) / 1000.0 : 0.0;
         }
         timings.audio_encode_ms = t_audio_encode_ms;
+        timings.asr_repeat_period = asr_repeat_period;
         timings.text_prefill_wall_ms = std::max(0.0, t_prompt_processing - t_audio_encode_ms);
 
         timings.prompt_n            = n_prompt_tokens_processed;
@@ -1512,6 +1517,12 @@ private:
 
         slot.task = std::make_unique<const server_task>(std::move(task));
 
+        // Only the non-streaming ASR response can discard text not yet sent.
+        if (slot.task->params.res_type == TASK_RESPONSE_TYPE_OAI_ASR && !slot.task->params.stream) {
+            const char * guard = std::getenv("LLAMA_ASR_REPEAT_GUARD");
+            slot.asr_repeat_period = guard && std::string(guard) == "1" ? 0 : -1;
+        }
+
         slot.state = slot.task->is_child()
             ? SLOT_STATE_WAIT_OTHER // wait for the parent to process prompt
             : SLOT_STATE_STARTED;
@@ -1639,6 +1650,17 @@ private:
                 slot.has_next_token = false;
 
                 SLT_DBG(slot, "stopped by time limit, n_decoded = %d, t_max_predict_ms = %d ms\n", slot.n_decoded, (int) slot.task->params.t_max_predict_ms);
+            }
+        }
+
+        if (!incomplete && slot.asr_repeat_period == 0 && slot.has_next_token &&
+                !llama_vocab_is_eog(vocab, result.tok)) {
+            slot.asr_repeat_period = asr_stop_repetition(slot.generated_text);
+            if (slot.asr_repeat_period > 0) {
+                slot.stop = STOP_TYPE_LIMIT;
+                slot.has_next_token = false;
+                SLT_INF(slot, "ASR repeated suffix stopped, period=%d, decoded=%d\n",
+                        slot.asr_repeat_period, slot.n_decoded);
             }
         }
 

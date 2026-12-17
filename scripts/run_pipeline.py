@@ -13,7 +13,9 @@ from run_placement_ab import (ManagedProcess, MemoryGuard, ExperimentError, proc
 from pathlib import Path
 
 
-def plan_for(config, slots, encoder):
+def plan_for(config, slots, encoder, repeat_guard=False):
+    if repeat_guard and config['runtime'].get('fa_backend') != 'llama':
+        raise ExperimentError('repeat guard requires the updated thesis server build')
     if encoder == 'npu-sync' and (slots != 1 or config['runtime'].get('fa_backend') != 'llama'):
         raise ExperimentError('npu-sync requires the single-slot llama-fa configuration')
     network = config['network']
@@ -22,7 +24,7 @@ def plan_for(config, slots, encoder):
     asr = asr_command(config, slots=slots, no_cache_prompt=True)
     pipeline = [sys.executable, config['paths']['pipeline_script'], '--config', config['_file']]
     return {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
-            'asr_url': asr_url, 'encoder': encoder,
+            'asr_url': asr_url, 'encoder': encoder, 'repeat_guard': repeat_guard,
             'fa_binary': config['paths']['fa_binary'], 'fa_mode': config['runtime']['fa_mode']}
 
 
@@ -44,6 +46,9 @@ def running(config, plan, directory=None):
         for e in (env, asr_env):
             e.pop('MTMD_AUDIO_NPU_MANIFEST', None)
             e.pop('MTMD_AUDIO_ASYNC_PREFETCH', None)
+            e.pop('LLAMA_ASR_REPEAT_GUARD', None)
+        if plan['repeat_guard']:
+            asr_env['LLAMA_ASR_REPEAT_GUARD'] = '1'
         daemon = None
         if plan['encoder'] == 'npu-sync':
             run_dir = directory or Path(config['paths']['results_dir']) / 'pipeline' / str(time.time_ns())
@@ -83,10 +88,11 @@ def main():
     parser.add_argument('--config')
     parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
     parser.add_argument('--encoder', choices=('gpu', 'npu-sync'), default='gpu')
+    parser.add_argument('--repeat-guard', action='store_true', help='Stop long repeated ASR suffixes')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     config = load_config(args.config)
-    plan = plan_for(config, args.slots, args.encoder)
+    plan = plan_for(config, args.slots, args.encoder, args.repeat_guard)
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return

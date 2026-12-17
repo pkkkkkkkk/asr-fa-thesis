@@ -61,6 +61,8 @@ def audit_block(path, mode, batch):
         expected.extend(item['windows'])
         res = item['response']
         prof = res['asr_profile']
+        assert ('asr_repeat_period' in prof) == start['plan'].get('repeat_guard', False)
+        assert 0 <= prof.get('asr_repeat_period', 0) <= 16
         assert res['success'] and res['words'] and res['text'] and item['wall_ms'] > 0
         assert [w['word'] for w in res['words']] == llama_fa_text(res['text']).split()
         assert prof['audio_encode_ms'] > 0 and prof['cache_n'] == 0
@@ -101,6 +103,7 @@ def record(item, row):
     words = res['words']
     edges = [w[k] for w in words for k in ('start','end')]
     return dict(times=timings, text=res['text'], hyp=hyp, chars=len(ref),
+                repeat_stop=res['asr_profile'].get('asr_repeat_period', 0) > 0,
                 errors=distance(ref, hyp), words=words, duration=row['duration_s'],
                 valid=edges == sorted(edges) and 0 <= edges[0] <= edges[-1] <= row['duration_s']+.001,
                 speaker=row['speaker_id'], windows=item['windows'], duration_bin=row['duration_bin'])
@@ -116,6 +119,8 @@ def summarize(group):
                 words=sum(len(x['words']) for x in group), audio_s=duration,
                 wall_s=round(wall/1000, 4), rtf=round(wall/1000/duration, 6),
                 capped=sum(x['times']['predicted_n']>=256 for x in group),
+                repeat_stops=sum(x['repeat_stop'] for x in group),
+                repeat_stop_edits=sum(x['errors'] for x in group if x['repeat_stop']),
                 capped_edits=sum(x['errors'] for x in group if x['times']['predicted_n']>=256),
                 times={k:describe([x['times'][k] for x in group]) for k in group[0]['times']})
 
@@ -169,7 +174,9 @@ def audit(directory):
     assert all(a['windows']==b['windows'] for a,b in pairs)
     uncapped = [(a,b) for a,b in pairs if max(a['times']['predicted_n'],b['times']['predicted_n']) < 256]
     matched = [b['times']['wall_ms']-a['times']['wall_ms'] for a,b in pairs if a['hyp']==b['hyp']]
-    report = dict(run=directory.name, blocks=blocks, overall=paired(pairs),
+    assert setup.get('repeat_guard', False) == plans[0].get('repeat_guard', False)
+    report = dict(run=directory.name, repeat_guard=setup.get('repeat_guard', False),
+                  blocks=blocks, overall=paired(pairs),
                   both_below_limit=paired(uncapped) if uncapped else None,
                   by_duration={label:paired([(a,b) for a,b in pairs if a['duration_bin']==label])
                                for label in ('lt4','4to6','6to8','8to10','ge10')},

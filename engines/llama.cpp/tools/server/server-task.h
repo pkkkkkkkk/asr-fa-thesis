@@ -259,6 +259,7 @@ struct server_task {
 };
 
 struct result_timings {
+    int32_t asr_repeat_period = -1; // -1 disabled, 0 active, >0 stopped
     double audio_preprocess_ms = 0.0;
     double input_prepare_ms = 0.0;
     double audio_encode_ms = 0.0;
