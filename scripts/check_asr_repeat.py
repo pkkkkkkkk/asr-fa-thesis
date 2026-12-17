@@ -48,7 +48,15 @@ def inspect_saved(binary, run):
     if not files:
         raise FileNotFoundError('no saved pipeline blocks')
     for path in files:
-        rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+        rows = []
+        lines = path.read_bytes().splitlines()
+        for i, line in enumerate(lines):
+            try:
+                rows.append(json.loads(line))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                if i != len(lines)-1 or line.endswith(b'}'):
+                    raise
+                print(f'Ignored incomplete last record in {path.parent.name}')
         responses = [row['response'] for row in rows if row['id'] is not None]
         if any('asr_repeat_period' in r['asr_profile'] for r in responses):
             raise ValueError('replay requires original unguarded outputs')

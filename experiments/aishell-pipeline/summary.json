@@ -1,0 +1,1550 @@
+{
+  "original_count": 411,
+  "completed_count": 600,
+  "affected_ids": 5,
+  "partial_log_windows": 132,
+  "baseline": {
+    "overall": {
+      "gpu": {
+        "n": 300,
+        "reference_chars": 4964,
+        "edits": 1018,
+        "cer_pct": 20.50766,
+        "exact": 173,
+        "valid_boundaries": 300,
+        "words": 5171,
+        "audio_s": 1827.4533125,
+        "wall_s": 182.1723,
+        "rtf": 0.099686,
+        "capped": 4,
+        "repeat_stops": 0,
+        "repeat_stop_edits": 0,
+        "capped_edits": 607,
+        "times": {
+          "audio_preprocess_ms": {
+            "mean": 6.2714,
+            "p50": 5.917,
+            "p90": 9.555,
+            "p95": 10.71,
+            "p99": 12.191,
+            "maximum": 16.5
+          },
+          "audio_encode_ms": {
+            "mean": 145.03,
+            "p50": 119.722,
+            "p90": 247.525,
+            "p95": 255.927,
+            "p99": 281.286,
+            "maximum": 301.714
+          },
+          "text_prefill_wall_ms": {
+            "mean": 75.8088,
+            "p50": 86.428,
+            "p90": 92.6,
+            "p95": 94.444,
+            "p99": 98.349,
+            "maximum": 102.302
+          },
+          "prompt_ms": {
+            "mean": 220.8389,
+            "p50": 210.3785,
+            "p90": 301.0,
+            "p95": 323.061,
+            "p99": 372.904,
+            "maximum": 381.354
+          },
+          "predicted_ms": {
+            "mean": 257.741,
+            "p50": 204.671,
+            "p90": 319.832,
+            "p95": 355.954,
+            "p99": 3526.292,
+            "maximum": 3646.32
+          },
+          "predicted_n": {
+            "mean": 19.55,
+            "p50": 16.0,
+            "p90": 24,
+            "p95": 27,
+            "p99": 256,
+            "maximum": 256
+          },
+          "queue_ms": {
+            "mean": 0.1579,
+            "p50": 0.132,
+            "p90": 0.261,
+            "p95": 0.301,
+            "p99": 0.451,
+            "maximum": 0.974
+          },
+          "asr_ms": {
+            "mean": 487.2567,
+            "p50": 426.0,
+            "p90": 616.0,
+            "p95": 666.0,
+            "p99": 3820.0,
+            "maximum": 3966.0
+          },
+          "fa_encode_ms": {
+            "mean": 103.8067,
+            "p50": 97.0,
+            "p90": 155.0,
+            "p95": 168.0,
+            "p99": 195.0,
+            "maximum": 207.0
+          },
+          "fa_decode_ms": {
+            "mean": 117.96,
+            "p50": 109.0,
+            "p90": 149.0,
+            "p95": 154.0,
+            "p99": 193.0,
+            "maximum": 462.0
+          },
+          "overlap_ms": {
+            "mean": 103.4533,
+            "p50": 97.0,
+            "p90": 154.0,
+            "p95": 168.0,
+            "p99": 194.0,
+            "maximum": 206.0
+          },
+          "total_ms": {
+            "mean": 605.5767,
+            "p50": 535.0,
+            "p90": 765.0,
+            "p95": 819.0,
+            "p99": 3954.0,
+            "maximum": 4331.0
+          },
+          "wall_ms": {
+            "mean": 607.241,
+            "p50": 536.5794,
+            "p90": 767.4913,
+            "p95": 821.1374,
+            "p99": 3956.0384,
+            "maximum": 4333.2637
+          }
+        }
+      },
+      "npu": {
+        "n": 300,
+        "reference_chars": 4964,
+        "edits": 910,
+        "cer_pct": 18.33199,
+        "exact": 171,
+        "valid_boundaries": 300,
+        "words": 5047,
+        "audio_s": 1827.4533125,
+        "wall_s": 169.0337,
+        "rtf": 0.092497,
+        "capped": 4,
+        "repeat_stops": 0,
+        "repeat_stop_edits": 0,
+        "capped_edits": 492,
+        "times": {
+          "audio_preprocess_ms": {
+            "mean": 5.9969,
+            "p50": 5.667,
+            "p90": 9.187,
+            "p95": 10.393,
+            "p99": 12.287,
+            "maximum": 14.152
+          },
+          "audio_encode_ms": {
+            "mean": 53.3517,
+            "p50": 47.0313,
+            "p90": 84.6148,
+            "p95": 91.0931,
+            "p99": 96.7175,
+            "maximum": 118.4324
+          },
+          "text_prefill_wall_ms": {
+            "mean": 119.5346,
+            "p50": 116.3324,
+            "p90": 150.6773,
+            "p95": 161.9773,
+            "p99": 187.599,
+            "maximum": 205.4076
+          },
+          "prompt_ms": {
+            "mean": 172.8863,
+            "p50": 164.3315,
+            "p90": 232.935,
+            "p95": 250.153,
+            "p99": 283.581,
+            "maximum": 323.84
+          },
+          "predicted_ms": {
+            "mean": 263.2373,
+            "p50": 208.4185,
+            "p90": 328.076,
+            "p95": 366.054,
+            "p99": 3592.457,
+            "maximum": 3660.873
+          },
+          "predicted_n": {
+            "mean": 19.56,
+            "p50": 16.0,
+            "p90": 24,
+            "p95": 27,
+            "p99": 256,
+            "maximum": 256
+          },
+          "queue_ms": {
+            "mean": 0.1948,
+            "p50": 0.1565,
+            "p90": 0.275,
+            "p95": 0.32,
+            "p99": 0.452,
+            "maximum": 3.013
+          },
+          "asr_ms": {
+            "mean": 444.9033,
+            "p50": 390.0,
+            "p90": 569.0,
+            "p95": 603.0,
+            "p99": 3831.0,
+            "maximum": 3893.0
+          },
+          "fa_encode_ms": {
+            "mean": 109.42,
+            "p50": 101.0,
+            "p90": 165.0,
+            "p95": 178.0,
+            "p99": 204.0,
+            "maximum": 244.0
+          },
+          "fa_decode_ms": {
+            "mean": 116.43,
+            "p50": 109.0,
+            "p90": 149.0,
+            "p95": 152.0,
+            "p99": 180.0,
+            "maximum": 349.0
+          },
+          "overlap_ms": {
+            "mean": 108.9767,
+            "p50": 100.5,
+            "p90": 165.0,
+            "p95": 177.0,
+            "p99": 203.0,
+            "maximum": 243.0
+          },
+          "total_ms": {
+            "mean": 561.7233,
+            "p50": 496.0,
+            "p90": 720.0,
+            "p95": 753.0,
+            "p99": 3967.0,
+            "maximum": 4193.0
+          },
+          "wall_ms": {
+            "mean": 563.4455,
+            "p50": 497.9542,
+            "p90": 721.2516,
+            "p95": 755.493,
+            "p99": 3968.4978,
+            "maximum": 4195.2833
+          }
+        }
+      },
+      "delta_wall_ms": {
+        "mean": -43.7954,
+        "p50": -40.5908,
+        "p90": -20.7591,
+        "p95": -9.429,
+        "p99": 22.0665,
+        "maximum": 3439.3902
+      },
+      "npu_faster": 288,
+      "raw_equal": 286,
+      "normalized_equal": 289,
+      "same_hyp_identical_fa": 289,
+      "fewer_edits": 4,
+      "more_edits": 5
+    },
+    "speaker_bootstrap_95": {
+      "cer_delta_pp": [
+        -13.89276,
+        7.15011
+      ],
+      "wall_delta_ms": [
+        -80.26573,
+        -7.96721
+      ]
+    },
+    "by_windows": {
+      "1": {
+        "gpu": {
+          "n": 222,
+          "reference_chars": 3257,
+          "edits": 207,
+          "cer_pct": 6.35554,
+          "exact": 149,
+          "valid_boundaries": 222,
+          "words": 3186,
+          "audio_s": 1082.8435625,
+          "wall_s": 109.3961,
+          "rtf": 0.101027,
+          "capped": 0,
+          "repeat_stops": 0,
+          "repeat_stop_edits": 0,
+          "capped_edits": 0,
+          "times": {
+            "audio_preprocess_ms": {
+              "mean": 5.1824,
+              "p50": 5.099,
+              "p90": 7.299,
+              "p95": 8.101,
+              "p99": 9.59,
+              "maximum": 10.855
+            },
+            "audio_encode_ms": {
+              "mean": 109.1432,
+              "p50": 112.468,
+              "p90": 127.591,
+              "p95": 132.039,
+              "p99": 135.587,
+              "maximum": 140.072
+            },
+            "text_prefill_wall_ms": {
+              "mean": 81.8756,
+              "p50": 88.45,
+              "p90": 93.232,
+              "p95": 94.731,
+              "p99": 98.951,
+              "maximum": 102.302
+            },
+            "prompt_ms": {
+              "mean": 191.0188,
+              "p50": 201.339,
+              "p90": 220.535,
+              "p95": 227.673,
+              "p99": 230.656,
+              "maximum": 234.612
+            },
+            "predicted_ms": {
+              "mean": 187.9967,
+              "p50": 177.648,
+              "p90": 272.905,
+              "p95": 313.304,
+              "p99": 355.098,
+              "maximum": 368.098
+            },
+            "predicted_n": {
+              "mean": 14.5856,
+              "p50": 14.0,
+              "p90": 21,
+              "p95": 23,
+              "p99": 27,
+              "maximum": 28
+            },
+            "queue_ms": {
+              "mean": 0.1473,
+              "p50": 0.1245,
+              "p90": 0.236,
+              "p95": 0.264,
+              "p99": 0.642,
+              "maximum": 0.974
+            },
+            "asr_ms": {
+              "mean": 386.4505,
+              "p50": 384.5,
+              "p90": 499.0,
+              "p95": 536.0,
+              "p99": 589.0,
+              "maximum": 605.0
+            },
+            "fa_encode_ms": {
+              "mean": 84.7252,
+              "p50": 89.0,
+              "p90": 106.0,
+              "p95": 110.0,
+              "p99": 114.0,
+              "maximum": 115.0
+            },
+            "fa_decode_ms": {
+              "mean": 104.3829,
+              "p50": 103.5,
+              "p90": 115.0,
+              "p95": 118.0,
+              "p99": 148.0,
+              "maximum": 156.0
+            },
+            "overlap_ms": {
+              "mean": 84.3739,
+              "p50": 89.0,
+              "p90": 106.0,
+              "p95": 110.0,
+              "p99": 114.0,
+              "maximum": 115.0
+            },
+            "total_ms": {
+              "mean": 491.1937,
+              "p50": 491.0,
+              "p90": 635.0,
+              "p95": 657.0,
+              "p99": 700.0,
+              "maximum": 720.0
+            },
+            "wall_ms": {
+              "mean": 492.7753,
+              "p50": 492.8338,
+              "p90": 636.9664,
+              "p95": 658.8423,
+              "p99": 702.3219,
+              "maximum": 722.3209
+            }
+          }
+        },
+        "npu": {
+          "n": 222,
+          "reference_chars": 3257,
+          "edits": 208,
+          "cer_pct": 6.38625,
+          "exact": 148,
+          "valid_boundaries": 222,
+          "words": 3187,
+          "audio_s": 1082.8435625,
+          "wall_s": 101.2993,
+          "rtf": 0.093549,
+          "capped": 0,
+          "repeat_stops": 0,
+          "repeat_stop_edits": 0,
+          "capped_edits": 0,
+          "times": {
+            "audio_preprocess_ms": {
+              "mean": 4.9499,
+              "p50": 4.856,
+              "p90": 7.026,
+              "p95": 7.603,
+              "p99": 8.42,
+              "maximum": 9.031
+            },
+            "audio_encode_ms": {
+              "mean": 43.0181,
+              "p50": 43.3088,
+              "p90": 51.9878,
+              "p95": 53.3713,
+              "p99": 56.2507,
+              "maximum": 63.1883
+            },
+            "text_prefill_wall_ms": {
+              "mean": 107.901,
+              "p50": 113.1036,
+              "p90": 122.0434,
+              "p95": 125.0467,
+              "p99": 136.869,
+              "maximum": 139.7691
+            },
+            "prompt_ms": {
+              "mean": 150.9191,
+              "p50": 157.663,
+              "p90": 171.976,
+              "p95": 175.822,
+              "p99": 184.584,
+              "maximum": 188.405
+            },
+            "predicted_ms": {
+              "mean": 192.1979,
+              "p50": 183.748,
+              "p90": 285.125,
+              "p95": 310.58,
+              "p99": 364.113,
+              "maximum": 378.135
+            },
+            "predicted_n": {
+              "mean": 14.5946,
+              "p50": 14.0,
+              "p90": 21,
+              "p95": 23,
+              "p99": 27,
+              "maximum": 28
+            },
+            "queue_ms": {
+              "mean": 0.1936,
+              "p50": 0.1465,
+              "p90": 0.261,
+              "p95": 0.323,
+              "p99": 0.974,
+              "maximum": 3.013
+            },
+            "asr_ms": {
+              "mean": 350.6577,
+              "p50": 345.5,
+              "p90": 470.0,
+              "p95": 488.0,
+              "p99": 538.0,
+              "maximum": 554.0
+            },
+            "fa_encode_ms": {
+              "mean": 89.5586,
+              "p50": 93.0,
+              "p90": 109.0,
+              "p95": 113.0,
+              "p99": 117.0,
+              "maximum": 125.0
+            },
+            "fa_decode_ms": {
+              "mean": 103.6081,
+              "p50": 104.0,
+              "p90": 115.0,
+              "p95": 117.0,
+              "p99": 132.0,
+              "maximum": 141.0
+            },
+            "overlap_ms": {
+              "mean": 89.0991,
+              "p50": 93.0,
+              "p90": 109.0,
+              "p95": 112.0,
+              "p99": 116.0,
+              "maximum": 124.0
+            },
+            "total_ms": {
+              "mean": 454.6351,
+              "p50": 449.0,
+              "p90": 585.0,
+              "p95": 604.0,
+              "p99": 650.0,
+              "maximum": 671.0
+            },
+            "wall_ms": {
+              "mean": 456.303,
+              "p50": 450.337,
+              "p90": 586.6487,
+              "p95": 605.4099,
+              "p99": 651.1614,
+              "maximum": 672.9757
+            }
+          }
+        },
+        "delta_wall_ms": {
+          "mean": -36.4723,
+          "p50": -37.3819,
+          "p90": -20.7591,
+          "p95": -13.481,
+          "p99": 22.0665,
+          "maximum": 28.047
+        },
+        "npu_faster": 213,
+        "raw_equal": 218,
+        "normalized_equal": 220,
+        "same_hyp_identical_fa": 220,
+        "fewer_edits": 0,
+        "more_edits": 1
+      },
+      "2": {
+        "gpu": {
+          "n": 78,
+          "reference_chars": 1707,
+          "edits": 811,
+          "cer_pct": 47.51025,
+          "exact": 24,
+          "valid_boundaries": 78,
+          "words": 1985,
+          "audio_s": 744.60975,
+          "wall_s": 72.7762,
+          "rtf": 0.097737,
+          "capped": 4,
+          "repeat_stops": 0,
+          "repeat_stop_edits": 0,
+          "capped_edits": 607,
+          "times": {
+            "audio_preprocess_ms": {
+              "mean": 9.3711,
+              "p50": 9.039,
+              "p90": 11.546,
+              "p95": 12.191,
+              "p99": 16.5,
+              "maximum": 16.5
+            },
+            "audio_encode_ms": {
+              "mean": 247.1695,
+              "p50": 242.3475,
+              "p90": 269.554,
+              "p95": 281.286,
+              "p99": 301.714,
+              "maximum": 301.714
+            },
+            "text_prefill_wall_ms": {
+              "mean": 58.542,
+              "p50": 51.2115,
+              "p90": 73.973,
+              "p95": 91.618,
+              "p99": 93.341,
+              "maximum": 93.341
+            },
+            "prompt_ms": {
+              "mean": 305.7115,
+              "p50": 292.095,
+              "p90": 345.387,
+              "p95": 372.904,
+              "p99": 381.354,
+              "maximum": 381.354
+            },
+            "predicted_ms": {
+              "mean": 456.2439,
+              "p50": 287.5675,
+              "p90": 374.504,
+              "p95": 3526.292,
+              "p99": 3646.32,
+              "maximum": 3646.32
+            },
+            "predicted_n": {
+              "mean": 33.6795,
+              "p50": 22.0,
+              "p90": 28,
+              "p95": 256,
+              "p99": 256,
+              "maximum": 256
+            },
+            "queue_ms": {
+              "mean": 0.1879,
+              "p50": 0.165,
+              "p90": 0.301,
+              "p95": 0.343,
+              "p99": 0.451,
+              "maximum": 0.451
+            },
+            "asr_ms": {
+              "mean": 774.1667,
+              "p50": 601.0,
+              "p90": 728.0,
+              "p95": 3820.0,
+              "p99": 3966.0,
+              "maximum": 3966.0
+            },
+            "fa_encode_ms": {
+              "mean": 158.1154,
+              "p50": 152.0,
+              "p90": 175.0,
+              "p95": 195.0,
+              "p99": 207.0,
+              "maximum": 207.0
+            },
+            "fa_decode_ms": {
+              "mean": 156.6026,
+              "p50": 146.0,
+              "p90": 167.0,
+              "p95": 193.0,
+              "p99": 462.0,
+              "maximum": 462.0
+            },
+            "overlap_ms": {
+              "mean": 157.7564,
+              "p50": 152.0,
+              "p90": 175.0,
+              "p95": 194.0,
+              "p99": 206.0,
+              "maximum": 206.0
+            },
+            "total_ms": {
+              "mean": 931.1282,
+              "p50": 751.0,
+              "p90": 880.0,
+              "p95": 3954.0,
+              "p99": 4331.0,
+              "maximum": 4331.0
+            },
+            "wall_ms": {
+              "mean": 933.0278,
+              "p50": 752.9934,
+              "p90": 882.0179,
+              "p95": 3956.0384,
+              "p99": 4333.2637,
+              "maximum": 4333.2637
+            }
+          }
+        },
+        "npu": {
+          "n": 78,
+          "reference_chars": 1707,
+          "edits": 702,
+          "cer_pct": 41.12478,
+          "exact": 23,
+          "valid_boundaries": 78,
+          "words": 1860,
+          "audio_s": 744.60975,
+          "wall_s": 67.7344,
+          "rtf": 0.090966,
+          "capped": 4,
+          "repeat_stops": 0,
+          "repeat_stop_edits": 0,
+          "capped_edits": 492,
+          "times": {
+            "audio_preprocess_ms": {
+              "mean": 8.9767,
+              "p50": 8.8725,
+              "p90": 11.671,
+              "p95": 12.287,
+              "p99": 14.152,
+              "maximum": 14.152
+            },
+            "audio_encode_ms": {
+              "mean": 82.7629,
+              "p50": 81.7297,
+              "p90": 94.4107,
+              "p95": 96.7175,
+              "p99": 118.4324,
+              "maximum": 118.4324
+            },
+            "text_prefill_wall_ms": {
+              "mean": 152.6456,
+              "p50": 147.3533,
+              "p90": 181.5973,
+              "p95": 187.599,
+              "p99": 205.4076,
+              "maximum": 205.4076
+            },
+            "prompt_ms": {
+              "mean": 235.4085,
+              "p50": 225.7835,
+              "p90": 261.208,
+              "p95": 283.581,
+              "p99": 323.84,
+              "maximum": 323.84
+            },
+            "predicted_ms": {
+              "mean": 465.4264,
+              "p50": 297.513,
+              "p90": 398.882,
+              "p95": 3592.457,
+              "p99": 3660.873,
+              "maximum": 3660.873
+            },
+            "predicted_n": {
+              "mean": 33.6923,
+              "p50": 21.5,
+              "p90": 28,
+              "p95": 256,
+              "p99": 256,
+              "maximum": 256
+            },
+            "queue_ms": {
+              "mean": 0.1983,
+              "p50": 0.1905,
+              "p90": 0.292,
+              "p95": 0.32,
+              "p99": 0.348,
+              "maximum": 0.348
+            },
+            "asr_ms": {
+              "mean": 713.141,
+              "p50": 542.0,
+              "p90": 643.0,
+              "p95": 3831.0,
+              "p99": 3893.0,
+              "maximum": 3893.0
+            },
+            "fa_encode_ms": {
+              "mean": 165.9487,
+              "p50": 159.0,
+              "p90": 188.0,
+              "p95": 204.0,
+              "p99": 244.0,
+              "maximum": 244.0
+            },
+            "fa_decode_ms": {
+              "mean": 152.9231,
+              "p50": 147.0,
+              "p90": 160.0,
+              "p95": 180.0,
+              "p99": 349.0,
+              "maximum": 349.0
+            },
+            "overlap_ms": {
+              "mean": 165.5513,
+              "p50": 158.0,
+              "p90": 187.0,
+              "p95": 203.0,
+              "p99": 243.0,
+              "maximum": 243.0
+            },
+            "total_ms": {
+              "mean": 866.5128,
+              "p50": 687.5,
+              "p90": 792.0,
+              "p95": 3967.0,
+              "p99": 4193.0,
+              "maximum": 4193.0
+            },
+            "wall_ms": {
+              "mean": 868.3897,
+              "p50": 689.5765,
+              "p90": 793.9077,
+              "p95": 3968.4978,
+              "p99": 4195.2833,
+              "maximum": 4195.2833
+            }
+          }
+        },
+        "delta_wall_ms": {
+          "mean": -64.6381,
+          "p50": -63.1897,
+          "p90": -17.1186,
+          "p95": -0.2605,
+          "p99": 3439.3902,
+          "maximum": 3439.3902
+        },
+        "npu_faster": 75,
+        "raw_equal": 68,
+        "normalized_equal": 69,
+        "same_hyp_identical_fa": 69,
+        "fewer_edits": 4,
+        "more_edits": 4
+      }
+    }
+  },
+  "blocks": {
+    "0-gpu": {
+      "mode": "gpu",
+      "count": 150,
+      "ready_s": 1.54,
+      "windows_with_warmup": 201,
+      "resources": {
+        "min_available_gib": 21.003,
+        "peak_process_rss_mib": 955.1,
+        "peak_gpu_busy_percent": 97
+      },
+      "tree_peak_sampled_mib": 954.4609375,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 98.71401827200316
+    },
+    "1-npu-sync": {
+      "mode": "npu-sync",
+      "count": 150,
+      "ready_s": 21.714,
+      "windows_with_warmup": 201,
+      "resources": {
+        "min_available_gib": 16.364,
+        "peak_process_rss_mib": 1140.8,
+        "peak_gpu_busy_percent": 97
+      },
+      "tree_peak_sampled_mib": 3162.1796875,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 115.25052589713596,
+      "bridge": {
+        "startup_s": 16.409,
+        "xrt_cmds_by_shape": {
+          "100": 88,
+          "200": 60,
+          "300": 84,
+          "400": 108,
+          "500": 115,
+          "600": 80,
+          "700": 125,
+          "800": 315
+        },
+        "xrt_cmds_total": 975,
+        "worker_calls_total": 209,
+        "after_clean": true
+      }
+    },
+    "gpu-missing": {
+      "mode": "gpu",
+      "count": 150,
+      "ready_s": 1.033,
+      "windows_with_warmup": 183,
+      "resources": {
+        "min_available_gib": 23.858,
+        "peak_process_rss_mib": 1025.7,
+        "peak_gpu_busy_percent": 97
+      },
+      "tree_peak_sampled_mib": 1024.8203125,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 89.3937723890001
+    },
+    "npu-missing-0": {
+      "mode": "npu-sync",
+      "count": 13,
+      "ready_s": 15.596,
+      "windows_with_warmup": 18,
+      "resources": {
+        "min_available_gib": 19.244,
+        "peak_process_rss_mib": 950.2,
+        "peak_gpu_busy_percent": 47
+      },
+      "tree_peak_sampled_mib": 3242.34765625,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 38.27881805600009,
+      "bridge": {
+        "startup_s": 12.768,
+        "xrt_cmds_by_shape": {
+          "100": 4,
+          "200": 10,
+          "300": 8,
+          "400": 24,
+          "500": 15,
+          "600": 15,
+          "700": 20,
+          "800": 25
+        },
+        "xrt_cmds_total": 121,
+        "worker_calls_total": 26,
+        "after_clean": true
+      }
+    },
+    "npu-missing-13": {
+      "mode": "npu-sync",
+      "count": 13,
+      "ready_s": 15.596,
+      "windows_with_warmup": 19,
+      "resources": {
+        "min_available_gib": 19.36,
+        "peak_process_rss_mib": 944.9,
+        "peak_gpu_busy_percent": 47
+      },
+      "tree_peak_sampled_mib": 3234.171875,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 38.02976276200002,
+      "bridge": {
+        "startup_s": 12.742,
+        "xrt_cmds_by_shape": {
+          "100": 8,
+          "200": 15,
+          "300": 16,
+          "400": 24,
+          "500": 15,
+          "600": 5,
+          "700": 15,
+          "800": 25
+        },
+        "xrt_cmds_total": 123,
+        "worker_calls_total": 27,
+        "after_clean": true
+      }
+    },
+    "npu-missing-26": {
+      "mode": "npu-sync",
+      "count": 13,
+      "ready_s": 15.593,
+      "windows_with_warmup": 19,
+      "resources": {
+        "min_available_gib": 19.342,
+        "peak_process_rss_mib": 949.9,
+        "peak_gpu_busy_percent": 50
+      },
+      "tree_peak_sampled_mib": 3235.51953125,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 38.950338529999954,
+      "bridge": {
+        "startup_s": 12.682,
+        "xrt_cmds_by_shape": {
+          "100": 12,
+          "200": 10,
+          "300": 8,
+          "400": 12,
+          "500": 25,
+          "600": 10,
+          "700": 15,
+          "800": 35
+        },
+        "xrt_cmds_total": 127,
+        "worker_calls_total": 27,
+        "after_clean": true
+      }
+    },
+    "retest-gpu": {
+      "mode": "gpu",
+      "count": 5,
+      "ready_s": 1.036,
+      "windows_with_warmup": 13,
+      "resources": {
+        "min_available_gib": 23.922,
+        "peak_process_rss_mib": 959.1,
+        "peak_gpu_busy_percent": 68
+      },
+      "tree_peak_sampled_mib": 939.78515625,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 13.954731882000033
+    },
+    "retest-npu-sync": {
+      "mode": "npu-sync",
+      "count": 5,
+      "ready_s": 18.996,
+      "windows_with_warmup": 13,
+      "resources": {
+        "min_available_gib": 19.23,
+        "peak_process_rss_mib": 937.3,
+        "peak_gpu_busy_percent": 59
+      },
+      "tree_peak_sampled_mib": 3207.48046875,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 31.6876612210001,
+      "bridge": {
+        "startup_s": 13.079,
+        "xrt_cmds_by_shape": {
+          "100": 12,
+          "200": 10,
+          "300": 12,
+          "400": 4,
+          "500": 10,
+          "600": 5,
+          "700": 10,
+          "800": 35
+        },
+        "xrt_cmds_total": 98,
+        "worker_calls_total": 21,
+        "after_clean": true
+      }
+    }
+  },
+  "retest_count": 10,
+  "interrupted_block_valid": 111,
+  "prior_capped": {
+    "n": 6,
+    "original": {
+      "chars": 132,
+      "edits": 846,
+      "cer_pct": 640.9091,
+      "capped": 6,
+      "stopped": 0,
+      "tokens": {
+        "mean": 256,
+        "p50": 256.0,
+        "p90": 256,
+        "p95": 256,
+        "p99": 256,
+        "maximum": 256
+      },
+      "wall_ms": {
+        "mean": 4152.4485,
+        "p50": 4180.2257,
+        "p90": 4320.2153,
+        "p95": 4320.2153,
+        "p99": 4320.2153,
+        "maximum": 4320.2153
+      },
+      "valid_fa": 6
+    },
+    "guarded": {
+      "chars": 132,
+      "edits": 67,
+      "cer_pct": 50.7576,
+      "capped": 0,
+      "stopped": 6,
+      "tokens": {
+        "mean": 32.6667,
+        "p50": 34.0,
+        "p90": 36,
+        "p95": 36,
+        "p99": 36,
+        "maximum": 36
+      },
+      "wall_ms": {
+        "mean": 829.8402,
+        "p50": 839.3225,
+        "p90": 954.6803,
+        "p95": 954.6803,
+        "p99": 954.6803,
+        "maximum": 954.6803
+      },
+      "valid_fa": 6
+    },
+    "unchanged": 0,
+    "fewer_edits": 5,
+    "more_edits": 0
+  },
+  "all_capped": {
+    "n": 8,
+    "original": {
+      "chars": 178,
+      "edits": 1099,
+      "cer_pct": 617.4157,
+      "capped": 8,
+      "stopped": 0,
+      "tokens": {
+        "mean": 256,
+        "p50": 256.0,
+        "p90": 256,
+        "p95": 256,
+        "p99": 256,
+        "maximum": 256
+      },
+      "wall_ms": {
+        "mean": 4150.4992,
+        "p50": 4180.2257,
+        "p90": 4333.2637,
+        "p95": 4333.2637,
+        "p99": 4333.2637,
+        "maximum": 4333.2637
+      },
+      "valid_fa": 8
+    },
+    "guarded": {
+      "chars": 178,
+      "edits": 90,
+      "cer_pct": 50.5618,
+      "capped": 0,
+      "stopped": 8,
+      "tokens": {
+        "mean": 31.875,
+        "p50": 34.0,
+        "p90": 36,
+        "p95": 36,
+        "p99": 36,
+        "maximum": 36
+      },
+      "wall_ms": {
+        "mean": 834.0557,
+        "p50": 839.3225,
+        "p90": 954.6803,
+        "p95": 954.6803,
+        "p99": 954.6803,
+        "maximum": 954.6803
+      },
+      "valid_fa": 8
+    },
+    "unchanged": 0,
+    "fewer_edits": 6,
+    "more_edits": 0
+  },
+  "controls": {
+    "n": 2,
+    "original": {
+      "chars": 46,
+      "edits": 9,
+      "cer_pct": 19.5652,
+      "capped": 0,
+      "stopped": 0,
+      "tokens": {
+        "mean": 23.5,
+        "p50": 23.5,
+        "p90": 24,
+        "p95": 24,
+        "p99": 24,
+        "maximum": 24
+      },
+      "wall_ms": {
+        "mean": 743.3099,
+        "p50": 743.3099,
+        "p90": 755.893,
+        "p95": 755.893,
+        "p99": 755.893,
+        "maximum": 755.893
+      },
+      "valid_fa": 2
+    },
+    "guarded": {
+      "chars": 46,
+      "edits": 14,
+      "cer_pct": 30.4348,
+      "capped": 0,
+      "stopped": 1,
+      "tokens": {
+        "mean": 28,
+        "p50": 28.0,
+        "p90": 32,
+        "p95": 32,
+        "p99": 32,
+        "maximum": 32
+      },
+      "wall_ms": {
+        "mean": 789.8427,
+        "p50": 789.8427,
+        "p90": 862.1285,
+        "p95": 862.1285,
+        "p99": 862.1285,
+        "maximum": 862.1285
+      },
+      "valid_fa": 2
+    },
+    "unchanged": 1,
+    "fewer_edits": 0,
+    "more_edits": 1
+  },
+  "noncapped_pairs": {
+    "gpu": {
+      "n": 295,
+      "reference_chars": 4852,
+      "edits": 405,
+      "cer_pct": 8.34707,
+      "exact": 173,
+      "valid_boundaries": 295,
+      "words": 4705,
+      "audio_s": 1780.5760625,
+      "wall_s": 164.6311,
+      "rtf": 0.092459,
+      "capped": 0,
+      "repeat_stops": 0,
+      "repeat_stop_edits": 0,
+      "capped_edits": 0,
+      "times": {
+        "audio_preprocess_ms": {
+          "mean": 6.2191,
+          "p50": 5.893,
+          "p90": 9.555,
+          "p95": 10.71,
+          "p99": 13.392,
+          "maximum": 16.5
+        },
+        "audio_encode_ms": {
+          "mean": 143.3218,
+          "p50": 119.304,
+          "p90": 246.974,
+          "p95": 255.927,
+          "p99": 286.681,
+          "maximum": 301.714
+        },
+        "text_prefill_wall_ms": {
+          "mean": 76.1206,
+          "p50": 86.573,
+          "p90": 92.607,
+          "p95": 94.531,
+          "p99": 98.951,
+          "maximum": 102.302
+        },
+        "prompt_ms": {
+          "mean": 219.4423,
+          "p50": 210.148,
+          "p90": 300.902,
+          "p95": 323.061,
+          "p99": 374.827,
+          "maximum": 381.354
+        },
+        "predicted_ms": {
+          "mean": 212.4791,
+          "p50": 204.592,
+          "p90": 317.1,
+          "p95": 353.901,
+          "p99": 385.732,
+          "maximum": 517.057
+        },
+        "predicted_n": {
+          "mean": 16.3322,
+          "p50": 16,
+          "p90": 24,
+          "p95": 27,
+          "p99": 29,
+          "maximum": 38
+        },
+        "queue_ms": {
+          "mean": 0.1574,
+          "p50": 0.132,
+          "p90": 0.261,
+          "p95": 0.301,
+          "p99": 0.642,
+          "maximum": 0.974
+        },
+        "asr_ms": {
+          "mean": 440.5356,
+          "p50": 425.0,
+          "p90": 607.0,
+          "p95": 653.0,
+          "p99": 757.0,
+          "maximum": 911.0
+        },
+        "fa_encode_ms": {
+          "mean": 102.922,
+          "p50": 96.0,
+          "p90": 154.0,
+          "p95": 168.0,
+          "p99": 195.0,
+          "maximum": 207.0
+        },
+        "fa_decode_ms": {
+          "mean": 115.5186,
+          "p50": 109.0,
+          "p90": 148.0,
+          "p95": 154.0,
+          "p99": 178.0,
+          "maximum": 193.0
+        },
+        "overlap_ms": {
+          "mean": 102.5695,
+          "p50": 96.0,
+          "p90": 154.0,
+          "p95": 168.0,
+          "p99": 194.0,
+          "maximum": 206.0
+        },
+        "total_ms": {
+          "mean": 556.4102,
+          "p50": 534.0,
+          "p90": 760.0,
+          "p95": 806.0,
+          "p99": 911.0,
+          "maximum": 1089.0
+        },
+        "wall_ms": {
+          "mean": 558.0715,
+          "p50": 536.1004,
+          "p90": 761.6865,
+          "p95": 808.0063,
+          "p99": 912.6859,
+          "maximum": 1091.1447
+        }
+      }
+    },
+    "npu": {
+      "n": 295,
+      "reference_chars": 4852,
+      "edits": 415,
+      "cer_pct": 8.55317,
+      "exact": 171,
+      "valid_boundaries": 295,
+      "words": 4699,
+      "audio_s": 1780.5760625,
+      "wall_s": 151.8842,
+      "rtf": 0.085301,
+      "capped": 0,
+      "repeat_stops": 0,
+      "repeat_stop_edits": 0,
+      "capped_edits": 0,
+      "times": {
+        "audio_preprocess_ms": {
+          "mean": 5.9597,
+          "p50": 5.57,
+          "p90": 9.187,
+          "p95": 10.426,
+          "p99": 12.843,
+          "maximum": 14.152
+        },
+        "audio_encode_ms": {
+          "mean": 52.8184,
+          "p50": 46.6502,
+          "p90": 84.1968,
+          "p95": 91.0931,
+          "p99": 100.6407,
+          "maximum": 118.4324
+        },
+        "text_prefill_wall_ms": {
+          "mean": 119.0695,
+          "p50": 115.8696,
+          "p90": 150.6773,
+          "p95": 162.2072,
+          "p99": 189.0846,
+          "maximum": 205.4076
+        },
+        "prompt_ms": {
+          "mean": 171.8879,
+          "p50": 163.979,
+          "p90": 231.636,
+          "p95": 250.309,
+          "p99": 284.292,
+          "maximum": 323.84
+        },
+        "predicted_ms": {
+          "mean": 217.5866,
+          "p50": 202.037,
+          "p90": 325.673,
+          "p95": 363.672,
+          "p99": 402.685,
+          "maximum": 529.816
+        },
+        "predicted_n": {
+          "mean": 16.339,
+          "p50": 16,
+          "p90": 24,
+          "p95": 27,
+          "p99": 29,
+          "maximum": 38
+        },
+        "queue_ms": {
+          "mean": 0.1941,
+          "p50": 0.156,
+          "p90": 0.268,
+          "p95": 0.323,
+          "p99": 0.974,
+          "maximum": 3.013
+        },
+        "asr_ms": {
+          "mean": 398.2034,
+          "p50": 385.0,
+          "p90": 553.0,
+          "p95": 595.0,
+          "p99": 667.0,
+          "maximum": 836.0
+        },
+        "fa_encode_ms": {
+          "mean": 108.5085,
+          "p50": 100.0,
+          "p90": 165.0,
+          "p95": 178.0,
+          "p99": 207.0,
+          "maximum": 244.0
+        },
+        "fa_decode_ms": {
+          "mean": 114.5492,
+          "p50": 109.0,
+          "p90": 148.0,
+          "p95": 152.0,
+          "p99": 174.0,
+          "maximum": 180.0
+        },
+        "overlap_ms": {
+          "mean": 108.0644,
+          "p50": 100.0,
+          "p90": 164.0,
+          "p95": 177.0,
+          "p99": 207.0,
+          "maximum": 243.0
+        },
+        "total_ms": {
+          "mean": 513.139,
+          "p50": 494.0,
+          "p90": 701.0,
+          "p95": 742.0,
+          "p99": 809.0,
+          "maximum": 1013.0
+        },
+        "wall_ms": {
+          "mean": 514.8618,
+          "p50": 496.1667,
+          "p90": 702.2368,
+          "p95": 744.5835,
+          "p99": 810.9155,
+          "maximum": 1015.1041
+        }
+      }
+    },
+    "delta_wall_ms": {
+      "mean": -43.2097,
+      "p50": -40.316,
+      "p90": -20.776,
+      "p95": -10.0691,
+      "p99": 22.0665,
+      "maximum": 28.047
+    },
+    "npu_faster": 285,
+    "raw_equal": 283,
+    "normalized_equal": 286,
+    "same_hyp_identical_fa": 286,
+    "fewer_edits": 3,
+    "more_edits": 4
+  },
+  "gpu": {
+    "n": 4,
+    "original": {
+      "chars": 90,
+      "edits": 607,
+      "cer_pct": 674.4444,
+      "capped": 4,
+      "stopped": 0,
+      "tokens": {
+        "mean": 256,
+        "p50": 256.0,
+        "p90": 256,
+        "p95": 256,
+        "p99": 256,
+        "maximum": 256
+      },
+      "wall_ms": {
+        "mean": 4196.3243,
+        "p50": 4247.9975,
+        "p90": 4333.2637,
+        "p95": 4333.2637,
+        "p99": 4333.2637,
+        "maximum": 4333.2637
+      },
+      "valid_fa": 4
+    },
+    "guarded": {
+      "chars": 90,
+      "edits": 44,
+      "cer_pct": 48.8889,
+      "capped": 0,
+      "stopped": 4,
+      "tokens": {
+        "mean": 32.25,
+        "p50": 34.5,
+        "p90": 36,
+        "p95": 36,
+        "p99": 36,
+        "maximum": 36
+      },
+      "wall_ms": {
+        "mean": 888.6301,
+        "p50": 926.2393,
+        "p90": 954.6803,
+        "p95": 954.6803,
+        "p99": 954.6803,
+        "maximum": 954.6803
+      },
+      "valid_fa": 4
+    },
+    "unchanged": 0,
+    "fewer_edits": 3,
+    "more_edits": 0
+  },
+  "npu-sync": {
+    "n": 4,
+    "original": {
+      "chars": 88,
+      "edits": 492,
+      "cer_pct": 559.0909,
+      "capped": 4,
+      "stopped": 0,
+      "tokens": {
+        "mean": 256,
+        "p50": 256.0,
+        "p90": 256,
+        "p95": 256,
+        "p99": 256,
+        "maximum": 256
+      },
+      "wall_ms": {
+        "mean": 4104.674,
+        "p50": 4127.4575,
+        "p90": 4195.2833,
+        "p95": 4195.2833,
+        "p99": 4195.2833,
+        "maximum": 4195.2833
+      },
+      "valid_fa": 4
+    },
+    "guarded": {
+      "chars": 88,
+      "edits": 46,
+      "cer_pct": 52.2727,
+      "capped": 0,
+      "stopped": 4,
+      "tokens": {
+        "mean": 31.5,
+        "p50": 33.0,
+        "p90": 36,
+        "p95": 36,
+        "p99": 36,
+        "maximum": 36
+      },
+      "wall_ms": {
+        "mean": 779.4813,
+        "p50": 796.1525,
+        "p90": 862.7314,
+        "p95": 862.7314,
+        "p99": 862.7314,
+        "maximum": 862.7314
+      },
+      "valid_fa": 4
+    },
+    "unchanged": 0,
+    "fewer_edits": 3,
+    "more_edits": 0
+  }
+}

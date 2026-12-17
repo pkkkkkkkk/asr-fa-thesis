@@ -60,7 +60,7 @@ def check_device(pid, binary, manifest=None):
     return dict(pid=pid, binary=str(binary), mtmd=str(libs.pop()), manifest=bool(manifest))
 
 
-def block(cfg, directory, mode, batch, repeat_guard):
+def block(cfg, directory, mode, batch, repeat_guard, *, pause_s=0):
     directory.mkdir()
     plan = plan_for(cfg, 1, mode, repeat_guard)
     subprocess.run(['free', '-g'], check=True)
@@ -72,7 +72,7 @@ def block(cfg, directory, mode, batch, repeat_guard):
         devices = [check_device(asr.proc.pid, asset(cfg, 'asr_binary'),
                                 daemon.manifest_path if daemon else None),
                    check_device(fa_pid, asset(cfg, 'fa_binary'))]
-        durable(directory/'start.json', dict(plan=plan, devices=devices, ready_s=ready_s))
+        durable(directory/'start.json', dict(plan=plan, devices=devices, ready_s=ready_s, pause_s=pause_s))
         print(directory.name, 'ready', round(ready_s, 2), flush=True)
         peak = 0
         with (directory/'requests.jsonl').open('x') as out:
@@ -91,6 +91,9 @@ def block(cfg, directory, mode, batch, repeat_guard):
                             windows=shapes(path), response=payload)
                 out.write(json.dumps(item, ensure_ascii=False)+'\n')
                 out.flush()
+                if pause_s:
+                    os.fsync(out.fileno())
+                    time.sleep(pause_s)  # outside the timed HTTP call
                 n = i + 1 - len(WARM)
                 if n == 0:
                     guard.steady = True
