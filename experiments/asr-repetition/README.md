@@ -47,9 +47,40 @@
 
 DRY 在每步贪心选择前降低延续重复序列的 token 分数。使用 multiplier 1.0、base 1.75、allowed length 4、历史 64 token、无序列分隔符。5 条分别生成 22、25、29、29、16 个非结束 token，无强制截断，仍有两条匹配连续至少五次的短重复。记录在 `results/asr-root/offline/`。模型、权重精度、声学表征与解码方式的相互影响尚未完全分离。
 
-毕设启动器提供可选的 `--asr-dry`，仅向 ASR 传入 DRY 参数，和早停互斥。下列首行只检查启动参数。第二行是启动完整实验的命令，需先满足单实例、内存和生产服务授权要求。该模式的 HTTP 与 NPU 实测尚待验证。
+补测时将裁剪提前到音频 Transformer 前，使用官方提示，分别按 800 帧分窗和整段编码，两组均有 4/5 触顶、620 个编辑。将 DRY 倍率调至 3 仍有 44 个编辑和两条短重复，普通惩罚 1.05 仍有一次触顶。原始记录位于 `results/asr-root/offline/resume01/`。压缩停顿方案已弃用，未纳入下述全量实验。
+
+## 关闭早停、开启 DRY 的 300 对实测
+
+2026-12-18，在 aup 使用 `89f109b` 的脚本和此前相同的模型、二进制与 F16 llama-fa，单 slot 串行。沿用[早停实验](../aishell-pipeline/README.md)的样本、顺序、归一化和计时规则。每侧 24 块，每块至多 13 条，各做两次独立预热，请求后间隔 1 秒。每次运行均通过服务属性和请求日志核验 DRY 四项数值参数，600 个正式请求均未启用早停。原始工件在 `results/aishell-pipeline/dry-full01/`。
+
+| 指标 | B★ GPU | midpoint NPU |
+|---|---:|---:|
+| 编辑数 / 4,964 个参考字符 | 446 | 457 |
+| CER | 8.98% | 9.21% |
+| 整句正确 | 173/300 | 171/300 |
+| 触及 256 token / 最长输出 token | 0 / 38 | 0 / 38 |
+| 连续至少五遍的重复请求 | 2 | 1 |
+| 端到端均值 / P50（ms） | 569.26 / 550.50 | 508.10 / 490.72 |
+| P95 / P99（ms） | 813.80 / 897.50 | 729.94 / 800.63 |
+| RTF | 0.09345 | 0.08341 |
+| ASR 总耗时 / Encoder（ms） | 450.92 / 128.05 | 392.86 / 41.37 |
+| FA 编码 / 解码（ms） | 93.51 / 115.49 | 94.90 / 112.84 |
+
+NPU 在 299/300 对中更快，平均节省 61.16 ms（10.74%）。以说话人为单位重采样 10,000 次，NPU 减 GPU 的均值延迟差 95% 描述性区间为 −63.96 至 −58.37 ms，CER 差为 −0.30 至 +0.82 个百分点。287 对规范化转写一致且 FA 边界相同，600 次边界结构校验通过，缺少人工时间真值。24 个 NPU 块共 3,009 次 XRT 命令完成，最低可用内存 19.13 GiB。详见[全量统计](summary.json)。
+
+### 与早停实测配对
+
+此前触顶的 8 次请求全部在 17～31 token 内结束。与早停相比，这 8 次总编辑数由 90 降至 77。两侧各 296 次原本未触顶的请求，规范化文本与早停轮逐条相同。对最终原文检查长度为 1～16 个码点的精确周期，GPU 有 2 次、NPU 有 1 次单字符连续 8 遍，均未达到额外重复 16 个字符的长重复标准。没有触顶仍可能有短重复和漏字。
+
+与早停轮相比，GPU 和 NPU 的平均端到端耗时分别增加 11.17 和 9.85 ms。两轮分别运行，不能将差值全归因于采样器。两侧 `queue_ms` 均从约 0.17 ms 升至约 23.74 ms；该字段覆盖输入准备结束至提示处理开始的时间，包括采样器初始化。仅凭此项无法定位具体开销。保留 DRY 为独立可选项。详见[逐条配对汇总](vs-guard.json)。
+
+### 复核
+
+在毕设仓库根目录执行。第一行核对参数，第二行使用新目录重测，需要满足单实例、内存与生产服务停启约定。最后两行可离线复核本次存档。
 
 ```bash
 python3 -B scripts/run_pipeline.py --encoder npu-sync --asr-dry --dry-run
-python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full01 --asr-dry
+python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full02 --asr-dry
+python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full01 --audit-only
+python3 -B scripts/compare_aishell_dry.py results/aishell-pipeline/dry-full01
 ```
