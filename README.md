@@ -2,6 +2,8 @@
 
 本目录在服务器 `/home/aup/work/asr-fa-thesis`，从已有 GPU 实验版本继承代码。生产目录与原实验目录保留，新增开发在这里进行。
 
+最新的 [ASR Decode 热点与批处理分析](experiments/decode-probe/README.md) 对比了固定批宽 Vulkan 前向、完整流水线的实际合批情况与生成阶段等待，附原版计时对照和离线复核方法。
+
 ## 目录与版本
 
 - `engines/llama.cpp/`：ASR 引擎与默认 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
