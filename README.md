@@ -67,7 +67,7 @@ python3 scripts/run_pipeline.py
 
 默认使用 8090 / 8766、ASR 8/8 线程、FA 12 线程、单 slot 和上下文 4096。ASR `-ngl 99`、音频编码器卸载 GPU，FA `both`。launcher 拒绝已有模型进程，检查至少 8 GiB 可用内存，运行中监控内存并在退出时 terminate + wait。
 
-在同一配置下，`python3 scripts/run_pipeline.py --encoder npu-sync` 可切换至八窗口 midpoint ASR Encoder，限单 slot。启动器管理八个常驻 worker 和协议 v2 Manifest，只有 ASR 收到 Manifest，FA 仍用 Vulkan。使用 `--encoder gpu` 切回 GPU。两组均通过 `POST /pipeline` 接收音频，见 [AISHELL-1 配对实验](experiments/aishell-pipeline/README.md)。
+在同一配置下，`python3 scripts/run_pipeline.py --encoder npu-sync` 可切换至八窗口 midpoint ASR Encoder，默认限单 slot（仅门控或多 slot 实验通过 `--allow-experimental-multislot-npu` 显式开启）。启动器管理八个常驻 worker 和协议 v2 Manifest，只有 ASR 收到 Manifest，FA 仍用 Vulkan。使用 `--encoder gpu` 切回 GPU。两组均通过 `POST /pipeline` 接收音频，单请求配对见 [AISHELL-1 配对实验](experiments/aishell-pipeline/README.md)，并发扩展与竞争归因见 [并发与竞争归因实验](experiments/concurrency-attribution/README.md)。
 
 放置实验使用 `scripts/run_placement_ab.py`，输出在 `results/placement/`；阶段计时使用 `scripts/run_asr_profile_baseline.py`，输出在 `results/asr-profile/`。后者保留原来对计时补丁的对照校验，`original_asr_binary` 是明确登记的历史对照，不能误当作本次开发的 ASR。
 
