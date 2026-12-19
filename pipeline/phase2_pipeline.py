@@ -5,6 +5,8 @@ FA_COMPUTE_MODE selects cpu, gpu_encoder, gpu_decoder, or both.
 The default is both FA encoder and decoder on GPU.
 """
 import argparse
+from contextlib import contextmanager
+import heapq
 import json
 import os
 import re
@@ -48,6 +50,105 @@ def _merge_ts(phase_ts, prefix, ts):
 
 
 FA_SERIAL_OVERLAP = _env_flag("FA_SERIAL_OVERLAP")
+FA_LOCK_POLICIES = ("plain", "decode_first")
+FA_LOCK_PRIORITY_CONTROL = 0
+FA_LOCK_PRIORITY_DECODE = 1
+FA_LOCK_PRIORITY_ENCODE = 2
+
+
+def _resolve_lock_policy(value=None):
+    raw = (value if value is not None else os.environ.get("FA_LOCK_POLICY", "plain")).strip().lower()
+    if raw not in FA_LOCK_POLICIES:
+        raise ValueError(f"Unsupported FA_LOCK_POLICY: {raw!r}; expected one of {FA_LOCK_POLICIES}")
+    return raw
+
+
+FA_LOCK_POLICY = _resolve_lock_policy()
+
+
+class _PlainLock:
+    """Thin wrapper around threading.Lock matching _PriorityLock's interface."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+
+    def acquire(self, priority=FA_LOCK_PRIORITY_ENCODE):
+        self._lock.acquire()
+
+    def release(self):
+        self._lock.release()
+
+    @contextmanager
+    def hold(self, priority=FA_LOCK_PRIORITY_ENCODE):
+        self._lock.acquire()
+        try:
+            yield
+        finally:
+            self._lock.release()
+
+    def __enter__(self):
+        self._lock.acquire()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self._lock.release()
+        return False
+
+
+class _PriorityLock:
+    """Non-preemptive priority mutex with strict FIFO ordering within each priority level.
+
+    Lower priority value acquires first: 0=control/drop, 1=/decode, 2=/encode.
+    """
+
+    def __init__(self):
+        self._cond = threading.Condition()
+        self._held = False
+        self._seq = 0
+        self._waiters = []
+
+    def acquire(self, priority=FA_LOCK_PRIORITY_ENCODE):
+        with self._cond:
+            if not self._held and not self._waiters:
+                self._held = True
+                return
+            self._seq += 1
+            ticket = (int(priority), self._seq)
+            heapq.heappush(self._waiters, ticket)
+            try:
+                while self._held or self._waiters[0] != ticket:
+                    self._cond.wait()
+                heapq.heappop(self._waiters)
+                self._held = True
+            except BaseException:
+                if ticket in self._waiters:
+                    self._waiters.remove(ticket)
+                    heapq.heapify(self._waiters)
+                    self._cond.notify_all()
+                raise
+
+    def release(self):
+        with self._cond:
+            if not self._held:
+                raise RuntimeError("release unlocked _PriorityLock")
+            self._held = False
+            self._cond.notify_all()
+
+    @contextmanager
+    def hold(self, priority=FA_LOCK_PRIORITY_ENCODE):
+        self.acquire(priority)
+        try:
+            yield
+        finally:
+            self.release()
+
+    def __enter__(self):
+        self.acquire(FA_LOCK_PRIORITY_CONTROL)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.release()
+        return False
 
 
 class FASession(NamedTuple):
@@ -56,15 +157,16 @@ class FASession(NamedTuple):
 
 
 class FAProcess:
-    def __init__(self):
+    def __init__(self, lock_policy=None):
         self.proc = None
-        self.lock = threading.Lock()
+        self.lock_policy = _resolve_lock_policy(lock_policy if lock_policy is not None else FA_LOCK_POLICY)
+        self.lock = _PriorityLock() if self.lock_policy == "decode_first" else _PlainLock()
         self.ready = False
         self.generation = 0
         self.stopping = threading.Event()
 
     def start(self):
-        with self.lock:
+        with self.lock.hold(FA_LOCK_PRIORITY_CONTROL):
             self._ensure_ready()
 
     def _ensure_ready(self):
@@ -170,7 +272,7 @@ class FAProcess:
         submit_ns = time.monotonic_ns()
         ts["submit_ns"] = submit_ns
         try:
-            with self.lock:
+            with self.lock.hold(FA_LOCK_PRIORITY_ENCODE):
                 acquired_ns = time.monotonic_ns()
                 ts["acquired_ns"] = acquired_ns
                 lock_wait_ms = (acquired_ns - submit_ns) / 1e6
@@ -196,7 +298,7 @@ class FAProcess:
         submit_ns = time.monotonic_ns()
         ts["submit_ns"] = submit_ns
         try:
-            with self.lock:
+            with self.lock.hold(FA_LOCK_PRIORITY_DECODE):
                 acquired_ns = time.monotonic_ns()
                 ts["acquired_ns"] = acquired_ns
                 lock_wait_ms = (acquired_ns - submit_ns) / 1e6
@@ -227,7 +329,7 @@ class FAProcess:
     def drop(self, session):
         """A stale handle may name an unrelated session in the new child."""
         try:
-            with self.lock:
+            with self.lock.hold(FA_LOCK_PRIORITY_CONTROL):
                 if self._owns(session):
                     return self._exchange(f"/drop {session.sid}", timeout=30)
         except Exception:
@@ -235,7 +337,7 @@ class FAProcess:
 
     def stop(self):
         self.stopping.set()
-        with self.lock:
+        with self.lock.hold(FA_LOCK_PRIORITY_CONTROL):
             self._close_child(graceful=True)
 
 
@@ -375,6 +477,7 @@ class Handler(BaseHTTPRequestHandler):
                 "fa_ready": bool(FA and FA.ready and (child := FA.proc) and child.poll() is None),
                 "asr_url": ASR_URL,
                 "serial_overlap": FA_SERIAL_OVERLAP,
+                "fa_lock_policy": FA.lock_policy if FA else FA_LOCK_POLICY,
             })
         else:
             self._json(200, {"service": "phase2 async ASR+FA", "endpoints": ["POST /pipeline"]})
@@ -473,6 +576,7 @@ class Handler(BaseHTTPRequestHandler):
                 "session_id": fa_session_id,
                 "generation": fa_generation,
                 "serial_overlap": serial_overlap,
+                "lock_policy": FA.lock_policy if FA else FA_LOCK_POLICY,
             }
             if not raw_text:
                 self._json(500, {"error": "ASR empty", "request_id": req_id,
@@ -532,6 +636,7 @@ class Handler(BaseHTTPRequestHandler):
                     "session_id": fa_session_id,
                     "generation": fa_generation,
                     "serial_overlap": serial_overlap,
+                    "lock_policy": FA.lock_policy if FA else FA_LOCK_POLICY,
                 },
                 "phase_ts_ns": phase_ts,
             })
@@ -565,7 +670,7 @@ def asr_base_url(value):
 
 
 def main():
-    global FA, ASR_URL, CONFIG, FA_BIN, FA_MODEL, FA_SERIAL_OVERLAP
+    global FA, ASR_URL, CONFIG, FA_BIN, FA_MODEL, FA_SERIAL_OVERLAP, FA_LOCK_POLICY
     ap = argparse.ArgumentParser()
     ap.add_argument("--config")
     ap.add_argument("--host")
@@ -574,6 +679,8 @@ def main():
                     help="ASR base URL (default: %(default)s)")
     ap.add_argument("--fa-serial", action="store_true", default=False,
                     help="Run ASR before FA encode (disable overlap; or set FA_SERIAL_OVERLAP=1)")
+    ap.add_argument("--fa-lock-policy", choices=FA_LOCK_POLICIES, default=None,
+                    help="FAProcess lock scheduling policy (default: plain; or set FA_LOCK_POLICY)")
     args = ap.parse_args()
     CONFIG = load_config(args.config)
     validate(CONFIG)
@@ -581,6 +688,8 @@ def main():
     FA_SERIAL_OVERLAP = bool(args.fa_serial or _env_flag("FA_SERIAL_OVERLAP"))
     if FA_SERIAL_OVERLAP:
         os.environ['FA_SERIAL_OVERLAP'] = '1'
+    FA_LOCK_POLICY = _resolve_lock_policy(args.fa_lock_policy)
+    os.environ['FA_LOCK_POLICY'] = FA_LOCK_POLICY
     args.host = args.host or CONFIG['network']['host']
     args.port = args.port if args.port is not None else CONFIG['network']['pipeline_port']
     if not 8090 <= args.port <= 65535 or args.port in (8088, 8765):
@@ -594,14 +703,14 @@ def main():
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
-    FA = FAProcess()
+    FA = FAProcess(lock_policy=FA_LOCK_POLICY)
     srv = None
     try:
         FA.start()
         srv = ThreadingHTTPServer((args.host, args.port), Handler)
         srv.daemon_threads = True
         print(f"[phase2] FA ready; ASR={ASR_URL}; serial_overlap={FA_SERIAL_OVERLAP}; "
-              f"listening on {args.host}:{args.port}", flush=True)
+              f"fa_lock_policy={FA.lock_policy}; listening on {args.host}:{args.port}", flush=True)
         srv.serve_forever()
     finally:
         if srv is not None:

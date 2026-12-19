@@ -243,6 +243,88 @@ def verify_npu_bridge_xrt(bridge_dir, all_expected_windows, startup_warmups_per_
     }
 
 
+def analyze_fa_lock_timeline(formal_calls, inversion_grace_ns=1_000_000):
+    """Decompose each formal R1 request's FA /decode lock wait into in-flight vs queued ahead.
+
+    Returns (per_req_by_id, block_summary).
+    Priority inversion is flagged when an /encode acquires the lock >= inversion_grace_ns
+    after a /decode was submitted (filtering sub-millisecond thread-entry jitter while also
+    recording exact h_acq >= sub overlap).
+    """
+    intervals = []
+    for c in formal_calls:
+        ts = c['response']['phase_ts_ns']
+        rid = c['request_id']
+        intervals.append((ts['fa_enc_acquired_ns'], ts['fa_enc_release_ns'], 'enc', rid))
+        intervals.append((ts['fa_dec_acquired_ns'], ts['fa_dec_release_ns'], 'dec', rid))
+    intervals.sort()
+
+    per_req = {}
+    inv_count = 0
+    exact_inv_count = 0
+    fa_exceeds_asr_count = 0
+    for c in formal_calls:
+        ts = c['response']['phase_ts_ns']
+        rid = c['request_id']
+        sub = ts['fa_dec_submit_ns']
+        acq = ts['fa_dec_acquired_ns']
+        if_enc = if_dec = q_enc = q_enc_exact = q_dec = 0.0
+        had_inv = False
+        had_exact_inv = False
+        for h_acq, h_rel, kind, h_rid in intervals:
+            if h_rid == rid and kind == 'dec':
+                continue
+            ov_s = max(sub, h_acq)
+            ov_e = min(acq, h_rel)
+            if ov_e <= ov_s:
+                continue
+            dur_ms = (ov_e - ov_s) / 1e6
+            if h_acq < sub:
+                if kind == 'enc':
+                    if_enc += dur_ms
+                else:
+                    if_dec += dur_ms
+            else:
+                if kind == 'enc':
+                    q_enc_exact += dur_ms
+                    had_exact_inv = True
+                    if h_acq >= sub + inversion_grace_ns:
+                        q_enc += dur_ms
+                        had_inv = True
+                else:
+                    q_dec += dur_ms
+        if had_inv:
+            inv_count += 1
+        if had_exact_inv:
+            exact_inv_count += 1
+        fa_extra = max(0, ts['fa_enc_done_ns'] - ts['asr_end_ns']) / 1e6
+        if fa_extra > 0:
+            fa_exceeds_asr_count += 1
+        per_req[rid] = {
+            'fa_dec_wait_inflight_enc_ms': if_enc,
+            'fa_dec_wait_inflight_dec_ms': if_dec,
+            'fa_dec_wait_queued_enc_ahead_ms': q_enc,
+            'fa_dec_wait_queued_enc_ahead_exact_ms': q_enc_exact,
+            'fa_dec_wait_queued_dec_ahead_ms': q_dec,
+            'fa_priority_inversion': 1.0 if had_inv else 0.0,
+            'fa_exceeds_asr': 1.0 if fa_extra > 0 else 0.0,
+        }
+
+    n = len(formal_calls)
+    summary = {
+        'formal_requests': n,
+        'priority_inversion_requests': inv_count,
+        'priority_inversion_exact_requests': exact_inv_count,
+        'fa_exceeds_asr_requests': fa_exceeds_asr_count,
+        'inflight_enc_mean_ms': round(stats.mean(v['fa_dec_wait_inflight_enc_ms'] for v in per_req.values()), 4) if n else 0.0,
+        'inflight_dec_mean_ms': round(stats.mean(v['fa_dec_wait_inflight_dec_ms'] for v in per_req.values()), 4) if n else 0.0,
+        'queued_enc_ahead_mean_ms': round(stats.mean(v['fa_dec_wait_queued_enc_ahead_ms'] for v in per_req.values()), 4) if n else 0.0,
+        'queued_enc_ahead_exact_mean_ms': round(stats.mean(v['fa_dec_wait_queued_enc_ahead_exact_ms'] for v in per_req.values()), 4) if n else 0.0,
+        'queued_dec_ahead_mean_ms': round(stats.mean(v['fa_dec_wait_queued_dec_ahead_ms'] for v in per_req.values()), 4) if n else 0.0,
+    }
+    return per_req, summary
+
+
 def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_dir=DATA, ref_texts=None):
     block_dir = Path(block_dir)
     if verify_assets:
@@ -259,6 +341,10 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
     assert plan['encoder'] == block_spec['encoder']
     assert plan['fa_mode'] == block_spec['fa_mode']
     assert bool(plan.get('fa_serial', False)) == bool(block_spec['fa_serial'])
+    expected_lock_policy = block_spec.get('fa_lock_policy', 'plain')
+    assert plan.get('fa_lock_policy', 'plain') == expected_lock_policy, (
+        f'Lock policy mismatch: {plan.get("fa_lock_policy")!r} vs {expected_lock_policy!r}'
+    )
     assert int(plan.get('slots', 1)) == int(block_spec['slots'])
     assert bool(plan.get('repeat_guard', False)) == bool(setup_info['repeat_guard'])
     assert bool(plan.get('asr_dry', False)) == bool(setup_info['asr_dry'])
@@ -378,6 +464,9 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
             assert isinstance(fa_meta.get('session_id'), str) and fa_meta['session_id']
             assert isinstance(fa_meta.get('generation'), int) and fa_meta['generation'] >= 1
             assert bool(fa_meta.get('serial_overlap')) == bool(block_spec['fa_serial'])
+            assert fa_meta.get('lock_policy', 'plain') == expected_lock_policy, (
+                f'Response fa_meta lock_policy mismatch: {fa_meta.get("lock_policy")!r} vs {expected_lock_policy!r}'
+            )
             derived_pipe = verify_phase_timestamps(res['phase_ts_ns'], res['timing'], block_spec['fa_serial'])
             if not c.get('is_warmup'):
                 dur = sample_meta[c['sample_id']]['duration_s']
@@ -425,6 +514,12 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
                 'times': times,
             })
 
+    fa_lock_timeline = None
+    if not is_r0:
+        per_req_lock, fa_lock_timeline = analyze_fa_lock_timeline(formal_calls)
+        for rec in parsed_formal:
+            rec['times'].update(per_req_lock[rec['request_id']])
+
     log_info = check_asr_and_pipeline_logs(block_dir, block_spec, all_expected_windows)
     bridge_info = None
     if is_npu:
@@ -438,6 +533,7 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
         'path_mode': block_spec['path_mode'],
         'fa_mode': block_spec['fa_mode'],
         'fa_serial': block_spec['fa_serial'],
+        'fa_lock_policy': expected_lock_policy,
         'concurrency': block_spec['concurrency'],
         'slots': block_spec['slots'],
         'ready_s': start['ready_s'],
@@ -449,6 +545,7 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
         'timeout_requests': finish['timeout_requests'],
         'exit_codes': finish['exit_codes'],
         'resources': finish['resources'],
+        'fa_lock_timeline': fa_lock_timeline,
         'logs': log_info,
         'bridge': bridge_info,
         'windows_with_warmup': len(all_expected_windows),
@@ -843,6 +940,73 @@ def gate0_verdict(by_cond, block_evidences, slots):
     }
 
 
+def fa_lock_ab_analysis(by_lock_key, conditions_summary):
+    """Paired AB/BA comparison of decode_first vs plain FA lock policy across (encoder, C)."""
+    out = {}
+    pairs_tested = sorted({(enc, conc) for (enc, conc, _pol) in by_lock_key})
+    for enc, conc in pairs_tested:
+        plain_recs = by_lock_key[(enc, conc, 'plain')]
+        prio_recs = by_lock_key[(enc, conc, 'decode_first')]
+        p_map = {(r['sample_id'], r['round']): r for r in plain_recs}
+        d_map = {(r['sample_id'], r['round']): r for r in prio_recs}
+        ks = sorted(p_map)
+        assert ks == sorted(d_map)
+        items = [
+            {'sample_id': k[0], 'round': k[1], 'speaker_id': p_map[k]['speaker_id'],
+             'plain': p_map[k], 'prio': d_map[k]}
+            for k in ks
+        ]
+        plain_ckey = f'{enc}__R1__C{conc}__plain'
+        prio_ckey = f'{enc}__R1__C{conc}__decode_first'
+        plain_thr = conditions_summary[plain_ckey]['throughput']['req_per_s']
+        prio_thr = conditions_summary[prio_ckey]['throughput']['req_per_s']
+
+        def summarize_lock_decomp(recs):
+            return {
+                'priority_inversion_requests': int(sum(r['times']['fa_priority_inversion'] for r in recs)),
+                'fa_exceeds_asr_requests': int(sum(r['times']['fa_exceeds_asr'] for r in recs)),
+                'fa_enc_wait_after_asr_max_ms': round(max(r['times']['fa_enc_wait_after_asr_ms'] for r in recs), 4),
+                'inflight_enc_mean_ms': round(stats.mean(r['times']['fa_dec_wait_inflight_enc_ms'] for r in recs), 4),
+                'inflight_dec_mean_ms': round(stats.mean(r['times']['fa_dec_wait_inflight_dec_ms'] for r in recs), 4),
+                'queued_enc_ahead_mean_ms': round(stats.mean(r['times']['fa_dec_wait_queued_enc_ahead_ms'] for r in recs), 4),
+                'queued_enc_ahead_exact_mean_ms': round(stats.mean(r['times']['fa_dec_wait_queued_enc_ahead_exact_ms'] for r in recs), 4),
+                'queued_dec_ahead_mean_ms': round(stats.mean(r['times']['fa_dec_wait_queued_dec_ahead_ms'] for r in recs), 4),
+            }
+
+        cell_key = f'{enc}__C{conc}'
+        out[cell_key] = {
+            'throughput': {
+                'plain_req_per_s': plain_thr,
+                'decode_first_req_per_s': prio_thr,
+                'delta_pct': round(((prio_thr - plain_thr) / plain_thr) * 100.0, 3) if plain_thr > 0 else 0.0,
+            },
+            'client_wall_ms': {
+                'plain': describe_metric([p_map[k]['times']['client_wall_ms'] for k in ks]),
+                'decode_first': describe_metric([d_map[k]['times']['client_wall_ms'] for k in ks]),
+                'decode_first_minus_plain_ci': bootstrap_ci(
+                    items, lambda x: x['prio']['times']['client_wall_ms'] - x['plain']['times']['client_wall_ms']
+                ),
+            },
+            'fa_dec_lock_wait_ms': {
+                'plain': describe_metric([p_map[k]['times']['fa_dec_lock_wait_ms'] for k in ks]),
+                'decode_first': describe_metric([d_map[k]['times']['fa_dec_lock_wait_ms'] for k in ks]),
+                'decode_first_minus_plain_ci': bootstrap_ci(
+                    items, lambda x: x['prio']['times']['fa_dec_lock_wait_ms'] - x['plain']['times']['fa_dec_lock_wait_ms']
+                ),
+            },
+            'fa_enc_lock_wait_ms': {
+                'plain': describe_metric([p_map[k]['times']['fa_enc_lock_wait_ms'] for k in ks]),
+                'decode_first': describe_metric([d_map[k]['times']['fa_enc_lock_wait_ms'] for k in ks]),
+            },
+            'lock_timeline_decomposition': {
+                'plain': summarize_lock_decomp(plain_recs),
+                'decode_first': summarize_lock_decomp(prio_recs),
+            },
+            'cross_policy_consistency': pair_consistency(plain_recs, prio_recs),
+        }
+    return out
+
+
 def scan_privacy_leakage(summary_obj, setup_info, all_records):
     serialized = json.dumps(summary_obj, ensure_ascii=False)
     forbidden = set()
@@ -883,6 +1047,7 @@ def audit_run(run_dir, *, publish_dir=None, stage1_summary_path=None, verify_ass
     by_cond_blocks = defaultdict(list)
     by_stage1_key = defaultdict(list)
     by_stage2_key = defaultdict(list)
+    by_lock_key = defaultdict(list)
 
     for spec in setup_info['blocks']:
         bdir = run_dir / spec['block_id']
@@ -892,11 +1057,17 @@ def audit_run(run_dir, *, publish_dir=None, stage1_summary_path=None, verify_ass
         )
         block_evidences.append(ev)
         all_records.extend(recs)
-        cond_key = f'{spec["encoder"]}__{spec["path_mode"]}__C{spec["concurrency"]}'
+        pol = spec.get('fa_lock_policy', 'plain')
+        cond_key = (
+            f'{spec["encoder"]}__{spec["path_mode"]}__C{spec["concurrency"]}__{pol}'
+            if stage == 'fa-lock-ab'
+            else f'{spec["encoder"]}__{spec["path_mode"]}__C{spec["concurrency"]}'
+        )
         by_cond_records[cond_key].extend(recs)
         by_cond_blocks[cond_key].append(ev)
         by_stage1_key[(spec['encoder'], spec['path_mode'])].extend(recs)
         by_stage2_key[(spec['encoder'], spec['path_mode'], spec['concurrency'])].extend(recs)
+        by_lock_key[(spec['encoder'], spec['concurrency'], pol)].extend(recs)
 
     conditions_summary = {
         key: summarize_condition(by_cond_records[key], by_cond_blocks[key])
@@ -937,6 +1108,8 @@ def audit_run(run_dir, *, publish_dir=None, stage1_summary_path=None, verify_ass
     elif stage == 'stage2':
         s1_summary = read_json(stage1_summary_path) if stage1_summary_path else None
         report['stage2_analysis'] = stage2_analysis(by_stage2_key, conditions_summary=conditions_summary, stage1_summary=s1_summary)
+    elif stage == 'fa-lock-ab':
+        report['fa_lock_ab_analysis'] = fa_lock_ab_analysis(by_lock_key, conditions_summary)
 
     durable(run_dir / 'audit-summary.json', report)
 

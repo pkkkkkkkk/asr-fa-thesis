@@ -25,6 +25,7 @@ from unittest.mock import patch
 import wave
 
 from audit_concurrency_attribution import (
+    analyze_fa_lock_timeline,
     audit_block,
     scan_privacy_leakage,
     stage1_decomposition,
@@ -132,11 +133,16 @@ def test_stratified_selector():
     g0 = build_stage_plan('gate0', g8, gate0_slots=4)
     s2 = build_stage_plan('stage2', sel_a)
     ab = build_stage_plan('c4-ablation', sel_a)
+    fl = build_stage_plan('fa-lock-ab', sel_a)
     assert len(s1) == 16 and sum(b['expected_requests'] for b in s1) == 640
     assert len(g0) == 4 and sum(b['expected_requests'] for b in g0) == 32
     assert len(s2) == 24 and sum(b['expected_requests'] for b in s2) == 960
     assert len(ab) == 4 and sum(b['expected_requests'] for b in ab) == 160
-    return 'stratified 40-clip selector + gate0 8-clip + stage schedules'
+    assert len(fl) == 16 and sum(b['expected_requests'] for b in fl) == 640
+    assert Counter((b['encoder'], b['concurrency'], b['fa_lock_policy']) for b in fl) == Counter({
+        (e, c, p): 2 for e in ('gpu', 'npu-sync') for c in (4, 6) for p in ('plain', 'decode_first')
+    })
+    return 'stratified 40-clip selector + gate0 8-clip + stage schedules (incl. fa-lock-ab)'
 
 
 def _write_fake_fa(path: Path):
@@ -440,14 +446,18 @@ def test_launcher_and_env():
     assert plan_multi['asr_command'][plan_multi['asr_command'].index('-np') + 1] == '4'
     assert plan_multi['asr_command'][plan_multi['asr_command'].index('-c') + 1] == str(4 * plan_multi['context_per_slot'])
 
-    # 3) fa_mode & fa_serial passthrough + NPU manifest never leaks into FA env
+    # 3) fa_mode, fa_serial & fa_lock_policy passthrough + NPU manifest never leaks into FA env
     res_fa = subprocess.run(
-        [sys.executable, '-B', script, '--fa-mode', 'gpu_decoder', '--fa-serial', '--dry-run'],
+        [sys.executable, '-B', script, '--fa-mode', 'gpu_decoder', '--fa-serial',
+         '--fa-lock-policy', 'decode_first', '--dry-run'],
         capture_output=True, text=True, check=True,
     )
     plan_fa = json.loads(res_fa.stdout)
     assert plan_fa['fa_mode'] == 'gpu_decoder' and plan_fa['fa_serial'] is True
+    assert plan_fa['fa_lock_policy'] == 'decode_first'
     assert '--fa-serial' in plan_fa['pipeline_command']
+    assert '--fa-lock-policy' in plan_fa['pipeline_command']
+    assert plan_fa['pipeline_command'][plan_fa['pipeline_command'].index('--fa-lock-policy') + 1] == 'decode_first'
 
     cfg = load_config()
     with patch.dict(os.environ, {'MTMD_AUDIO_NPU_MANIFEST': '/tmp/should-be-stripped.json'}):
@@ -894,13 +904,222 @@ def test_auditor_xrt_identity_and_resume():
     return 'offline auditor (exact XRT cumulative+delta, log fa_mode, Stage 1 identity, privacy scan) + --resume tamper rejection'
 
 
+def test_priority_lock_unit():
+    lock = pipe_mod._PriorityLock()
+    acquired_order = []
+    lock.acquire(pipe_mod.FA_LOCK_PRIORITY_CONTROL)
+
+    specs = [
+        ('encode_1', pipe_mod.FA_LOCK_PRIORITY_ENCODE),
+        ('decode_1', pipe_mod.FA_LOCK_PRIORITY_DECODE),
+        ('encode_2', pipe_mod.FA_LOCK_PRIORITY_ENCODE),
+        ('drop_1', pipe_mod.FA_LOCK_PRIORITY_CONTROL),
+        ('decode_2', pipe_mod.FA_LOCK_PRIORITY_DECODE),
+    ]
+    threads = []
+    for idx, (label, prio) in enumerate(specs, 1):
+        def worker(lbl=label, pr=prio):
+            with lock.hold(pr):
+                acquired_order.append(lbl)
+                time.sleep(0.01)
+        t = threading.Thread(target=worker)
+        t.start()
+        threads.append(t)
+        deadline = time.monotonic() + 2.0
+        while True:
+            with lock._cond:
+                if len(lock._waiters) >= idx:
+                    break
+            assert time.monotonic() < deadline, f'Waiter {label} did not enqueue in time'
+            time.sleep(0.002)
+
+    lock.release()
+    for t in threads:
+        t.join(timeout=5)
+        assert not t.is_alive()
+
+    expected = ['drop_1', 'decode_1', 'decode_2', 'encode_1', 'encode_2']
+    assert acquired_order == expected, f'Priority lock ordering mismatch: {acquired_order} vs {expected}'
+
+    # Context-manager compatibility + unlocked release error
+    with lock:
+        assert lock._held is True
+    assert lock._held is False
+    try:
+        lock.release()
+        raise AssertionError('Expected RuntimeError on releasing unlocked _PriorityLock')
+    except RuntimeError:
+        pass
+    return '_PriorityLock strict drop(0)>decode(1)>encode(2) + FIFO within priority + compat'
+
+
+def test_pipeline_decode_first_live():
+    # Per-request ASR delay keyed by X-Request-Id
+    asr_delays_ms = {'prio-r1': 110, 'prio-r2': 10, 'prio-r3': 10}
+
+    class ASRStub(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers['Content-Length']))
+            rid = self.headers.get('X-Request-Id', '')
+            time.sleep(asr_delays_ms.get(rid, 10) / 1000.0)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                'text': 'language Chinese<asr_text>测试</asr_text>',
+                'timings': {
+                    'input_prepare_ms': 1.0,
+                    'audio_preprocess_ms': 2.0,
+                    'queue_ms': 0.5,
+                    'audio_encode_ms': 15.0,
+                    'text_prefill_wall_ms': 5.0,
+                    'prompt_ms': 20.0,
+                    'predicted_ms': 20.0,
+                    'predicted_n': 4,
+                    'cache_n': 0,
+                    'prompt_n': 28,
+                    'asr_repeat_period': 0,
+                },
+            }).encode('utf-8'))
+
+    asr_srv = ThreadingHTTPServer(('127.0.0.1', 0), ASRStub)
+    threading.Thread(target=asr_srv.serve_forever, daemon=True).start()
+    wav_bytes = make_wav_bytes()
+
+    try:
+        with tempfile.TemporaryDirectory(prefix='conc-prio-live-') as tmp:
+            tdir = Path(tmp)
+            with socket.socket() as s:
+                s.bind(('127.0.0.1', 0))
+                pipe_port = s.getsockname()[1]
+            # Custom FA stub: 1st /encode takes 30ms, 2nd /encode takes 220ms (holds lock while r3 queues & r1 finishes ASR),
+            # 3rd /encode takes 30ms; /decode takes 30ms.
+            stub = tdir / 'fake-fa-prio'
+            stub.write_text('''#!/usr/bin/env python3
+import json, sys, time
+enc_n = 0
+sessions = set()
+print('Ready.', file=sys.stderr, flush=True)
+for line in sys.stdin:
+    parts = line.strip().split()
+    if not parts:
+        continue
+    cmd = parts[0]
+    if cmd == '/quit':
+        break
+    if cmd == '/encode':
+        enc_n += 1
+        dur_ms = 220 if enc_n == 2 else 30
+        time.sleep(dur_ms / 1000.0)
+        sid = f'enc_{enc_n}'
+        sessions.add(sid)
+        print(json.dumps({'success': True, 'session': sid, 't_mel_ms': 5.0, 't_encode_ms': dur_ms - 5.0}), flush=True)
+    elif cmd == '/decode':
+        time.sleep(0.030)
+        sid = parts[1]
+        sessions.discard(sid)
+        print(json.dumps({
+            'success': True, 'session': sid,
+            'words': [{'word': '测', 'start': 0.0, 'end': 0.08}, {'word': '试', 'start': 0.08, 'end': 0.16}],
+            't_decode_ms': 30.0,
+        }), flush=True)
+    elif cmd == '/drop':
+        sessions.discard(parts[1])
+        print(json.dumps({'success': True, 'session': parts[1]}), flush=True)
+''', encoding='utf-8')
+            stub.chmod(0o755)
+            dummy = tdir / 'dummy.bin'
+            dummy.write_bytes(b'stub')
+            cfg = load_config()
+            cfg.pop('_file', None)
+            cfg['paths']['asr_binary'] = str(stub)
+            cfg['paths']['fa_binary'] = str(stub)
+            for key in ('asr_model', 'asr_mmproj', 'fa_model', 'fa_mmproj'):
+                if key in cfg['paths']:
+                    cfg['paths'][key] = str(dummy)
+            for key in ('npu_runtime_root', 'npu_reference_model_dir', 'npu_seed_dir'):
+                cfg['paths'][key] = str(tdir)
+            cfg['network'].update(host='127.0.0.1', asr_port=asr_srv.server_port, pipeline_port=pipe_port)
+            cfg_path = tdir / 'cfg.json'
+            cfg_path.write_text(json.dumps(cfg), encoding='utf-8')
+            env = os.environ.copy()
+            env['PYTHONDONTWRITEBYTECODE'] = '1'
+            proc = subprocess.Popen(
+                [sys.executable, '-B', str(ROOT / 'pipeline/phase2_pipeline.py'),
+                 '--config', str(cfg_path), '--fa-lock-policy', 'decode_first'],
+                cwd='/tmp', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            url = f'http://127.0.0.1:{pipe_port}'
+            try:
+                deadline = time.monotonic() + 15
+                while True:
+                    assert proc.poll() is None
+                    try:
+                        with urllib.request.urlopen(url + '/health', timeout=1) as resp:
+                            health = json.load(resp)
+                        if health.get('fa_ready'):
+                            assert health.get('fa_lock_policy') == 'decode_first'
+                            break
+                    except OSError:
+                        assert time.monotonic() < deadline
+                        time.sleep(0.05)
+
+                def post(rid, start_delay_s):
+                    if start_delay_s > 0:
+                        time.sleep(start_delay_s)
+                    req = urllib.request.Request(
+                        url + '/pipeline',
+                        data=make_multipart(wav_bytes),
+                        headers={'Content-Type': 'multipart/form-data; boundary=checkconc', 'X-Request-Id': rid},
+                    )
+                    with urllib.request.urlopen(req, timeout=10) as resp:
+                        return json.load(resp)
+
+                with ThreadPoolExecutor(max_workers=3) as pool:
+                    f1 = pool.submit(post, 'prio-r1', 0.00)
+                    f2 = pool.submit(post, 'prio-r2', 0.05)
+                    f3 = pool.submit(post, 'prio-r3', 0.08)
+                    r1, r2, r3 = f1.result(), f2.result(), f3.result()
+
+                for r in (r1, r2, r3):
+                    assert r['fa_meta']['lock_policy'] == 'decode_first'
+                    verify_phase_timestamps(r['phase_ts_ns'], r['timing'], serial_overlap=False)
+
+                ts1, ts3 = r1['phase_ts_ns'], r3['phase_ts_ns']
+                # Confirm r3 queued /encode BEFORE r1 queued /decode, yet r1's /decode ran BEFORE r3's /encode!
+                assert ts3['fa_enc_submit_ns'] < ts1['fa_dec_submit_ns'], (
+                    'Test timing setup did not enqueue r3 /encode before r1 /decode'
+                )
+                assert ts1['fa_dec_acquired_ns'] < ts3['fa_enc_acquired_ns'], (
+                    'decode_first failed: queued /encode ran ahead of waiting /decode!'
+                )
+                fake_calls = [
+                    {'request_id': r['request_id'], 'response': r}
+                    for r in (r1, r2, r3)
+                ]
+                _, tl = analyze_fa_lock_timeline(fake_calls)
+                assert tl['priority_inversion_requests'] == 0, tl
+            finally:
+                proc.terminate()
+                assert proc.wait(timeout=10) == 0
+    finally:
+        asr_srv.shutdown()
+        asr_srv.server_close()
+
+    return 'live HTTP decode_first preemption: waiting /decode jumps strictly ahead of earlier-queued /encode (0 inversions)'
+
+
 def main():
     if not __debug__:
         raise RuntimeError('requires Python assertions')
     checks = [
         test_stratified_selector(),
+        test_priority_lock_unit(),
         test_fa_process_exception_release_ts(),
         test_pipeline_concurrency_and_timestamps(),
+        test_pipeline_decode_first_live(),
         test_launcher_and_env(),
         test_memory_guard(),
         test_check_device(),

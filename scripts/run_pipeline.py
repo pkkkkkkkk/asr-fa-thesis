@@ -25,10 +25,11 @@ def add_repetition_options(parser, default=True):
 
 
 FA_MODES = ('cpu', 'gpu_encoder', 'gpu_decoder', 'both')
+FA_LOCK_POLICIES = ('plain', 'decode_first')
 
 
 def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None, *,
-             fa_mode=None, fa_serial=False, allow_multislot_npu=False):
+             fa_mode=None, fa_serial=False, fa_lock_policy='plain', allow_multislot_npu=False):
     # The legacy baseline uses a different binary without the thesis guard.
     enabled = config['runtime'].get('fa_backend') == 'llama'
     if repeat_guard is None:
@@ -50,6 +51,8 @@ def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None, *,
     resolved_fa_mode = fa_mode or config['runtime']['fa_mode']
     if resolved_fa_mode not in FA_MODES:
         raise ExperimentError(f'unsupported FA compute mode: {resolved_fa_mode}')
+    if fa_lock_policy not in FA_LOCK_POLICIES:
+        raise ExperimentError(f'unsupported FA lock policy: {fa_lock_policy}')
     network = config['network']
     asr_url = f"http://{network['host']}:{network['asr_port']}"
     pipe_url = f"http://{network['host']}:{network['pipeline_port']}"
@@ -62,12 +65,15 @@ def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None, *,
     pipeline = [sys.executable, config['paths']['pipeline_script'], '--config', config['_file']]
     if fa_serial:
         pipeline.append('--fa-serial')
+    if fa_lock_policy != 'plain':
+        pipeline.extend(['--fa-lock-policy', fa_lock_policy])
     return {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
             'asr_url': asr_url, 'encoder': encoder, 'slots': slots,
             'context_per_slot': config['runtime']['context_per_slot'],
             'repeat_guard': repeat_guard, 'asr_dry': asr_dry,
             'fa_binary': config['paths']['fa_binary'], 'fa_mode': resolved_fa_mode,
-            'fa_serial': bool(fa_serial), 'allow_multislot_npu': bool(allow_multislot_npu)}
+            'fa_serial': bool(fa_serial), 'fa_lock_policy': fa_lock_policy,
+            'allow_multislot_npu': bool(allow_multislot_npu)}
 
 
 @contextmanager
@@ -90,8 +96,10 @@ def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_byt
             e.pop('MTMD_AUDIO_ASYNC_PREFETCH', None)
             e.pop('LLAMA_ASR_REPEAT_GUARD', None)
             e.pop('FA_SERIAL_OVERLAP', None)
+            e.pop('FA_LOCK_POLICY', None)
         if plan.get('fa_serial'):
             env['FA_SERIAL_OVERLAP'] = '1'
+        env['FA_LOCK_POLICY'] = plan.get('fa_lock_policy', 'plain')
         assert 'MTMD_AUDIO_NPU_MANIFEST' not in env
         if plan['repeat_guard']:
             asr_env['LLAMA_ASR_REPEAT_GUARD'] = '1'
@@ -159,6 +167,8 @@ def main():
                         help='Override FA_COMPUTE_MODE for the pipeline')
     parser.add_argument('--fa-serial', action='store_true',
                         help='Run ASR before FA encode (disable overlap)')
+    parser.add_argument('--fa-lock-policy', choices=FA_LOCK_POLICIES, default='plain',
+                        help='FAProcess lock scheduling policy (default: plain)')
     parser.add_argument('--allow-experimental-multislot-npu', action='store_true',
                         help='Allow npu-sync with --slots > 1 (for Gate 0 / gated multi-slot runs only)')
     add_repetition_options(parser, default=None)
@@ -168,6 +178,7 @@ def main():
     plan = plan_for(
         config, args.slots, args.encoder, args.repeat_guard, args.asr_dry,
         fa_mode=args.fa_mode, fa_serial=args.fa_serial,
+        fa_lock_policy=args.fa_lock_policy,
         allow_multislot_npu=args.allow_experimental_multislot_npu,
     )
     if args.dry_run:

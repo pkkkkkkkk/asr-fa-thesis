@@ -180,14 +180,16 @@ def select_gate0_8(selected_40):
 
 
 def build_stage_plan(stage, selected_rows, *, gate0_slots=4):
-    """Return ordered list of block specs for stage1, gate0, stage2, or c4-ablation."""
+    """Return ordered list of block specs for stage1, gate0, stage2, c4-ablation, or fa-lock-ab."""
     base_ids = [r['sample_id'] for r in selected_rows]
     rev_ids = list(reversed(base_ids))
     specs = []
 
-    def add_block(round_idx, encoder, path_mode, fa_mode, fa_serial, concurrency, slots, reverse_samples):
+    def add_block(round_idx, encoder, path_mode, fa_mode, fa_serial, concurrency, slots,
+                  reverse_samples, fa_lock_policy='plain'):
         idx = len(specs)
-        block_id = f'{idx:02d}-r{round_idx}-{encoder}-{path_mode}-c{concurrency}'
+        suffix = f'-{fa_lock_policy}' if stage == 'fa-lock-ab' else ''
+        block_id = f'{idx:02d}-r{round_idx}-{encoder}-{path_mode}-c{concurrency}{suffix}'
         specs.append({
             'index': idx,
             'block_id': block_id,
@@ -197,6 +199,7 @@ def build_stage_plan(stage, selected_rows, *, gate0_slots=4):
             'path_mode': path_mode,
             'fa_mode': fa_mode,
             'fa_serial': bool(fa_serial),
+            'fa_lock_policy': fa_lock_policy,
             'concurrency': int(concurrency),
             'slots': int(slots),
             'reverse_samples': bool(reverse_samples),
@@ -248,6 +251,18 @@ def build_stage_plan(stage, selected_rows, *, gate0_slots=4):
             for enc in encoders:
                 add_block(r_idx, enc, 'R1-fa-cpu-enc', 'gpu_decoder', False, 4, 4, r_idx % 2 == 1)
         assert len(specs) == 4
+    elif stage == 'fa-lock-ab':
+        assert len(selected_rows) == 40
+        for r_idx in (0, 1):
+            encoders = ('gpu', 'npu-sync') if r_idx % 2 == 0 else ('npu-sync', 'gpu')
+            concs = (4, 6) if r_idx % 2 == 0 else (6, 4)
+            policies = ('plain', 'decode_first') if r_idx % 2 == 0 else ('decode_first', 'plain')
+            for enc in encoders:
+                for conc in concs:
+                    for policy in policies:
+                        add_block(r_idx, enc, 'R1', 'both', False, conc, 4,
+                                  r_idx % 2 == 1, fa_lock_policy=policy)
+        assert len(specs) == 16
     else:
         raise ValueError(f'Unknown stage: {stage}')
     return specs
@@ -295,6 +310,7 @@ def sanitize_env_snapshot(plan, cfg, has_manifest):
     return {
         'FA_COMPUTE_MODE': plan['fa_mode'],
         'FA_SERIAL_OVERLAP': '1' if plan.get('fa_serial') else '0',
+        'FA_LOCK_POLICY': plan.get('fa_lock_policy', 'plain'),
         'LLAMA_ASR_REPEAT_GUARD': '1' if plan.get('repeat_guard') else '0',
         'MTMD_AUDIO_NPU_MANIFEST_SET': bool(has_manifest),
         'MTMD_AUDIO_ASYNC_PREFETCH_SET': False,
@@ -406,6 +422,7 @@ def run_block(cfg, block_dir, spec, row_by_id, setup_info, *,
         asr_dry=asr_dry,
         fa_mode=spec['fa_mode'],
         fa_serial=spec['fa_serial'],
+        fa_lock_policy=spec.get('fa_lock_policy', 'plain'),
         allow_multislot_npu=(spec['slots'] != 1),
     )
     subprocess.run(['free', '-g'], check=False)
@@ -447,6 +464,12 @@ def run_block(cfg, block_dir, spec, row_by_id, setup_info, *,
             raise ExperimentError(
                 f'Pipeline serial_overlap mismatch: got {pipe_health.get("serial_overlap")}, '
                 f'expected {spec["fa_serial"]}'
+            )
+        expected_policy = spec.get('fa_lock_policy', 'plain')
+        if pipe_health.get('fa_lock_policy', 'plain') != expected_policy:
+            raise ExperimentError(
+                f'Pipeline fa_lock_policy mismatch: got {pipe_health.get("fa_lock_policy")!r}, '
+                f'expected {expected_policy!r}'
             )
         durable(block_dir / 'start.json', {
             'block_spec': spec,
@@ -634,7 +657,7 @@ def main():
     if not __debug__:
         raise RuntimeError('requires Python assertions')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage', choices=('stage1', 'gate0', 'stage2', 'c4-ablation'), required=True)
+    parser.add_argument('--stage', choices=('stage1', 'gate0', 'stage2', 'c4-ablation', 'fa-lock-ab'), required=True)
     parser.add_argument('--config', default=None)
     parser.add_argument('--run-dir', type=Path, default=None,
                         help='Private output directory under results/ (for fresh run)')
