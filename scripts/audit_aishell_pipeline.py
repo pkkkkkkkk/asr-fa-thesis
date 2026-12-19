@@ -51,6 +51,9 @@ def audit_block(path, mode, batch):
     npu = mode == 'npu-sync'
     assert start['plan']['encoder'] == mode and start['plan']['fa_mode'] == 'both'
     assert [x['manifest'] for x in start['devices']] == [npu, False]
+    if start['plan'].get('asr_dry'):
+        from run_pipeline import DRY_SETTINGS
+        assert start['plan']['dry_verified'] == DRY_SETTINGS
     assert finish['exit_codes'] == [0, 0]
     calls = [json.loads(line) for line in (path/'requests.jsonl').read_text().splitlines()]
     assert [x['id'] for x in calls] == [None]*len(WARM) + [x['sample_id'] for x in batch]
@@ -175,7 +178,9 @@ def audit(directory):
     uncapped = [(a,b) for a,b in pairs if max(a['times']['predicted_n'],b['times']['predicted_n']) < 256]
     matched = [b['times']['wall_ms']-a['times']['wall_ms'] for a,b in pairs if a['hyp']==b['hyp']]
     assert setup.get('repeat_guard', False) == plans[0].get('repeat_guard', False)
+    assert setup.get('asr_dry', False) == plans[0].get('asr_dry', False)
     report = dict(run=directory.name, repeat_guard=setup.get('repeat_guard', False),
+                  asr_dry=setup.get('asr_dry', False),
                   blocks=blocks, overall=paired(pairs),
                   both_below_limit=paired(uncapped) if uncapped else None,
                   by_duration={label:paired([(a,b) for a,b in pairs if a['duration_bin']==label])

@@ -12,7 +12,7 @@ import wave
 
 from project_config import ROOT, asset, load_config, validate
 from run_encoder_real_profile import durable, sha
-from run_pipeline import plan_for, running, check_idle
+from run_pipeline import add_repetition_options, plan_for, running, check_idle
 from run_placement_ab import pipeline_request, process_ids, descendant_ids, rss_bytes
 
 DATA = ROOT / 'results/datasets/aishell1-test-300'
@@ -117,7 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', type=Path)
     parser.add_argument('--preflight', action='store_true')
-    parser.add_argument('--repeat-guard', action='store_true')
+    add_repetition_options(parser)
     args = parser.parse_args()
     if not __debug__:
         raise RuntimeError('requires Python assertions')
@@ -143,9 +143,10 @@ def main():
                    Path(cfg['_file']), *WARM])
     durable(directory/'setup.json', dict(manifest=MANIFEST, sha256={str(p): sha(p) for p in assets},
                                          config=cfg, order=BLOCKS, seed=20261217,
-                                         repeat_guard=args.repeat_guard))
+                                         repeat_guard=args.repeat_guard, asr_dry=args.asr_dry))
     for i, (mode, half) in enumerate(BLOCKS):
-        block(cfg, directory/f'{i}-{mode}', mode, rows[150*half:150*(half+1)], args.repeat_guard)
+        block(cfg, directory/f'{i}-{mode}', mode, rows[150*half:150*(half+1)], args.repeat_guard,
+              asr_dry=args.asr_dry)
     print('all blocks complete', flush=True)
 
 

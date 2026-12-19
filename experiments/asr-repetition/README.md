@@ -72,15 +72,15 @@ NPU 在 299/300 对中更快，平均节省 61.16 ms（10.74%）。以说话人�
 
 此前触顶的 8 次请求全部在 17～31 token 内结束。与早停相比，这 8 次总编辑数由 90 降至 77。两侧各 296 次原本未触顶的请求，规范化文本与早停轮逐条相同。对最终原文检查长度为 1～16 个码点的精确周期，GPU 有 2 次、NPU 有 1 次单字符连续 8 遍，均未达到额外重复 16 个字符的长重复标准。没有触顶仍可能有短重复和漏字。
 
-与早停轮相比，GPU 和 NPU 的平均端到端耗时分别增加 11.17 和 9.85 ms。两轮分别运行，不能将差值全归因于采样器。两侧 `queue_ms` 均从约 0.17 ms 升至约 23.74 ms；该字段覆盖输入准备结束至提示处理开始的时间，包括采样器初始化。仅凭此项无法定位具体开销。保留 DRY 为独立可选项。详见[逐条配对汇总](vs-guard.json)。
+与早停轮相比，GPU 和 NPU 的平均端到端耗时分别增加 11.17 和 9.85 ms。两轮分别运行，不能将差值全归因于采样器。两侧 `queue_ms` 均从约 0.17 ms 升至约 23.74 ms；该字段覆盖输入准备结束至提示处理开始的时间，包括采样器初始化。仅凭此项无法定位具体开销。当前默认双开，复现本节仅 DRY 的测量需显式关闭早停。详见[逐条配对汇总](vs-guard.json)。
 
 ### 复核
 
 在毕设仓库根目录执行。第一行核对参数，第二行使用新目录重测，需要满足单实例、内存与生产服务停启约定。最后两行可离线复核本次存档。
 
 ```bash
-python3 -B scripts/run_pipeline.py --encoder npu-sync --asr-dry --dry-run
-python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full02 --asr-dry
+python3 -B scripts/run_pipeline.py --encoder npu-sync --asr-dry --no-repeat-guard --dry-run
+python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full02 --asr-dry --no-repeat-guard
 python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/dry-full01 --audit-only
 python3 -B scripts/compare_aishell_dry.py results/aishell-pipeline/dry-full01
 ```

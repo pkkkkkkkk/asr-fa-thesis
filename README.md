@@ -47,6 +47,17 @@ python3 scripts/check_migration.py
 
 ## 启动与实验
 
+毕设默认配置下，GPU 与 NPU 都开启 ASR 的 DRY 序列惩罚和重复早停。DRY 在采样时抑制重复，早停在长重复仍然出现时结束生成。两者均只作用于 ASR。以下参数适用于 `scripts/run_pipeline.py` 和两个 AISHELL 测量入口。
+
+| 策略 | 追加参数 |
+|---|---|
+| 两者开启 | 无，或 `--repeat-guard --asr-dry` |
+| 仅 DRY | `--no-repeat-guard` |
+| 仅早停 | `--no-asr-dry` |
+| 两者关闭 | `--no-repeat-guard --no-asr-dry` |
+
+用 `python3 scripts/run_pipeline.py --dry-run` 查看 `repeat_guard` 和 `asr_dry`。历史 `configs/baseline-gpu.json` 使用旧二进制，默认双关。
+
 在已获授权、生产服务按规范停止、没有其他 ASR/FA 模型进程的测试窗口中：
 
 ```bash

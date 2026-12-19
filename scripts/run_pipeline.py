@@ -17,9 +17,20 @@ DRY_SETTINGS = dict(dry_multiplier=1.0, dry_base=1.75,
                     dry_allowed_length=4, dry_penalty_last_n=64)
 
 
-def plan_for(config, slots, encoder, repeat_guard=False, asr_dry=False):
-    if repeat_guard and asr_dry:
-        raise ExperimentError('select only one repetition strategy')
+def add_repetition_options(parser, default=True):
+    parser.add_argument('--repeat-guard', action=argparse.BooleanOptionalAction, default=default,
+                        help='Stop long repeated ASR suffixes (enabled for llama-fa by default)')
+    parser.add_argument('--asr-dry', action=argparse.BooleanOptionalAction, default=default,
+                        help='Penalize repeated ASR sequences (enabled for llama-fa by default)')
+
+
+def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None):
+    # The legacy baseline uses a different binary without the thesis guard.
+    enabled = config['runtime'].get('fa_backend') == 'llama'
+    if repeat_guard is None:
+        repeat_guard = enabled
+    if asr_dry is None:
+        asr_dry = enabled
     if repeat_guard and config['runtime'].get('fa_backend') != 'llama':
         raise ExperimentError('repeat guard requires the updated thesis server build')
     if encoder == 'npu-sync' and (slots != 1 or config['runtime'].get('fa_backend') != 'llama'):
@@ -105,9 +116,7 @@ def main():
     parser.add_argument('--config')
     parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
     parser.add_argument('--encoder', choices=('gpu', 'npu-sync'), default='gpu')
-    repetition = parser.add_mutually_exclusive_group()
-    repetition.add_argument('--repeat-guard', action='store_true', help='Stop long repeated ASR suffixes')
-    repetition.add_argument('--asr-dry', action='store_true', help='Experimental DRY sampling for ASR only')
+    add_repetition_options(parser, default=None)
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     config = load_config(args.config)

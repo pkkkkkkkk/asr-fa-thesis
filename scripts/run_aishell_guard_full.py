@@ -1,4 +1,4 @@
-"""Full AISHELL pairs with matched short blocks and one repetition strategy."""
+"""Full AISHELL pairs with matched short blocks and independent repetition controls."""
 import argparse
 from collections import Counter
 import json
@@ -11,7 +11,7 @@ from compare_aishell_guard import observations, comparison
 from project_config import ROOT, asset, load_config
 from run_aishell_pipeline import DATA, MANIFEST, WARM, block, samples
 from run_encoder_real_profile import durable, sha
-from run_pipeline import DRY_SETTINGS
+from run_pipeline import DRY_SETTINGS, add_repetition_options
 
 
 def layout(rows):
@@ -25,7 +25,7 @@ def layout(rows):
 def read_blocks(directory, rows, partial=False):
     setup = read(directory/'setup.json')
     dry = setup.get('asr_dry', False)
-    assert setup['manifest'] == MANIFEST and setup['repeat_guard'] is (not dry)
+    assert setup['manifest'] == MANIFEST and isinstance(setup['repeat_guard'], bool)
     records, evidence = {}, {}
     reference = None
     for name, mode, batch in layout(rows):
@@ -90,11 +90,13 @@ def summarize(directory):
                                  ('previously_capped',lambda r:r['times']['predicted_n']>=256),
                                  ('previously_uncapped',lambda r:r['times']['predicted_n']<256)]}
         for mode in ('gpu','npu-sync')}
-    if report['asr_dry']:
+    label = 'both' if report['repeat_guard'] and report['asr_dry'] else (
+        'dry' if report['asr_dry'] else 'guarded' if report['repeat_guard'] else 'neither')
+    if label != 'guarded':
         for groups in report['historical_switch_comparison'].values():
             for group in groups.values():
                 if 'guarded' in group:
-                    group['dry'] = group.pop('guarded')
+                    group[label] = group.pop('guarded')
     for mode in ('gpu','npu-sync'):
         hits = [r for key,r in records.items() if key[0]==mode and r['repeat_stop']]
         report.setdefault('triggered_samples',{})[mode] = dict(
@@ -114,8 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path)
     parser.add_argument('--audit-only',action='store_true')
-    parser.add_argument('--asr-dry',action='store_true',
-                        help='Use DRY sampling instead of the default early stop experiment')
+    add_repetition_options(parser)
     args = parser.parse_args()
     if not __debug__:
         raise RuntimeError('requires assertions')
@@ -135,12 +136,12 @@ def main():
         'run_placement_ab.py','audit_aishell_pipeline.py','midpoint_npu_bridge.py')]
     assets += [Path(cfg['_file']), *WARM]
     digests = {str(p):sha(p) for p in assets}
-    durable(directory/'setup.json',dict(manifest=MANIFEST,repeat_guard=not args.asr_dry,
+    durable(directory/'setup.json',dict(manifest=MANIFEST,repeat_guard=args.repeat_guard,
               asr_dry=args.asr_dry,block_size=13,
               pause_s=1,seed=20261217,config=cfg,sha256=digests))
     counts = Counter()
     for name,mode,batch in layout(rows):
-        block(cfg,directory/name,mode,batch,not args.asr_dry,pause_s=1,asr_dry=args.asr_dry)
+        block(cfg,directory/name,mode,batch,args.repeat_guard,pause_s=1,asr_dry=args.asr_dry)
         calls,_ = audit_block(directory/name,mode,batch)
         counts[mode] += len(calls)
         durable(directory/'progress.json',dict(completed=dict(counts),last_block=name))

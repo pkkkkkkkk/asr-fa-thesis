@@ -36,7 +36,7 @@
 
 ## 重复生成早停实验
 
-在毕设构建中，`--repeat-guard` 只给 ASR 进程设置 `LLAMA_ASR_REPEAT_GUARD=1`。默认关闭。对非流式转写，每个完整 UTF-8 片段生成后，在末尾检查 1～16 个 Unicode 码点的精确周期。连续至少五遍、且第一遍之外至少多出 16 个码点时，保留首遍并结束解码。FA 使用处理后的文本。原 256 token 上限和解码参数保持一致。
+在毕设构建中，`--repeat-guard` 只给 ASR 进程设置 `LLAMA_ASR_REPEAT_GUARD=1`。当前默认与 DRY 同时开启。对非流式转写，每个完整 UTF-8 片段生成后，在末尾检查 1～16 个 Unicode 码点的精确周期。连续至少五遍、且第一遍之外至少多出 16 个码点时，保留首遍并结束解码。FA 使用处理后的文本。原 256 token 上限和解码参数保持一致。
 
 开启时 `asr_profile.asr_repeat_period` 为 0 表示未触发，正数为触发周期。输出 token 计数记录实际计算量。审计按组报告触顶数、早停数、早停样本的字符编辑总数。真实长复读可能被截短，变体循环可能漏检。须结合全样本 CER、触顶数、正常样本的转写变化与端到端延迟判断取舍。
 
@@ -44,12 +44,12 @@
 
 把 5 条涉及触顶的录音在两侧各重跑一次，共 10 次，均有有效 FA 边界。8 次触顶全部提前结束，生成 24～36 token，平均延迟从 4,150.50 降至 834.06 ms，编辑数从 1,099 降至 90（6 次改善、2 次持平）。仍有 90/178 的字符错误，截断重复无法还原缺失语音对应的文字。
 
-另两次原来没有触顶的对照中，一次保持不变，另一次 GPU 从 23 token 正常结束变为 32 token 触发早停，编辑数从 6 增至 11。单次复测无法区分生成差异与截断影响。定向复测结果独立报告，不回填主表。默认保持关闭。复核存档可使用 `scripts/compare_aishell_guard.py`，下列命令用于另行开展全量开关对照。
+另两次原来没有触顶的对照中，一次保持不变，另一次 GPU 从 23 token 正常结束变为 32 token 触发早停，编辑数从 6 增至 11。单次复测无法区分生成差异与截断影响。定向复测结果独立报告，不回填主表。复核存档可使用 `scripts/compare_aishell_guard.py`，下列命令用于另行开展全量开关对照。
 
 ```bash
 python3 -B scripts/check_asr_repeat.py --run results/aishell-pipeline/ab01
 bash scripts/build.sh
-python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/guard01 --repeat-guard
+python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/guard01 --repeat-guard --no-asr-dry
 python3 -B scripts/audit_aishell_pipeline.py results/aishell-pipeline/guard01
 ```
 
@@ -90,19 +90,19 @@ NPU 在 299/300 对更快，平均节省 59.84 ms（10.72%）。按说话人重�
 复现本次分批测量及离线审计可分别运行以下命令。新运行必须使用新目录，并依照生产服务停启授权与单实例规范执行。
 
 ```bash
-python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/guard-full02
+python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/guard-full02 --no-asr-dry
 python3 -B scripts/run_aishell_guard_full.py results/aishell-pipeline/guard-full01 --audit-only
 ```
 
-本次测量均开启早停，未修改默认启动选项。若要选择默认策略，还需结合正常长复读等独立样本评估误截。
+本节实测只开启早停。当前默认双开的结果需另行测量。
 
 ## 复现
 
 在服务器仓库根目录执行。需要已有的模型、冻结清单和合成预热文件。正式运行使用新目录，并遵守单实例和生产服务停启约定。
 
 ```bash
-python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/ab02 --preflight
-python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/ab02
+python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/ab02 --no-repeat-guard --no-asr-dry --preflight
+python3 -B scripts/run_aishell_pipeline.py results/aishell-pipeline/ab02 --no-repeat-guard --no-asr-dry
 python3 -B scripts/audit_aishell_pipeline.py results/aishell-pipeline/ab02
 ```
 
