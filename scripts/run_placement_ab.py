@@ -52,15 +52,50 @@ def process_ids(name):
     return found
 
 
-def descendant_ids(pid):
-    result = {pid}
+def descendant_ids(pid, _seen=None):
+    if _seen is None:
+        _seen = set()
+    if pid in _seen:
+        return _seen
+    _seen.add(pid)
+    task_dir = Path(f'/proc/{pid}/task')
     try:
-        children = Path(f'/proc/{pid}/task/{pid}/children').read_text().split()
+        child_files = list(task_dir.glob('*/children'))
     except OSError:
-        children = []
-    for child in children:
-        result.update(descendant_ids(int(child)))
-    return result
+        child_files = []
+    for cf in child_files:
+        try:
+            children = cf.read_text().split()
+        except OSError:
+            continue
+        for child in children:
+            try:
+                descendant_ids(int(child), _seen)
+            except ValueError:
+                pass
+    return _seen
+
+
+def read_gpu_busy_percent(gpu_paths=None):
+    paths = gpu_paths if gpu_paths is not None else glob.glob('/sys/class/drm/card*/device/gpu_busy_percent')
+    values = []
+    for path in paths:
+        try:
+            values.append(int(Path(path).read_text().strip()))
+        except (OSError, ValueError):
+            pass
+    return max(values) if values else None
+
+
+def _root_pid(root):
+    if root is None:
+        return None
+    if isinstance(root, int):
+        return root
+    proc = getattr(root, 'proc', None)
+    if proc is not None:
+        return getattr(proc, 'pid', None)
+    return getattr(root, 'pid', None)
 
 
 def rss_bytes(pids):
@@ -122,59 +157,133 @@ class ManagedProcess:
 
 
 class MemoryGuard:
-    def __init__(self, asr, pipeline):
+    def __init__(self, asr, pipeline, extra_roots=None, rss_limit_bytes=None, interval_s=1.0):
+        if interval_s <= 0:
+            raise ValueError('interval_s must be positive')
         self.asr, self.pipeline = asr, pipeline
+        self.extra_roots = self._normalize_extra_roots(extra_roots)
+        self.rss_limit_bytes = rss_limit_bytes
+        self.interval_s = float(interval_s)
         self.stopped = threading.Event()
+        self._lock = threading.Lock()
         self.failure = None
         self.min_available = available_bytes()
         self.peak_rss = 0
+        self.per_tree_peak_rss = {}
         self.peak_gpu_busy = 0
+        self.gpu_busy_samples = []
         self.steady = False
         self.history = collections.deque(maxlen=6)
+        self._last_rss_tick = None
         self.thread = threading.Thread(target=self._monitor, daemon=True)
+
+    @staticmethod
+    def _normalize_extra_roots(extra_roots):
+        if not extra_roots:
+            return {}
+        if isinstance(extra_roots, dict):
+            return {str(k): v for k, v in extra_roots.items() if v is not None}
+        roots = {}
+        for idx, item in enumerate(extra_roots):
+            if item is None:
+                continue
+            name = 'bridge' if type(item).__name__ == 'BridgeDaemon' and 'bridge' not in roots else f'extra_{idx}'
+            roots[name] = item
+        return roots
 
     def __enter__(self):
         self.thread.start()
         return self
 
-    def _monitor(self):
-        gpu_paths = glob.glob('/sys/class/drm/card*/device/gpu_busy_percent')
-        while not self.stopped.is_set():
-            try:
-                available = available_bytes()
-                pids = descendant_ids(self.asr.proc.pid) | descendant_ids(self.pipeline.proc.pid)
-                rss = rss_bytes(pids)
-                self.min_available = min(self.min_available, available)
-                self.peak_rss = max(self.peak_rss, rss)
-                for path in gpu_paths:
-                    try:
-                        self.peak_gpu_busy = max(self.peak_gpu_busy, int(Path(path).read_text()))
-                    except (OSError, ValueError):
-                        pass
-                if available < 8 * 1024**3:
-                    self.failure = 'available memory fell below 8 GiB'
+    def _sample_once(self, gpu_paths=None):
+        available = available_bytes()
+        roots = {'asr': self.asr, 'pipeline': self.pipeline, **self.extra_roots}
+        tree_pids = {}
+        for name, root in roots.items():
+            pid = _root_pid(root)
+            tree_pids[name] = set(descendant_ids(pid)) if pid is not None else set()
+        union_pids = set().union(*tree_pids.values()) if tree_pids else set()
+        rss = rss_bytes(union_pids)
+        per_tree_now = {name: rss_bytes(pids) for name, pids in tree_pids.items()}
+        gpu_busy = read_gpu_busy_percent(gpu_paths)
+        now_ns = time.monotonic_ns()
+        now_mono = now_ns / 1e9
+        failure = None
+        with self._lock:
+            self.min_available = min(self.min_available, available)
+            self.peak_rss = max(self.peak_rss, rss)
+            for name, value in per_tree_now.items():
+                self.per_tree_peak_rss[name] = max(self.per_tree_peak_rss.get(name, 0), value)
+            if gpu_busy is not None:
+                self.peak_gpu_busy = max(self.peak_gpu_busy, gpu_busy)
                 if self.steady:
+                    self.gpu_busy_samples.append([now_ns, gpu_busy])
+            if available < 8 * 1024**3:
+                failure = 'available memory fell below 8 GiB'
+            elif self.rss_limit_bytes is not None and rss > self.rss_limit_bytes:
+                failure = (f'deduplicated process-tree RSS exceeded self-imposed limit '
+                           f'({self.rss_limit_bytes / 1024**3:.2f} GiB)')
+            if failure is None and self.steady:
+                if self._last_rss_tick is None or (now_mono - self._last_rss_tick) >= 1.0:
+                    self._last_rss_tick = now_mono
                     self.history.append(rss)
                     if (len(self.history) == 6
                             and all(b > a + 16 * 1024**2 for a, b in zip(self.history, list(self.history)[1:]))
                             and self.history[-1] - self.history[0] > 128 * 1024**2):
-                        self.failure = 'sustained RSS growth after warmup'
-                if self.failure:
-                    if self.asr.proc.poll() is None:
-                        self.asr.proc.terminate()
+                        failure = 'sustained RSS growth after warmup'
+            if failure:
+                self.failure = failure
+        return failure
+
+    def _monitor(self):
+        gpu_paths = glob.glob('/sys/class/drm/card*/device/gpu_busy_percent')
+        while not self.stopped.is_set():
+            try:
+                failure = self._sample_once(gpu_paths)
+                if failure:
+                    proc = getattr(self.asr, 'proc', None)
+                    if proc is not None and proc.poll() is None:
+                        proc.terminate()
                     return
             except OSError:
                 pass
-            self.stopped.wait(1)
+            self.stopped.wait(self.interval_s)
 
     def check(self):
         if self.failure:
             raise ExperimentError(self.failure)
 
+    def steady_gpu_busy_series(self):
+        with self._lock:
+            return [list(item) for item in self.gpu_busy_samples]
+
     def stats(self):
-        return {'min_available_gib': round(self.min_available / 1024**3, 3),
-                'peak_process_rss_mib': round(self.peak_rss / 1024**2, 1),
-                'peak_gpu_busy_percent': self.peak_gpu_busy}
+        with self._lock:
+            min_avail_gib = round(self.min_available / 1024**3, 3)
+            peak_mib = round(self.peak_rss / 1024**2, 1)
+            per_tree = {k: round(v / 1024**2, 1) for k, v in self.per_tree_peak_rss.items()}
+            steady_vals = [v for _, v in self.gpu_busy_samples]
+            peak_gpu = self.peak_gpu_busy
+            stop_reason = self.failure
+            rss_limit_gib = (round(self.rss_limit_bytes / 1024**3, 3)
+                             if self.rss_limit_bytes is not None else None)
+        return {
+            'min_available_gib': min_avail_gib,
+            'peak_process_rss_mib': peak_mib,
+            'simultaneous_peak_rss_mib': peak_mib,
+            'per_tree_peak_rss_mib': per_tree,
+            'rss_dedup_note': 'Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.',
+            'host_available_floor_gib': 8.0,
+            'rss_limit_gib': rss_limit_gib,
+            'peak_gpu_busy_percent': peak_gpu,
+            'gpu_busy_percent': {
+                'mean': round(statistics.mean(steady_vals), 3) if steady_vals else None,
+                'peak': max(steady_vals) if steady_vals else None,
+                'samples': len(steady_vals),
+                'interval_s': self.interval_s,
+            },
+            'stop_reason': stop_reason,
+        }
 
     def __exit__(self, *exc):
         self.stopped.set()

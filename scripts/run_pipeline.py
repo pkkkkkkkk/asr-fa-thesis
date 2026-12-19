@@ -24,7 +24,11 @@ def add_repetition_options(parser, default=True):
                         help='Penalize repeated ASR sequences (enabled for llama-fa by default)')
 
 
-def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None):
+FA_MODES = ('cpu', 'gpu_encoder', 'gpu_decoder', 'both')
+
+
+def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None, *,
+             fa_mode=None, fa_serial=False, allow_multislot_npu=False):
     # The legacy baseline uses a different binary without the thesis guard.
     enabled = config['runtime'].get('fa_backend') == 'llama'
     if repeat_guard is None:
@@ -33,8 +37,19 @@ def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None):
         asr_dry = enabled
     if repeat_guard and config['runtime'].get('fa_backend') != 'llama':
         raise ExperimentError('repeat guard requires the updated thesis server build')
-    if encoder == 'npu-sync' and (slots != 1 or config['runtime'].get('fa_backend') != 'llama'):
-        raise ExperimentError('npu-sync requires the single-slot llama-fa configuration')
+    if slots not in (1, 2, 4):
+        raise ExperimentError(f'unsupported slot count: {slots}')
+    if encoder == 'npu-sync':
+        if config['runtime'].get('fa_backend') != 'llama':
+            raise ExperimentError('npu-sync requires the llama-fa configuration')
+        if slots != 1 and not allow_multislot_npu:
+            raise ExperimentError(
+                'npu-sync requires the single-slot llama-fa configuration by default; '
+                'pass --allow-experimental-multislot-npu for Gate 0 / gated multi-slot runs'
+            )
+    resolved_fa_mode = fa_mode or config['runtime']['fa_mode']
+    if resolved_fa_mode not in FA_MODES:
+        raise ExperimentError(f'unsupported FA compute mode: {resolved_fa_mode}')
     network = config['network']
     asr_url = f"http://{network['host']}:{network['asr_port']}"
     pipe_url = f"http://{network['host']}:{network['pipeline_port']}"
@@ -45,13 +60,18 @@ def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None):
             asr.extend(['--' + key.replace('_','-'), str(value)])
         asr.extend(['--dry-sequence-breaker', 'none'])
     pipeline = [sys.executable, config['paths']['pipeline_script'], '--config', config['_file']]
+    if fa_serial:
+        pipeline.append('--fa-serial')
     return {'asr_command': asr, 'pipeline_command': pipeline, 'pipeline_url': pipe_url,
-            'asr_url': asr_url, 'encoder': encoder, 'repeat_guard': repeat_guard, 'asr_dry': asr_dry,
-            'fa_binary': config['paths']['fa_binary'], 'fa_mode': config['runtime']['fa_mode']}
+            'asr_url': asr_url, 'encoder': encoder, 'slots': slots,
+            'context_per_slot': config['runtime']['context_per_slot'],
+            'repeat_guard': repeat_guard, 'asr_dry': asr_dry,
+            'fa_binary': config['paths']['fa_binary'], 'fa_mode': resolved_fa_mode,
+            'fa_serial': bool(fa_serial), 'allow_multislot_npu': bool(allow_multislot_npu)}
 
 
 @contextmanager
-def running(config, plan, directory=None):
+def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_bytes=None):
     """Own the NPU bridge for the full ASR lifetime. Keep its manifest out of FA."""
     import fcntl
     from run_encoder_real_profile import LOCK as window_lock
@@ -63,12 +83,16 @@ def running(config, plan, directory=None):
             path.parent.mkdir(parents=True, exist_ok=True)
             fcntl.flock(stack.enter_context(path.open('a')), fcntl.LOCK_EX | fcntl.LOCK_NB)
         check_idle(network)
-        env = runtime_env(config)
+        env = runtime_env(config, fa_mode=plan.get('fa_mode'))
         asr_env = runtime_env(config, component='asr')
         for e in (env, asr_env):
             e.pop('MTMD_AUDIO_NPU_MANIFEST', None)
             e.pop('MTMD_AUDIO_ASYNC_PREFETCH', None)
             e.pop('LLAMA_ASR_REPEAT_GUARD', None)
+            e.pop('FA_SERIAL_OVERLAP', None)
+        if plan.get('fa_serial'):
+            env['FA_SERIAL_OVERLAP'] = '1'
+        assert 'MTMD_AUDIO_NPU_MANIFEST' not in env
         if plan['repeat_guard']:
             asr_env['LLAMA_ASR_REPEAT_GUARD'] = '1'
         daemon = None
@@ -87,11 +111,26 @@ def running(config, plan, directory=None):
 
         upstream = launch(plan['asr_command'], asr_env, 'asr.log')
         worker = launch(plan['pipeline_command'], env, 'pipeline.log')
-        guard = stack.enter_context(MemoryGuard(upstream, worker))
+        extra_roots = {'bridge': daemon} if daemon is not None else None
+        guard = stack.enter_context(MemoryGuard(
+            upstream, worker, extra_roots=extra_roots,
+            rss_limit_bytes=rss_limit_bytes, interval_s=guard_interval_s,
+        ))
         wait_ready(plan['asr_url'], upstream, guard)
+        with urllib.request.urlopen(plan['asr_url'] + '/props', timeout=5) as response:
+            props = json.load(response)
+        expected_slots = plan.get('slots', 1)
+        expected_slot_ctx = plan.get('context_per_slot', config['runtime']['context_per_slot'])
+        actual_slots = props.get('total_slots')
+        actual_slot_ctx = props.get('default_generation_settings', {}).get('n_ctx')
+        if actual_slots != expected_slots or actual_slot_ctx != expected_slot_ctx:
+            raise ExperimentError(
+                f'ASR /props mismatch: got total_slots={actual_slots}, n_ctx={actual_slot_ctx}; '
+                f'expected slots={expected_slots}, n_ctx={expected_slot_ctx}'
+            )
+        plan['props_verified'] = {'total_slots': actual_slots, 'slot_n_ctx': actual_slot_ctx}
         if plan.get('asr_dry'):
-            with urllib.request.urlopen(plan['asr_url'] + '/props', timeout=5) as response:
-                params = json.load(response)['default_generation_settings']['params']
+            params = props['default_generation_settings']['params']
             if 'dry' not in params['samplers'] or any(params.get(k) != v for k,v in DRY_SETTINGS.items()):
                 raise ExperimentError('ASR server did not activate the requested DRY settings')
             plan['dry_verified'] = {k:params[k] for k in DRY_SETTINGS}
@@ -114,13 +153,23 @@ def check_idle(network):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config')
-    parser.add_argument('--slots', type=int, choices=(1, 4), default=1)
+    parser.add_argument('--slots', type=int, choices=(1, 2, 4), default=1)
     parser.add_argument('--encoder', choices=('gpu', 'npu-sync'), default='gpu')
+    parser.add_argument('--fa-mode', choices=FA_MODES, default=None,
+                        help='Override FA_COMPUTE_MODE for the pipeline')
+    parser.add_argument('--fa-serial', action='store_true',
+                        help='Run ASR before FA encode (disable overlap)')
+    parser.add_argument('--allow-experimental-multislot-npu', action='store_true',
+                        help='Allow npu-sync with --slots > 1 (for Gate 0 / gated multi-slot runs only)')
     add_repetition_options(parser, default=None)
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     config = load_config(args.config)
-    plan = plan_for(config, args.slots, args.encoder, args.repeat_guard, args.asr_dry)
+    plan = plan_for(
+        config, args.slots, args.encoder, args.repeat_guard, args.asr_dry,
+        fa_mode=args.fa_mode, fa_serial=args.fa_serial,
+        allow_multislot_npu=args.allow_experimental_multislot_npu,
+    )
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return
