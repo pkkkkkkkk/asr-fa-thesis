@@ -3,7 +3,7 @@
 - **基线起点**：`a0cb7ee`（W5 八窗口常驻 `midpoint` NPU Encoder，覆盖 100–800 帧全部整百窗长）
 - **核心运行**：`ap-20261214T063801Z`（独立离线审计通过，`Zero privacy leaks`，7 次 NPU daemon 生命周期 XRT 全部清零）
 - **匿名汇总**：[`summary.json`](summary.json) · **实验计划**：[`plan.json`](plan.json)
-- **基线保护与默认开关**：所有引擎改写均在隔离目录 `results/build-mtmd-npu/` out-of-tree 编译；原基线 `engines/llama.cpp/build/` 全部二进制与 `native_signatures()` 哈希、默认配置 `configs/baseline-gpu.json` 以及 8088/8765 生产服务均 **100% 保持原状**。未设置 `MTMD_AUDIO_NPU_MANIFEST` 时行为与原 Vulkan GPU 路径完全一致；设置 `MTMD_AUDIO_NPU_MANIFEST` 时，鉴于实测显示显式异步预取增量收益有限（`0–7.6 ms`），`MTMD_AUDIO_ASYNC_PREFETCH` 已调整为**默认关闭**（仅走同步 NPU 桥接 `npu-sync`，不创建后台预取线程），需显式设为 `1`/`true`/`on`/`yes` 才启用 `npu-async`。
+- **基线保护与默认开关**：所有引擎改写均在隔离目录 `results/build-mtmd-npu/` out-of-tree 编译；原基线 `engines/llama.cpp/build/` 全部二进制与 `native_signatures()` 哈希、当时使用的旧基线配置 `configs/baseline-gpu.json` 以及 8088/8765 生产服务均 **100% 保持原状**（2026-12-15 FA 迁移后，项目默认配置已切换为共用 `llama.cpp` 后端的 `configs/llama-fa.json`）。未设置 `MTMD_AUDIO_NPU_MANIFEST` 时行为与原 Vulkan GPU 路径完全一致；设置 `MTMD_AUDIO_NPU_MANIFEST` 时，鉴于实测显示显式异步预取增量收益有限（`0–7.6 ms`），`MTMD_AUDIO_ASYNC_PREFETCH` 已调整为**默认关闭**（仅走同步 NPU 桥接 `npu-sync`，不创建后台预取线程），需显式设为 `1`/`true`/`on`/`yes` 才启用 `npu-async`。
 
 ---
 

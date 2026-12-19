@@ -137,7 +137,7 @@ FA Encoder ─────────────→ 编码特征 ───┘
 
 新毕设工程中的对应文件为[pipeline/phase2_pipeline.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/pipeline/phase2_pipeline.py#L317)。主机线程并行发起两条分支属于编排层并发，GPU硬件层面的并发度仍需设备时间线验证。
 
-原实验`run_placement_ab.py`显式设置`--mmproj-offload`、`-ngl`和`FA_COMPUTE_MODE`。新工程统一到[configs/baseline-gpu.json](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/configs/baseline-gpu.json)及[scripts/project_config.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/scripts/project_config.py#L30)：`asr_ngl=99`、`fa_mode=both`，ASR命令显式加入`--mmproj-offload`。这属于后续统一路径与复现实验的工程封装。
+原实验`run_placement_ab.py`显式设置`--mmproj-offload`、`-ngl`和`FA_COMPUTE_MODE`。新工程早期统一到历史旧基线配置[configs/baseline-gpu.json](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/configs/baseline-gpu.json)及[scripts/project_config.py](https://github.com/pkkkkkkkk/asr-fa-thesis/blob/038caa539d168309882327913ce01b9c4403df4b/scripts/project_config.py#L30)；FA 迁至 `llama-fa` 后，当前默认配置已更新为 `configs/llama-fa.json`，并沿用相同的`asr_ngl=99`、`fa_mode=both`与`--mmproj-offload`设置。这属于后续统一路径与复现实验的工程封装。
 
 ## 6. 出现在diff中、但需要分开说明的改动
 
@@ -273,7 +273,7 @@ FA的`build_decoder_graph()`沿用原有数学计算图。分类头精度门控�
 | 同上 | 子进程环境 | 按布局设置`FA_COMPUTE_MODE`及`FA_MEL_FILTERS`，启动匹配FA模式的pipeline | 放置配置与复现 |
 | 毕设`scripts/project_config.py:30` | `runtime_env()` | 从配置传递FA模式、滤波器与实际构建库路径 | 后续路径统一 |
 | 毕设`scripts/project_config.py:47` | `asr_command()` | 从配置组织ASR命令，固定mmproj卸载并选择语言模型卸载层数 | 后续启动封装 |
-| 毕设`configs/baseline-gpu.json` | `runtime.asr_ngl`、`runtime.fa_mode` | 当前GPU基线为99与both | 运行配置 |
+| 毕设`configs/llama-fa.json`（历史旧基线`configs/baseline-gpu.json`） | `runtime.asr_ngl`、`runtime.fa_mode` | 当前默认`llama-fa`配置沿用99与both（FA迁移前由旧基线`baseline-gpu.json`承载） | 运行配置 |
 
 以上Python工作与FA的两阶段C++接口共同构成协同机制。仅把四个网络模块放到GPU，与进一步实现ASR／FA编码重叠，应分开陈述工作量。
 
