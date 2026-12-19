@@ -1,8 +1,8 @@
-# 并发与竞争归因实验汇总（Stage 1 / Gate 0 / Stage 2）
+# 并发与竞争归因实验汇总（Stage 1 / Gate 0 / Stage 2 / FA 优先级锁消融）
 
-2026-12-19，工具基线 `a38a2ce`，在 `aup`（AMD Ryzen AI 9 HX 370：Zen 5/5c CPU、Radeon 890M Vulkan iGPU、XDNA 2 NPU）上完成，**零改动 `engines/` C++ 源码**，直接复用第 8 章已验证的 `results/build-mtmd-npu/bin/{llama-server,llama-fa}` 与默认配置 [configs/llama-fa.json](../../configs/llama-fa.json)。
+2026-12-19，工具基线 `a38a2ce`（并发主实验）与 `4ba29c0`（FA `/decode` 优先级锁消融），在 `aup`（AMD Ryzen AI 9 HX 370：Zen 5/5c CPU、Radeon 890M Vulkan iGPU、XDNA 2 NPU）上完成，**零改动 `engines/` C++ 源码**，直接复用第 8 章已验证的 `results/build-mtmd-npu/bin/{llama-server,llama-fa}` 与默认配置 [configs/llama-fa.json](../../configs/llama-fa.json)。
 
-全轮采用当前毕设默认解码开关（`--repeat-guard --asr-dry` 双开），保留既有单 `FAProcess` 互斥锁架构，完成 **44 个隔离条件块、1,632 次正式请求**，全部通过零推理离线审计（0 失败、0 超时、0 隐私泄漏、全部 XRT 累计与快照差值精确吻合）。原始音频、转写、逐条日志与 10 Hz `gpu_busy_percent` 原始序列均留在服务器私有目录 `results/concurrency-attribution/{stage1-01,gate0-01,stage2-01}/`。
+全轮采用当前毕设默认解码开关（`--repeat-guard --asr-dry` 双开），共完成 **60 个隔离条件块、2,272 次正式请求**（Stage 1 640 + Gate 0 32 + Stage 2 960 + FA 优先级锁消融 640），全部通过零推理离线审计（0 失败、0 超时、0 隐私泄漏、全部 XRT 累计与快照差值精确吻合）。原始音频、转写、逐条日志与 10 Hz `gpu_busy_percent` 原始序列均留在服务器私有目录 `results/concurrency-attribution/{stage1-01,gate0-01,stage2-01,fa-lock-ab-01}/`。
 
 ## 样本与测量口径
 
@@ -108,6 +108,41 @@
 
 ---
 
+## FA `/decode` 优先级锁调度消融（`fa-lock-ab`，`-np 4`, `C=4/6`, 640 正式请求）
+
+数据文件：[fa-lock-ab-summary.json](fa-lock-ab-summary.json)（工具提交 `4ba29c0`，16 块 / 640 正式请求，8 个 NPU 块累计 2,632 次 XRT 命令、预热后增量 2,336 次、568 次 worker 调用）。
+
+### 预实验根因拆解与调度设计
+
+对 Stage 2 `R1` 原始纳秒时间戳回放发现：全部条件下 `FA.encode` 均早于 ASR 结束（`0/80` 落在关键路径，C=4 余量超 `1,000 ms`）；`C=2` 优先级反转严格为 `0/80`，而 `C=4` 的 `fa_dec` 锁等待均值（`92–100 ms`）中 **78%–86%** 来自 `/decode` 之间串行排队，**10%–16%**（GPU `9.6 ms`、8/80；NPU `14.5 ms`、10/80）来自排队 `/encode` 抢先插队并集中命中 P90–P99 尾延迟（单次插队达 `62–241 ms`）。
+
+据此在 `pipeline/phase2_pipeline.py` 引入非抢占式 `_PriorityLock`（`FA_LOCK_POLICY={plain, decode_first}`，默认保持 `plain` 兼容），按 `start/stop/drop (0) > /decode (1) > /encode (2)` 严格分优先级（同级 FIFO），在 `{gpu, npu-sync} × {C=4, C=6} × {plain, decode_first}` 上完成 2 轮 AB/BA 对照（`C=6` 在 `-np 4` 下构成 1.5× 轻度过载且严格低于 `fa.cpp` 8-session 上限、零额外显存）。
+
+### 八条件对照主表（均值 / P50 / P95；P99 单列补充）
+
+| 组别 | 策略 | 吞吐 (`req/s` / `tok/s`) | 客户端延迟 均值 / P50 / P95 (`ms`) | 补充 P99 (`ms`) | `fa_dec` 锁等待 均值 / P95 / 最大 (`ms`) | **优先级反转次数 / 耗时** | `fa_enc` 锁等待 / `fa>asr` | 稳态 GPU 均值 / 峰值 | 去重 RSS / `MemAvail` 最低 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| GPU C=4 | `plain` | 2.158 / 38.7 | 1825.9 / 1809.6 / 2725.0 | 2974.6 | 80.1 / 258.6 / 357.3 | 9/80（12.32 ms） | 143.9 / 0 | 96.3% / 99% | 1662.8 / 22.40 GiB |
+| GPU C=4 | `decode_first` | 2.158 / 38.7 | 1824.7 / 1880.8 / 2661.7 | 3066.4 | 99.7 / 329.3 / 372.0 | **0/80（0.00 ms）** | 224.8 / 1（126.6 ms） | 96.4% / 99% | 1662.7 / 22.42 GiB |
+| GPU C=6 | `plain` | 2.335 / 41.8 | 2496.1 / 2617.6 / 3437.5 | 4048.9 | 31.6 / 194.5 / 277.5 | 1/80（0.84 ms） | 88.6 / 0 | 96.1% / 99% | 1663.0 / 22.40 GiB |
+| GPU C=6 | `decode_first` | 2.332 / 41.8 | 2505.0 / 2628.0 / 3468.4 | 4083.2 | 23.5 / 169.3 / 224.3 | **0/80（0.00 ms）** | 77.9 / 0 | 96.2% / 99% | 1662.8 / 22.41 GiB |
+| NPU C=4 | `plain` | 2.385 / 42.8 | 1652.5 / 1617.3 / 2378.3 | 2801.4 | 88.5 / 290.6 / 344.0 | 9/80（16.11 ms） | 154.6 / 0 | 92.8% / 98% | 3962.5 / 17.68 GiB |
+| NPU C=4 | **`decode_first`** | **2.469** / 44.6 | **1601.7** / 1550.9 / 2346.0 | 2897.1 | 83.3 / 260.6 / 392.2 | **0/80（0.00 ms）** | 211.4 / 0 | 93.7% / 98% | 3962.7 / 17.80 GiB |
+| NPU C=6 | `plain` | 2.655 / 47.9 | 2194.9 / 2250.6 / 3117.4 | 3444.2 | 23.2 / 127.4 / 174.1 | 0/80（0.00 ms） | 74.9 / 0 | 95.2% / 98% | 3962.9 / 17.66 GiB |
+| NPU C=6 | `decode_first` | **2.663** / 48.0 | **2186.8** / 2259.2 / 3109.2 | 3439.8 | 30.1 / 153.7 / 251.0 | **0/80（0.00 ms）** | 84.8 / 0 | 95.3% / 99% | 3962.4 / 17.75 GiB |
+
+### 机制结论与边界（客观保留有限/负收益）
+
+1. **优先级反转彻底清零，但端到端收益受限于单锁车队与 iGPU 饱和**：
+   - `decode_first` 将全部 4 组的 `/encode` 插队反转严格压降至 **`0/320`（`0.00 ms`）**，跨策略归一化文本一致率 `78–80 / 80`，同文本 FA 词边界最大差异均为 `0.0 ms`。
+   - **GPU C=4 整体持平**（均差 `−1.15 ms`，说话人 95% CI `[−51.25, +46.13] ms`）：虽消除 `12.32 ms` 插队反转，但集中排空 `/decode` 强化了 4 路闭环车队（`queued_dec_ahead` 由 `15.7` 升至 `32.8 ms`），并出现 `1/80` 次 `/encode` 推迟超出 ASR（`126.6 ms`）。
+   - **NPU C=4 录得小幅正收益**（吞吐 `+3.52%`，均差 `−50.73 ms`，说话人 95% CI `[−86.71, −16.33] ms`，两轮同向改善且 `0/80` `fa>asr`）；对照 Stage 2 `plain` 基线（`2.442 req/s` / `1613.7 ms`），跨运行净增幅约 `1%–3%`。
+2. **`C=6`（`-np 4` 轻度过载）的自然车队错峰效应**：
+   - 当并发由 `C=4` 增至 `C=6`（仍用 4 个 ASR slot）时，ASR 排队（`queue_ms ≈ 545–658 ms`）天然将 4 个 slot 的完成时刻错峰打散，使 `fa_dec` 锁等待由 `80–100 ms` 骤降约 70% 至 **`23–31 ms`**、优先级反转自然降至 `0–1/80`，并将系统吞吐再推高 **`+8.2%`（GPU `2.335 req/s`）与 `+11.3%`（NPU `2.663 req/s`）**（代价是单请求延迟因 ASR 排队升至 `2.19–2.50 s`）；因此在 `C=6` 下 `decode_first` 与 `plain` 差异微弱（`−0.15%` / `+0.28%`）。
+3. **跨后端对比延续稳固**：即使在 `C=6` 过载点，NPU 仍较 GPU 保持 **`+14.1%` 吞吐优势**（`2.663` vs `2.332 req/s`）与 **`−12.7%` 端到端延迟优势**（`2186.8` vs `2505.0 ms`）。实验从正反两面证实：高并发瓶颈主体在 iGPU 算力/带宽饱和（`95%–96%`、峰值 `99%`）与 FA 解码串行化，单靠纯软件锁优先级难以突破硬件上限，故默认策略维持 `FA_LOCK_POLICY=plain` 并保留 `decode_first` 作为零额外内存的可选配置。
+
+---
+
 ## 复核与复现
 
 在毕设仓库根目录执行（无模型验证无需停生产服务；实机运行须遵守单实例、内存 `>= 8 GiB` 及生产停启规范）：
@@ -120,10 +155,12 @@ python3 -B scripts/check_concurrency_tools.py
 python3 -B scripts/run_concurrency_attribution.py --stage stage1 --dry-run
 python3 -B scripts/run_concurrency_attribution.py --stage gate0 --dry-run
 python3 -B scripts/run_concurrency_attribution.py --stage stage2 --dry-run
+python3 -B scripts/run_concurrency_attribution.py --stage fa-lock-ab --dry-run
 
 # 2) 离线复核已保存实机工件（零推理）
 python3 -B scripts/audit_concurrency_attribution.py results/concurrency-attribution/stage1-01
 python3 -B scripts/audit_concurrency_attribution.py results/concurrency-attribution/gate0-01
 python3 -B scripts/audit_concurrency_attribution.py results/concurrency-attribution/stage2-01 \
     --stage1-summary results/concurrency-attribution/stage1-01/audit-summary.json
+python3 -B scripts/audit_concurrency_attribution.py results/concurrency-attribution/fa-lock-ab-01
 ```
