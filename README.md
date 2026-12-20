@@ -2,7 +2,7 @@
 
 本目录在服务器 `/home/aup/work/asr-fa-thesis`，从已有 GPU 实验版本继承代码。生产目录与原实验目录保留，新增开发在这里进行。
 
-最新的 [ASR Decode 热点与批处理分析](experiments/decode-probe/README.md) 对比了固定批宽 Vulkan 前向、完整流水线的实际合批情况与生成阶段等待，附原版计时对照和离线复核方法。
+[ASR Decode 热点与批处理分析](experiments/decode-probe/README.md)比较固定批宽 Vulkan 前向与在线合批情况。[Prefill 与 Decode 调度实验](experiments/prefill-schedule/README.md)进一步对照新请求接纳策略和采样器异步初始化，附独立构建、启用及复核方法。
 
 ## 目录与版本
 
