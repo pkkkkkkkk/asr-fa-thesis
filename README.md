@@ -4,6 +4,8 @@
 
 [ASR Decode 热点与批处理分析](experiments/decode-probe/README.md)比较固定批宽 Vulkan 前向与在线合批情况。[Prefill 与 Decode 调度实验](experiments/prefill-schedule/README.md)进一步对照新请求接纳策略和采样器异步初始化，附独立构建、启用及复核方法。
 
+[ASR Prefill 与 FA Encoder 错峰实验](experiments/fa-stagger/README.md)比较立即提交、固定延迟与首 token 触发。延后 FA 编码会改变与 ASR 生成的重叠，当前保留立即提交。
+
 ## 目录与版本
 
 - `engines/llama.cpp/`：ASR 引擎与默认 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
