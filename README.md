@@ -6,6 +6,8 @@
 
 [ASR Prefill 与 FA Encoder 错峰实验](experiments/fa-stagger/README.md)比较立即提交、固定延迟与首 token 触发。延后 FA 编码会改变与 ASR 生成的重叠，当前保留立即提交。
 
+[人工校准时间边界真值评测](experiments/fa-groundtruth/README.md)在公开中文人工校准测试集 `wordvoice-5a-human`（200 句、11,002 边界）上对照官方 PyTorch CPU FP32、统一 `llama-fa` GPU F16 及端到端 GPU/NPU 完整流水线，收口 FA 绝对时间边界质量边界。
+
 ## 目录与版本
 
 - `engines/llama.cpp/`：ASR 引擎与默认 FA 后端，继承 `bcb1519`，由顶层 Git 管理。
