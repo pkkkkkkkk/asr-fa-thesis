@@ -209,10 +209,10 @@ def pair(d,args):
         models[f] = dict(m,model=str(folder/'encoder.onnx'))
     ref = source(args.source,'reference')['cases']
     index = {c['id']:c for c in ref}
-    expected = data('extended60' if stage=='w5' else 'core40')
+    expected = data('extended60' if len(models)==8 else 'core40')
     cases = [index[r['id']] for r in expected]
     checks = [index[r['id']] for r in data('warmup8') if set(r['frames'])<=set(models)]
-    if stage!='w5':
+    if len(models)!=8:
         checks += [index[data('join1')[0]['id']]]
     for r in expected:
         require([w['frames'] for w in index[r['id']]['windows']]==r['frames'],'Stale plan')

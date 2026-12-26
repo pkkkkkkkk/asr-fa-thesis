@@ -67,3 +67,23 @@ python3 -B scripts/run_encoder_aishell.py bridge --source "${W5:?}" --execute
 - [工作进程](../../scripts/encoder_aishell_worker.py) 按窗长隔离进程，早期方案使用管道，lite-shm 起使用共享内存及 IOBinding。按 PID、调用数与包中上下文数核对 XRT 完成量。records.json 保存逐次配对，summary 分列四形状、核心 40、扩展新增 20 及全部。比较不同版本时取相同核心 40，不能拿扩展集总体对比核心集。重复轮数不增加录音数。内部计时与早期旧脚本并非完全同一实现，需使用本轮同期对照。
 - latency 在 results/encoder-latency/aishell-* 内复用初版序列化探针，输出 main / diagnostic 和控制轨迹。screen 用原有 11 个组件及合成系数复算候选，不读取旧录音中间值。旧的固定 6 条审计和发布脚本不能直接用于新输出，另用统一审核脚本复核。
 - bridge 复用原 Gate B–E，含同步与异步对齐、离线 ASR、合成多窗及临时 8092 串行服务测试。旧入口未传入新数据时仍用旧集合。新集合仅限开发验证，不承担最终 CER 评测。
+
+## 第五章单主干校准补测
+
+2026-12-27 复用 20261213T122925Z-7ae0eb 的 pixel 与 pooled 系数，未调整系数或改变识别引擎配置。所有原始工件位于服务器 `results/encoder-calibration/<运行编号>/`。pooled 和 pixel 的时延比较统一引用 [midpoint 原核心集](precision.json)与[原扩展集](w5.json)。每个阶段的匿名汇总内含脚本摘要、系数摘要和直接运行编号。时间戳按 UTC 生成。
+
+| 阶段 | 记录 | 范围 |
+|---|---|---|
+| core | [四形状](calibration-core.json) | 各自复用 global 单主干编译缓存。两种新增封装核对 8 个原合成输入，再各测四轮独立 GPU 配对，逐条比对筛选输出 |
+| validation | [64 窗验证](calibration-validation.json) | 复用独立合成输入、M2 参考和旧版输出，逐文件验摘要，新增两个方案各 64 次正式调用 |
+| windows | [八窗长](calibration-windows.json) | W1 组件复用，W2 分段与整图核验，W3 乱序与空闲恢复，W4 50 种边界长度和 7 个非法输入 |
+| extended | [扩展 60 条](calibration-extended.json) | 两种单主干各测四轮完整调用，核对各自与四进程版本在核心子集的一致性 |
+
+在满足本项目独占模型与资源要求后，按以下顺序使用[补测脚本](../../scripts/run_encoder_calibration.py)。CORE 和 WINDOWS 分别指前面 core、windows 阶段生成且已有 summary.json 的目录。同一阶段内逐个运行方案，阶段间复核结果。保留原始缓存和其引用目录。这里的八窗长验证仅覆盖独立 Encoder。生产系统和面向实验一至三的冻结清单均未改动。
+
+```bash
+python3 -B scripts/run_encoder_calibration.py core --execute
+python3 -B scripts/run_encoder_calibration.py validation --core "${CORE:?}" --execute
+python3 -B scripts/run_encoder_calibration.py windows --core "${CORE:?}" --execute
+python3 -B scripts/run_encoder_calibration.py extended --core "${CORE:?}" --windows "${WINDOWS:?}" --execute
+```

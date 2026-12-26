@@ -320,9 +320,46 @@ def windows_stage(root,core):
     return dict(core=core.name,variants=results)
 
 
+def extended_stage(root,core,windows):
+    import numpy as np
+    from audit_encoder_lite12_preempt import summary_stats
+    w=read(windows/'summary.json')
+    require(windows.parent==root.parent and w['stage']=='windows' and w['results']['core']==core.name,
+            'window source')
+    results={}
+    records={}
+    for k in ('pixel','midpoint','pooled'):
+        if k=='midpoint':
+            folders=MODELS['w5']
+            previous=core/k/'pair'
+        else:
+            folders={f:(core if f in FOUR else windows)/k/'models'/str(f) for f in (*FOUR,*EXTRA)}
+            previous=core/k/'pair'
+        stats=paired(root,k,folders,extended=True)
+        now=root/k/'pair'
+        current=read(now/'complete.json')['outputs']
+        saved=read(previous/'complete.json')['outputs']
+        require(all(current[f'A{i:03d}']['sha256']==saved[f'A{i:03d}']['sha256'] for i in range(40)),
+                'core mismatch')
+        results[k]=stats
+        records[k]={r['id']:r for r in read(now/'records.json') if r['round']==0 and r['id'].startswith('A')}
+        require(len(records[k])==60,'coverage')
+        durable(root/(k+'.json'),stats)
+    comparisons={}
+    for key in CANDIDATES:
+        delta={}
+        for name in ['npu_cpu','npu_gpu']:
+            values=np.array([records[key][sid][name]['relative_l2']-r[name]['relative_l2']
+                             for sid,r in sorted(records['midpoint'].items())])
+            delta[name]=dict(lower=int(sum(values<0)),higher=int(sum(values>0)),stats=summary_stats(values))
+        comparisons[key]=delta
+    return dict(core=core.name,windows=windows.name,variants=results,minus_midpoint=comparisons)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage',nargs='?',choices=['core','validation','windows'])
+    parser.add_argument('stage',nargs='?',choices=['core','validation','windows','extended'])
+    parser.add_argument('--windows',type=Path)
     parser.add_argument('--core',type=Path)
     parser.add_argument('--execute',action='store_true')
     parser.add_argument('--worker',choices=['pack-core','pack-extra','window'])
@@ -369,7 +406,10 @@ def main():
         else:
             core=args.core.resolve(strict=True)
             require(core.parent==root.parent and read(core/'summary.json')['stage']=='core','core source')
-            result=validate64(root,core) if args.stage=='validation' else windows_stage(root,core)
+            if args.stage=='extended':
+                result=extended_stage(root,core,args.windows.resolve(strict=True))
+            else:
+                result=validate64(root,core) if args.stage=='validation' else windows_stage(root,core)
         durable(root/'summary.json',dict(**meta,results=result,resources=memory(root)))
         print('complete',root.name,flush=True)
 

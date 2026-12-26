@@ -25,7 +25,7 @@ def verify_pair(d):
     import numpy as np
     meta = read(d/'complete.json')
     require(meta['action']=='pair' and sha(OUT/'extended60.jsonl')==meta['manifest'],'Unexpected run')
-    n = 60 if meta['variant']=='w5' else 40
+    n = 60 if len(meta['models'])==8 else 40
     ids = [f'A{i:03d}' for i in range(n)]
     samples = [json.loads(line) for line in (OUT/'extended60.jsonl').read_text().splitlines()][:n]
     shapes = {r['id']:'+'.join(map(str,r['frames'])) for r in samples}
