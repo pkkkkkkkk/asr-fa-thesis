@@ -1,5 +1,7 @@
 # AISHELL-1 编码器重测进展
 
+[工件及复现方法](README.md) · [完整进展](../../docs/毕设计划进展.md) · [初版与诊断](initial.json) · [优化版本](optimized.json) · [校准](precision.json) · [八窗口](w5.json) · [引擎接入](bridge.json)
+
 ## 1. Mel 导出工具
 
 2026-12-26，代码基点 bc76be7。使用 GNU C++ 13.3、CMake Release、两路构建，生成 results/encoder-aishell-build/encoder-real-mel。动态依赖解析通过，链接原生 GPU 基线目录的 libmtmd 和 ggml。构建日志只有旧引擎头文件的未使用函数警告。二进制 SHA-256 为 9be4ef045e571a9bbbd797308deb6a5f437605bef5c10a41d17ecdfc12d751df。
@@ -150,7 +152,7 @@ intact 同时退回未展开前端并恢复抢占，均值 27.874 ms，包含两
 | core40 | 40 | 50.635 | 33.014 | 1.534× | 160/160 | 0.040253／0.044081 |
 | all | 60 | 60.231 | 39.744 | 1.515× | 240/240 | 0.041104／0.045927 |
 
-core40 是 all 的子集。四进程与八进程的 midpoint 在重合的 40 条录音上输出逐字节一致。八进程平均就绪 12.530 s，常驻稳态加速比 1.515×。本批按窗口组合设计，不能代表 AISHELL-1 自然时长分布，也不能将 240 对重复测量解释为 240 条独立录音。原 single／pair 合成输入结果可查 [W5 历史技术记录](work/asr-fa-thesis/experiments/encoder-windows-w5/README.md)，未并入本表。
+core40 是 all 的子集。四进程与八进程的 midpoint 在重合的 40 条录音上输出逐字节一致。八进程平均就绪 12.530 s，常驻稳态加速比 1.515×。本批按窗口组合设计，不能代表 AISHELL-1 自然时长分布，也不能将 240 对重复测量解释为 240 条独立录音。原 single／pair 合成输入结果可查 [W5 历史技术记录](../encoder-windows-w5/README.md)，未并入本表。
 
 | 版本 | 服务器运行编号 | NPU 就绪均值（s） | 正式 XRT | 峰值树 RSS／最低可用（GiB） |
 |---|---|---:|---:|---:|
