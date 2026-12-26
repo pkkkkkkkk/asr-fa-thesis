@@ -146,9 +146,70 @@ def core_stage(root):
     return results
 
 
+def validate64(root,core):
+    import numpy as np
+    from audit_encoder_lite12_preempt import summary_stats
+    frozen=RESULTS/'encoder-precision/20261213T123634Z-40340a'
+    mid=RESULTS/'encoder-precision/20261213T123936Z-0de700'
+    archive=read(RESULTS/'encoder-precision/20261213T124026Z-f81083/summary.json')
+    inputs=root/'inputs'
+    inputs.mkdir()
+    cases,refs=[],[]
+    for row in read(frozen/'synthetic.json'):
+        f=row['frames']
+        src=frozen/f'inputs-{f}.npy'
+        require(sha(src)==row['inputs'],'synthetic input drift')
+        for i,x in enumerate(np.load(src)):
+            p=frozen/f'cpu-{f}-{i}.npy'
+            require(sha(p)==row['refs'][i],'synthetic CPU reference drift')
+            refs.append(np.load(p))
+            name=f'A{f}-{i}'
+            mel=inputs/(name+'.f32')
+            x.tofile(mel)
+            cases.append(dict(id=name,windows=[dict(frames=f,effective=f,mel=str(mel),sha256=sha(mel))]))
+    require(len(cases)==64,'64 cases')
+    values,report={},{}
+    for k in ('base','midpoint',*CANDIDATES):
+        stats={}
+        if k in CANDIDATES:
+            plan=models(core,k)
+            path=root/k
+            bench.child(path,'npu',dict(cases=cases,models=plan,shm=True,diagnostic=True))
+            stats['xrt']=sum(read(path/'timing.json')['formal_xrt'].values())
+            require(stats['xrt']==240,'formal commands')
+            stats['ops']={str(f):read(path/str(f)/'operators.json') for f in FOUR}
+        errors=[]
+        for j,(case,ref) in enumerate(zip(cases,refs)):
+            f=case['windows'][0]['frames']
+            if k in CANDIDATES:
+                y=np.fromfile(path/(case['id']+'.f32'),'<f4').reshape(ref.shape)
+                require(not any(np.all(y==0,axis=a).any() for a in (0,1)), 'empty output')
+            else:
+                folder=(mid if k=='midpoint' else frozen)/f'{k}-{f}'
+                p=folder/f'{j%16}.npy'
+                require(sha(p)==read(folder/'check.json')['hashes'][j%16],'frozen output drift')
+                y=np.load(p)
+            errors.append(metric(y,ref))
+        values[k]=v=np.array([r['relative_l2'] for r in errors])
+        stats.update({name:summary_stats([r[name] for r in errors]) for name in ('relative_l2','max_abs','mean_abs','cosine')})
+        stats['by_shape']={str(f):summary_stats(v[[c['windows'][0]['frames']==f for c in cases]]) for f in FOUR}
+        stats['by_field']={field:summary_stats(v.reshape(4,16)[:,ids].ravel())
+                           for field,ids in zip(('white','quiet','smooth','padded','harmonic'),
+                                                [range(i,12,4) for i in range(4)]+[range(12,16)])}
+        stats['vs_base']=[int(sum(v<values['base'])),int(sum(v>values['base']))]
+        if k in CANDIDATES:
+            stats['vs_midpoint']=[int(sum(v<values['midpoint'])),int(sum(v>values['midpoint']))]
+        else:
+            require(abs(archive['models'][k]['relative_l2']['mean']-v.mean())<1e-10,'historical mismatch')
+        report[k]=stats
+        print(k,stats['relative_l2'],flush=True)
+    return dict(models=report,core=core.name,source=frozen.name,seed=851043,reference_midpoint=mid.name)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage',nargs='?',choices=['core'])
+    parser.add_argument('stage',nargs='?',choices=['core','validation'])
+    parser.add_argument('--core',type=Path)
     parser.add_argument('--execute',action='store_true')
     parser.add_argument('--worker',choices=['pack-core'])
     parser.add_argument('--directory',type=Path)
@@ -182,7 +243,12 @@ def main():
         meta=dict(run=root.name,stage=args.stage,script=sha(HERE),manifest=sha(OUT/'extended60.jsonl'),
                   coeffs={k:sha(FIT/(k+'.npz')) for k in CANDIDATES})
         durable(root/'launch.json',meta)
-        result=core_stage(root)
+        if args.stage=='core':
+            result=core_stage(root)
+        else:
+            core=args.core.resolve(strict=True)
+            require(core.parent==root.parent and read(core/'summary.json')['stage']=='core','core source')
+            result=validate64(root,core)
         durable(root/'summary.json',dict(**meta,results=result,resources=memory(root)))
         print('complete',root.name,flush=True)
 
