@@ -157,7 +157,12 @@ def check_asr_and_pipeline_logs(block_dir, block_spec, all_expected_windows):
     asr_log = (block_dir / 'asr.log').read_text(encoding='utf-8', errors='replace')
     pipe_log = (block_dir / 'pipeline.log').read_text(encoding='utf-8', errors='replace')
 
-    assert 'offloaded 29/29 layers to GPU' in asr_log, 'ASR missing 29/29 GPU layer offload'
+    if block_spec['encoder'] == 'cpu-asr':
+        assert 'CLIP using CPU backend' in asr_log and 'CLIP using Vulkan0 backend' not in asr_log
+        assert 'offloaded 0/29 layers to GPU' in asr_log
+        assert not re.search(r'offloaded [1-9]\d*/\d+ layers to GPU', asr_log)
+    else:
+        assert 'offloaded 29/29 layers to GPU' in asr_log, 'ASR missing 29/29 GPU layer offload'
     assert 'disabling NPU audio bridge' not in asr_log, 'NPU bridge was disabled during run'
     assert 'NPU bridge error' not in asr_log, 'NPU bridge error logged'
 
@@ -173,9 +178,10 @@ def check_asr_and_pipeline_logs(block_dir, block_spec, all_expected_windows):
         )
 
     hits = [int(v) for v in re.findall(r'prefetch_hit=(\d+)', asr_log)]
-    if block_spec['encoder'] == 'gpu':
+    if block_spec['encoder'] in ('gpu', 'cpu-asr'):
         assert 'NPU audio bridge ready' not in asr_log
-        assert 'CLIP using Vulkan0 backend' in asr_log
+        if block_spec['encoder'] == 'gpu':
+            assert 'CLIP using Vulkan0 backend' in asr_log
         assert not hits
     else:
         assert 'NPU audio bridge ready' in asr_log

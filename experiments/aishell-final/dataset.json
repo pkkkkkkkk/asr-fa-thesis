@@ -1,0 +1,70 @@
+{
+  "catalog_sha256": "9a54d6da368f4c088d03efd666e7d30e6a96d98905982ec4d8bf6dd9a3f3559e",
+  "eligible": 6876,
+  "excluded_manifest_sha256": "d43c93e46628706b104f67a5d0ecc2f483536bd8a07f948fcc5a18ec2250328a",
+  "files": {
+    "ids1000.txt": "36f54c3202d5cbb3cbe705a87c711efd9fc102344d759ee3af1fbcf9a6b56417",
+    "ids200.txt": "09a09f938875c8b14254209abc515da3669bc8918a4fb574d23e1b5d3899b7eb",
+    "load200.jsonl": "aa0b4b0a8d78eb414b1d74a1edd7d7ef54f24103772328796d5cd7076820fdf3",
+    "manifest.jsonl": "81d88ea9dc47a738dbb423f46965fb25b5677637106c658df3bcd05a2853030c"
+  },
+  "load": {
+    "duration_bins": {
+      "4to6": 92,
+      "6to8": 36,
+      "8to10": 9,
+      "ge10": 1,
+      "lt4": 62
+    },
+    "longest_s": 10.823,
+    "recordings": 200,
+    "seconds": 1005.3628125,
+    "shapes": {
+      "100": 6,
+      "200": 3,
+      "300": 9,
+      "400": 54,
+      "500": 54,
+      "600": 38,
+      "700": 24,
+      "800": 22
+    },
+    "shortest_s": 2.5649375,
+    "speakers": 20,
+    "windows_per_recording": {
+      "1": 190,
+      "2": 10
+    }
+  },
+  "main": {
+    "duration_bins": {
+      "4to6": 462,
+      "6to8": 182,
+      "8to10": 42,
+      "ge10": 6,
+      "lt4": 308
+    },
+    "longest_s": 12.428,
+    "recordings": 1000,
+    "seconds": 4993.51125,
+    "shapes": {
+      "100": 32,
+      "200": 10,
+      "300": 57,
+      "400": 256,
+      "500": 264,
+      "600": 199,
+      "700": 107,
+      "800": 123
+    },
+    "shortest_s": 2.3239375,
+    "speakers": 20,
+    "windows_per_recording": {
+      "1": 952,
+      "2": 48
+    }
+  },
+  "seed": 20261226,
+  "source_revision": "2724409d538167445e43ebf846990319f12a1cbf",
+  "transcript_sha256": "b5f33b9e0b47548e20a5ea4e504297f80df41d559133924c4e5b7b544c15b5c4"
+}

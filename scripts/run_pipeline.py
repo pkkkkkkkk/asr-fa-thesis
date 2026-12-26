@@ -57,6 +57,11 @@ def plan_for(config, slots, encoder, repeat_guard=None, asr_dry=None, *,
     asr_url = f"http://{network['host']}:{network['asr_port']}"
     pipe_url = f"http://{network['host']}:{network['pipeline_port']}"
     asr = asr_command(config, slots=slots, no_cache_prompt=True)
+    if encoder == 'cpu-asr':
+        # Only the ASR process moves to CPU. Keep the GPU FA child unchanged.
+        asr[asr.index('-ngl') + 1] = '0'
+        asr[asr.index('--mmproj-offload')] = '--no-mmproj-offload'
+        asr.extend(['--device', 'none', '--no-kv-offload', '--no-op-offload'])
     if asr_dry:
         # Penalize continuing a repeated token sequence before greedy selection.
         for key, value in DRY_SETTINGS.items():
