@@ -51,7 +51,7 @@ def outputs(d, variant, w, stage):
     return d / f"{variant}-{w['key']}-{stage}.npy"
 
 
-def run_component(d, folder, cid, variants, cpu=False):
+def run_component(d, folder, cid, variants, cpu=False, selected=None):
     import numpy as np
     from wide_gemm_probe import context
     component, ev = spec(cid)
@@ -72,7 +72,7 @@ def run_component(d, folder, cid, variants, cpu=False):
         assert np.isfinite(y).all()
         return y
 
-    for c in cases():
+    for c in (cases() if selected is None else selected):
         for w in c['windows']:
             f = w['frames']
             if cid.startswith('convonly'):
@@ -93,10 +93,17 @@ def run_component(d, folder, cid, variants, cpu=False):
                 continue
             for v in variants:
                 if cid.endswith('_co_t12'):
-                    x = conv_input(d, v, w)
+                    x = conv_input(d, v, w, reuse_base=selected is not None)
                     stage = 'mid'
                 else:
-                    if v == 'midpoint':
+                    if selected is not None and v == 'midpoint':
+                        x = (np.load(outputs(d, 'mix', w, 'mid')) +
+                             np.load(outputs(d, 'global', w, 'mid'))) * np.float32(0.5)
+                    elif selected is not None and v.startswith(('local-', 'chain-')):
+                        x = np.load(outputs(d, 'mix', w, 'mid'))
+                        with np.load(d/(v+'.npz')) as params:
+                            x = x*params['gain'] + params['bias']
+                    elif v == 'midpoint':
                         x = (np.load(outputs(OUT/'20261213T122018Z-182d61', 'mix', w, 'mid')) +
                              np.load(outputs(OUT/'20261213T122925Z-7ae0eb', 'global', w, 'mid'))) * np.float32(0.5)
                     elif read(d/'launch.json').get('candidate') == 'body':
@@ -243,10 +250,11 @@ def calibration(study, folder, cpu):
                  offset=(my-mx).astype('f'))
 
 
-def conv_input(d, v, w):
+def conv_input(d, v, w, reuse_base=False):
     import numpy as np
     source = read(d / 'launch.json').get('source_run')
-    x = np.concatenate([np.load(outputs(Path(source) if source else d, v if not source else 'base', w, f'conv{i}'))
+    key = 'base' if source or (reuse_base and v != 'fpconv') else v
+    x = np.concatenate([np.load(outputs(Path(source) if source else d, key, w, f'conv{i}'))
                         for i in range(len(WINDOW_PLAN[w['frames']]['conv_chunks']))])
     if v in ('base', 'fpconv'):
         return x
@@ -262,13 +270,13 @@ def conv_input(d, v, w):
         return x * params['gain'] + params['bias']
 
 
-def summarize(d, variants):
+def summarize(d, variants, selected=None):
     import numpy as np
     data = {}
     for v in variants:
         real = []
         synth = {}
-        for c in cases():
+        for c in (cases() if selected is None else selected):
             ws = c['windows']
             y = np.concatenate([np.load(outputs(d, v, w, 'final')) for w in ws])
             row = {}

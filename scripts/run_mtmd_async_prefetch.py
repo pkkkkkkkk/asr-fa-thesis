@@ -286,6 +286,9 @@ def run_server_mode(cfg: dict, mode_dir: Path, mode_name: str, dev_items: list, 
                     manifest_path=None, async_prefetch=None, rounds: int = 2):
     mode_dir.mkdir(parents=True, exist_ok=True)
     check_port_free(SERVER_PORT)
+    if model_processes():
+        raise RuntimeError('Existing model process before llama-server launch')
+    subprocess.run(['free', '-g'], check=True)
     if available() < 8 * 1024**3:
         raise RuntimeError('Insufficient available RAM before starting llama-server')
 
@@ -336,6 +339,8 @@ def run_server_mode(cfg: dict, mode_dir: Path, mode_name: str, dev_items: list, 
                 for item in order:
                     payload, wall_ms = http_transcribe(SERVER_PORT, Path(item['wav_path']))
                     min_avail = min(min_avail, available())
+                    if min_avail < 8 * 1024**3:
+                        raise RuntimeError('Host memory reserve breached')
                     try:
                         for line in Path(f'/proc/{proc.pid}/status').read_text().splitlines():
                             if line.startswith('VmRSS:'):
@@ -421,7 +426,7 @@ def load_dev_dataset():
     return dev_items, warmup_wav
 
 
-def run_all_gates(run_dir: Path, cfg: dict):
+def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
     run_dir.mkdir(parents=True, exist_ok=True)
     npu_runtime_root = asset(cfg, 'npu_runtime_root')
     asr_model = str(asset(cfg, 'asr_model'))
@@ -435,7 +440,7 @@ def run_all_gates(run_dir: Path, cfg: dict):
 
     pre_native = native_signatures()
     pre_bins = baseline_bin_hashes()
-    dev_items, warmup_wav = load_dev_dataset()
+    dev_items, warmup_wav = load_dev_dataset() if dataset is None else dataset
 
     meta = {
         'run_id': run_dir.name,
@@ -490,7 +495,10 @@ def run_all_gates(run_dir: Path, cfg: dict):
         )
         p_out = read(gate_b_dir / 'parity-bench.json')
         parity_checks = []
+        assert len(p_out['results']) == len(dev_items)
         for d, row in zip(dev_items, p_out['results']):
+            assert row['id'] == d['id']
+            assert row['audio_windows'] == len(d['window_frames'])
             sync_p = Path(gate_b_dir / f'case{d["case_index"]}-sync.f32')
             async_p = Path(gate_b_dir / f'case{d["case_index"]}-async.f32')
             sync_sha = sha(sync_p)
@@ -520,7 +528,7 @@ def run_all_gates(run_dir: Path, cfg: dict):
             'total_async_hits': sum(x['async_hits'] for x in parity_checks),
             'checks': parity_checks,
         })
-    print('[Gate B] PASS: 6/6 dev recordings (12/12 windows) 100% byte-identical to frozen midpoint & sync==async!', flush=True)
+    print(f'[Gate B] PASS: {len(dev_items)} recordings, {sum(len(d["window_frames"]) for d in dev_items)} windows, byte-identical to frozen midpoint and sync==async', flush=True)
 
     # ------------------------------------------------------------------
     # Gate C: 4-round counterbalanced 3-mode mtmd_helper_eval_chunks

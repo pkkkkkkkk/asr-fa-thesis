@@ -52,7 +52,10 @@ int main(int argc,char ** argv) {
             f.read(reinterpret_cast<char *>(pcm.data()),n*sizeof(float));
             if(!f||!std::all_of(pcm.begin(),pcm.end(),[](float v){return std::isfinite(v);}))throw std::runtime_error("Invalid PCM");
             std::vector<mtmd_audio_mel> windows;
-            if(!preprocessor.preprocess(pcm.data(),pcm.size(),windows)||windows.size()!=2)throw std::runtime_error("Native preprocessing failed");
+            // Legacy requests are dual-window. New manifests declare their expected count.
+            size_t expected = item.value("expected_windows", size_t{2});
+            if(expected < 1 || expected > 2 || !preprocessor.preprocess(pcm.data(),pcm.size(),windows)
+                    || windows.size()!=expected)throw std::runtime_error("Native preprocessing failed");
             json row={{"id",id},{"n_samples",n},{"windows",json::array()}};int effective=0;
             for(size_t i=0;i<windows.size();++i) {
                 auto & m=windows[i];effective+=m.n_len_org;
