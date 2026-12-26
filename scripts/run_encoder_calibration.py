@@ -206,19 +206,140 @@ def validate64(root,core):
     return dict(models=report,core=core.name,source=frozen.name,seed=851043,reference_midpoint=mid.name)
 
 
+W1=RESULTS/'encoder-windows/w1-20261214T051618Z-4d76e9'
+EXTRA=(100,200,300,600)
+
+
+def pack_extra(root):
+    """Drop the second co_t12 branch, leaving the original compiled subgraphs untouched."""
+    import io
+    import json
+    import numpy as np
+    import onnx
+    import tarfile
+    from onnx import numpy_helper as nh
+    for f in EXTRA:
+        src=MODELS['w5'][f]
+        require(not package(src,full=True)['missing'],'W2 template')
+        for key in CANDIDATES:
+            target=root/key/'models'/str(f)
+            target.mkdir(parents=True)
+            coeff=FIT/(key+'.npz')
+            require(sha(coeff)==read(SCREEN/'coefficients.json')[coeff.name],'weights changed')
+            graph=onnx.load(src/'encoder.onnx')
+            g=graph.graph
+            tail=g.node[-1]
+            require(tail.input[0]=='mean_mid' and g.node[-6].name=='scale_b','graph topology')
+            del g.node[-6:-1]
+            tail=g.node[-1]
+            tail.input[0]='v363'
+            idx=sum(n.op_type=='EPContext' for n in g.node)-1
+            tail.name=f'encoder_context_{idx}'
+            for attr in tail.attribute:
+                if attr.name=='index':
+                    attr.i=idx
+                if attr.name=='partition_name':
+                    attr.s=tail.name.encode()
+            for field,remove in [(g.initializer,('extra_gain','extra_bias','half')),
+                                 (g.value_info,('corrected_b','mid_b','mean_mid'))]:
+                for i in reversed(range(len(field))):
+                    if field[i].name in remove:
+                        del field[i]
+            with np.load(coeff) as weights:
+                params={t.name:t for t in g.initializer}
+                for name in ('gain','bias'):
+                    params[name].CopyFrom(nh.from_array(weights[name],name))
+            onnx.checker.check_model(graph)
+            onnx.save(graph,target/'encoder.onnx')
+            with tarfile.open(src/'encoder_contexts.bin') as old, tarfile.open(target/'encoder_contexts.bin','w') as new:
+                pkg=json.load(old.extractfile('context.json'))
+                nodes=pkg['metaDef']
+                removed=nodes.pop(-2)
+                require(removed['outputs']==['mid_b'],'context topology')
+                nodes[-1].update(id=removed['id'],inputs=['v363'])
+                ep=[n for n in g.node if n.op_type=='EPContext']
+                require(len(ep)==len(nodes) and all(n['inputs']==list(e.input) and n['outputs']==list(e.output)
+                        for n,e in zip(nodes,ep)),'EP binding')
+                blob=json.dumps(pkg).encode()
+                info=tarfile.TarInfo('context.json')
+                info.size=len(blob)
+                new.addfile(info,io.BytesIO(blob))
+                new.addfile(old.getmember('compiled.rai'),old.extractfile('compiled.rai'))
+            durable(target/'evidence.json',dict(model_sha256=sha(target/'encoder.onnx'),
+                    context_sha256=sha(target/'encoder_contexts.bin'),coeff_sha256=sha(coeff)))
+            require(not package(target,full=True)['missing'],'W2 package')
+
+
+def window_child(root,core,key,tag):
+    import window_stages as ws
+    d=root/key
+    if tag=='resident':
+        ws.resident_check(d,d,single=core/key)
+    elif tag=='route':
+        ws.boundaries(d,d,single=core/key)
+    elif tag=='oracle':
+        ws.boundary_oracle(d,d)
+    else:
+        mode,f=tag.split('-')
+        ws.check_session(d,W1,int(f),mode,coeff=FIT/(key+'.npz'))
+
+
+def windows_stage(root,core):
+    from audit_encoder_lite12_preempt import summary_stats
+    cpu_job(root,'pack-extra')
+    runtime=asset(load_config(),'npu_runtime_root')
+    def job(key,tag):
+        d=root/key/tag
+        d.mkdir()
+        params=['-B',HERE,'--worker','window','--directory',root,'--core',core,'--key',key,'--tag',tag]
+        cmd=[runtime/'venv/bin/python',*params] if tag=='oracle' else [
+            '/bin/bash','-c','set -e; source "$1" >/dev/null; shift; exec "$@"','_',
+            ROOT/'npu/activate_npu.sh',runtime/'ryzen-1.9.0-venv/bin/python',*params]
+        print(key,tag,flush=True)
+        bench.launch(d,cmd,timeout=420,rss=8)
+    results={}
+    for key in CANDIDATES:
+        d=root/key
+        durable(d/'launch.json',dict(source=W1.name))
+        checks={}
+        for f in EXTRA:
+            checks[f]={}
+            for mode in ('0','1','2','full'):
+                tag=f'{mode}-{f}'
+                job(key,tag)
+                checks[f][mode]=read(d/tag/'evidence.json')
+        for tag in ('resident','route','oracle'):
+            job(key,tag)
+        r=read(d/'resident.json')
+        b=read(d/'boundary.json')
+        require(len(b['cases'])==50 and sum(b['calls'].values())==158 and sum(r['calls'].values())==192,'coverage')
+        results[key]=dict(checks=checks, resident=r, boundary=dict(
+            calls=b['calls'],xrt=b['xrt'],invalid=b['invalid_rejected'],exits=b['exits'],
+            relative_l2=summary_stats([item['vs_cpu']['relative_l2'] for item in b['cases'].values()])))
+        durable(root/(key+'.json'),results[key])
+    return dict(core=core.name,variants=results)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage',nargs='?',choices=['core','validation'])
+    parser.add_argument('stage',nargs='?',choices=['core','validation','windows'])
     parser.add_argument('--core',type=Path)
     parser.add_argument('--execute',action='store_true')
-    parser.add_argument('--worker',choices=['pack-core'])
+    parser.add_argument('--worker',choices=['pack-core','pack-extra','window'])
+    parser.add_argument('--key',choices=CANDIDATES)
+    parser.add_argument('--tag')
     parser.add_argument('--directory',type=Path)
     args=parser.parse_args()
     os.umask(0o077)
     require(__debug__ and not os.environ.get('THESIS_CONFIG'),'default environment only')
     if args.worker:
         require(os.environ.get('CALIBRATION_PARENT')==str(os.getppid()),'supervised jobs only')
-        pack_core(args.directory)
+        if args.worker=='window':
+            window_child(args.directory,args.core,args.key,args.tag)
+        elif args.worker=='pack-extra':
+            pack_extra(args.directory)
+        else:
+            pack_core(args.directory)
         return
     require(args.execute and args.stage and not args.directory,'explicit --execute required')
     verify()
@@ -248,7 +369,7 @@ def main():
         else:
             core=args.core.resolve(strict=True)
             require(core.parent==root.parent and read(core/'summary.json')['stage']=='core','core source')
-            result=validate64(root,core)
+            result=validate64(root,core) if args.stage=='validation' else windows_stage(root,core)
         durable(root/'summary.json',dict(**meta,results=result,resources=memory(root)))
         print('complete',root.name,flush=True)
 

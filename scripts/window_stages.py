@@ -12,7 +12,10 @@ import subprocess
 import tarfile
 import time
 
-from windows import MID, NEW, ALL, BLOCKS, ROOT_W, spec, read, durable, sha, metric
+if Path(__file__).with_name('windows.py').exists():
+    from windows import MID, NEW, ALL, BLOCKS, ROOT_W, spec, read, durable, sha, metric, reference, ROOT
+else:
+    from run_encoder_windows import MID, NEW, ALL, BLOCKS, ROOT_W, spec, read, durable, sha, metric, reference, ROOT
 from run_encoder_opt3 import decode_bin, vaiml_tool, xrt_own_pid
 from run_encoder_pairfusion import npu_session
 from wide_gemm_probe import context
@@ -137,7 +140,7 @@ def pack(d,source,f):
         assert all(sha(p)==sha(temp/key/p.relative_to(native/key)) for p in (native/key).rglob('*') if p.is_file())
 
 
-def check_session(d,source,f,mode):
+def check_session(d,source,f,mode,coeff=None):
     import numpy as np
     p = d/f'{mode}-{f}'
     parts = components(source,f)
@@ -160,9 +163,13 @@ def check_session(d,source,f,mode):
         elif mode=='1':
             import onnx
             z=np.load(d/f'0-{f}'/(tag+'.npy'))
-            params={a.name:onnx.numpy_helper.to_array(a) for a in onnx.load(template/'encoder.onnx').graph.initializer}
-            a,b=[forward(z*params[k+'gain']+params[k+'bias']) for k in ('','extra_')]
-            y=(a+b)*np.float32(0.5)
+            if coeff is not None:
+                with np.load(coeff) as params:
+                    y=forward(z*params['gain']+params['bias'])
+            else:
+                params={a.name:onnx.numpy_helper.to_array(a) for a in onnx.load(template/'encoder.onnx').graph.initializer}
+                a,b=[forward(z*params[k+'gain']+params[k+'bias']) for k in ('','extra_')]
+                y=(a+b)*np.float32(0.5)
         elif mode=='2':
             y=forward(np.load(d/f'1-{f}'/(tag+'.npy')))
         else:
@@ -177,11 +184,12 @@ def check_session(d,source,f,mode):
     events=[e['args'] for e in prof if e.get('args',{}).get('provider')]
     expected_cpu=Counter()
     if mode=='full':
-        expected_cpu.update({'Mul':3*calls,'Add':3*calls})
+        count=calls if coeff is not None else 3*calls
+        expected_cpu.update({'Mul':count,'Add':count})
         if len(NEW[f])==2:
             expected_cpu.update({'Split':calls,'Concat':calls})
     assert Counter(e['op_name'] for e in events if e['provider']=='CPUExecutionProvider')==expected_cpu
-    n=calls*(len(NEW[f])+3 if mode=='full' else 1)
+    n=calls*(len(NEW[f])+(2 if coeff is not None else 3) if mode=='full' else 1)
     assert sum(e['provider']=='VitisAIExecutionProvider' for e in events)==n
     assert xrt_own_pid(p,'after')==dict(submitted=n,completed=n)
     del s
@@ -194,7 +202,16 @@ def package_row(folder):
     return {k:sha(folder/k) for k in ('encoder.onnx','encoder_contexts.bin')}
 
 
-def model_map(w2):
+def model_map(w2,single=None):
+    if single is not None:
+        from encoder_aishell_assets import package
+        models={}
+        for f in ALL:
+            path=(w2 if f in NEW else single)/'models'/str(f)
+            row=package(path,full=True)
+            assert not row['missing'] and row['commands']==(3 if f in (100,300,400) else 4)
+            models[f]=path/'encoder.onnx'
+        return models
     m = read(MID/'private/plan.json')['models']['candidate']
     extra = read(w2/'summary.json')
     assert extra['stage']=='w2'
@@ -257,9 +274,10 @@ def views(shm,f):
 
 class Resident:
     """A single synchronous dispatcher. One worker and split shared buffer per length."""
-    def __init__(self,folder,w2,shapes=ALL):
+    def __init__(self,folder,w2,shapes=ALL,single=None):
         self.folder=folder
-        self.models=model_map(w2)
+        self.models=model_map(w2,single)
+        self.branches=1 if single is not None else 2
         self.shapes=shapes
         self.procs={}
         self.conn={}
@@ -302,7 +320,7 @@ class Resident:
             self.first=snap
         else:
             for f in self.shapes:
-                assert snap[f]-self.first[f]==self.calls[f]*(4 if f in (100,300,400) else 5),(f,snap,self.calls)
+                assert snap[f]-self.first[f]==self.calls[f]*(self.branches+(2 if f in (100,300,400) else 3)),(f,snap,self.calls)
         self.stats['xrt']={f:snap[f]-self.first[f] for f in self.shapes}
         self.stats['calls']=dict(self.calls)
 
@@ -349,7 +367,7 @@ class Resident:
         assert 'No hardware contexts running' in context(self.folder,'after')
 
 
-def resident_check(d,w2):
+def resident_check(d,w2,single=None):
     import numpy as np
     from run_encoder_real_profile import available
     from run_encoder_c1 import descendants
@@ -366,10 +384,12 @@ def resident_check(d,w2):
                 w=next(c['windows'][0] for c in original if c['id']==f'synthetic-{f}-{key}')
                 assert sha(w['mel'])==w['mel_sha256']
                 x=np.fromfile(w['mel'],'<f4').reshape(1,128,f)
-                y=np.fromfile(MID/'private/functional'/(w['key']+'.candidate.f32'),'<f4')
+                path=(MID/'private/functional'/(w['key']+'.candidate.f32') if single is None else
+                      single/'original'/('A'+w['key']+'.f32'))
+                y=np.fromfile(path,'<f4')
             tests[f,key]=x,y.tobytes()
     samples=[]
-    with Resident(folder,w2) as pool:
+    with Resident(folder,w2,single=single) as pool:
         for i in range(24):
             order=np.random.default_rng(6548+i).permutation(ALL)
             for f in order:
@@ -409,12 +429,12 @@ def boundary_inputs():
         yield n,gen.uniform(-0.6,0.7,(1,128,n)).astype('f')
 
 
-def boundaries(d,w2):
+def boundaries(d,w2,single=None):
     import numpy as np
     cases={}
     counts=Counter()
     rejected=0
-    with Resident(d/'route',w2) as pool:
+    with Resident(d/'route',w2,single=single) as pool:
         for bad in (np.zeros((1,128,0),'f'),np.zeros((1,127,100),'f'),np.zeros((1,128,1),'d')):
             try:
                 list(split_mel(bad))
@@ -457,7 +477,6 @@ def boundaries(d,w2):
 def boundary_oracle(d,w2):
     """Independent length/block calculation and original CPU dynamic graph."""
     import numpy as np
-    from windows import reference
     s=reference()
     result=read(d/'route.json')
     for n,x in boundary_inputs():
@@ -474,7 +493,6 @@ def boundary_oracle(d,w2):
 
 
 def data5(d):
-    from windows import reference
     from run_encoder_precision import cases
     from project_config import load_config,asset
     from run_encoder_npu import DEFAULT_EXPORT
@@ -608,7 +626,6 @@ def report5(d,destination):
 
 
 def build_gpu(d):
-    from windows import ROOT
     subprocess.run(['cmake','-S',ROOT/'scripts/encoder_call_cost','-B',d/'build',
                     '-DCMAKE_BUILD_TYPE=Release'],check=True)
     subprocess.run(['cmake','--build',d/'build','-j','2'],check=True)
@@ -626,7 +643,6 @@ def costs(d,job,w2):
 
 def gpu_call(d,i):
     from run_encoder_real_profile import gpu_memory
-    from windows import ROOT
     env=dict(os.environ,GGML_BACKEND_DL_PATH=str(ROOT/'engines/llama.cpp/build/bin'),GGML_VK_VISIBLE_DEVICES='0')
     start=gpu_memory()
     peak=start
