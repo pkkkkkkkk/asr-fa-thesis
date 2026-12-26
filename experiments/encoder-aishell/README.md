@@ -1,6 +1,6 @@
-# AISHELL-1 音频编码器重测准备
+# AISHELL-1 音频编码器重测
 
-2026-12-26 在 aup 核对，代码基点为 `5414701`。本阶段只有数据准备与静态工件核查。尚无新性能、精度、原生分窗或设备执行结果。旧版双窗录音成绩仅保留为历史数据，不能给新语料换标签。
+2026-12-26 在 aup 重测。准备前的代码基点为 `5414701`，统一入口为 `bc76be7`。测量结果见[阶段记录](progress.md)和[毕设进展](../../docs/毕设计划进展.md)。原实验使用的双窗录音仅留历史记录。
 
 ## 录音与窗口
 
@@ -13,7 +13,7 @@
 | warmup8.jsonl | 每种录音形状独立一条 | 8 / 11 | 56.0110625 |
 | join1.jsonl | 四形状版本的 800+400 拼接检查 | 1 / 2 | 11.077875 |
 
-[选样脚本](../../scripts/prepare_encoder_aishell.py) 固定源清单、种子 20261226、区间两端 50 ms 余量，核对 300 条 WAV 与 PCM 摘要。按录音形状、说话人进行整数流分配，每组内说话人各不重复，20 人在核心集各 2 条、扩展集各 3 条。69 条文件、PCM 和 ID 均互斥。录音顺序固定。全部时长来自真实 WAV 帧数。按原生实现预计有效帧数为 floor(samples / 160) + 1，按 800 帧分窗，向上补至 100 的倍数。待 reference 阶段核对实际有效帧、静态形状、零填充和两次导出字节。
+[选样脚本](../../scripts/prepare_encoder_aishell.py) 固定源清单、种子 20261226、区间两端 50 ms 余量，核对 300 条 WAV 与 PCM 摘要。按录音形状、说话人进行整数流分配，每组内说话人各不重复，20 人在核心集各 2 条、扩展集各 3 条。69 条文件、PCM 和 ID 均互斥。录音顺序固定。全部时长来自真实 WAV 帧数。按原生实现预计有效帧数为 floor(samples / 160) + 1，按 800 帧分窗，向上补至 100 的倍数。reference 已核对实际有效帧、静态形状、零填充和两次导出字节。
 
 - 源清单 SHA-256 为 `d43c93e46628706b104f67a5d0ecc2f483536bd8a07f948fcc5a18ec2250328a`。
 - 核心清单 SHA-256 为 `38a03058823ba598e786bc38ab21995276b2ab43b1dda28c02a25e76fc9a99bc`。
@@ -23,13 +23,13 @@
 
 ## 逐阶段工件审计
 
-[工件映射](../../scripts/encoder_aishell_assets.py) 列出确切运行目录。服务器 `results/encoder-aishell-audit/inventory-v1.json` 保留文件级摘要。60 对 ONNX 与 encoder_contexts.bin 分别匹配各自 evidence.json、精度候选 private/plan.json 或 W2 summary.json。逐包检查了 context.json、compiled.rai 目录项和引用路径。M2 动态和 800 帧图、权重及原始音频投影摘要均匹配。未加载推理会话，不能据此推断 ABI 兼容、运行时放置和 XRT 执行成功。
+[工件映射](../../scripts/encoder_aishell_assets.py) 列出确切运行目录。服务器 `results/encoder-aishell-audit/inventory-v1.json` 保留文件级摘要。60 对 ONNX 与 encoder_contexts.bin 分别匹配各自 evidence.json、精度候选 private/plan.json 或 W2 summary.json。逐包检查了 context.json、compiled.rai 目录项和引用路径。M2 动态和 800 帧图、权重及原始音频投影摘要均匹配。此处为实验前的静态检查，实际执行和 XRT 核验数据见阶段记录。
 
 | 原阶段 | 工件与处置 | 新入口 |
 |---|---|---|
 | M1/M2、M3、合成误差与编译故障定位 | 无需随录音更换重做。沿用 M2 动态 FP32 参考 | reference |
 | M4 | 旧 GPU 画像程序支持 1–2 窗，最多 7 条。按形状每批 5 条加 1 条独立预热，两轮反序，三种模式 | profile |
-| 真实 Mel | 旧 C++ 强制 2 窗。改为显式传入预期窗数，缺省仍为 2。需要单独编译此工具 | reference |
+| 真实 Mel | 旧 C++ 强制 2 窗。改为显式传入预期窗数，缺省仍为 2。已单独编译此工具 | reference |
 | 初版单会话完整调用、早期内部计时 | 原始 4 份缓存可复用。新清单取代旧 6 条及其 frozen 输出 | pair initial，latency |
 | 卷积分块两种候选、四层融合、后两层拓宽 | 4 × 4 份缓存，首个前端版本为后续融合起点 | front-a、front-b、fusion、wide |
 | O3、前端展开、两段主干 | 各 4 份包。排除 O3 的 packed-failed-flexmlinfo | o3、split、lite |
@@ -41,9 +41,9 @@
 
 精度候选引用 balanced 的底层缓存，八窗口路径又引用 midpoint。不得单独搬动缓存目录。核查时磁盘剩余约 26 GiB，新结果逐轮保留，分阶段留意余量。
 
-## 后续获准后使用
+## 复现步骤
 
-以下为操作说明，本阶段没有编译或执行这些任务。请在 aup 仓库根目录运行。命令串行，检查每一步的完成状态后再继续。仅在明确允许实验后使用 `--execute`。任何现有模型服务都应先按项目规则处理，脚本不会关闭生产服务。
+以下为复现步骤。在 aup 仓库根目录串行运行，检查每一步的完成状态后再继续。仅在明确允许实验后使用 `--execute`。任何现有模型服务都应先按项目规则处理，脚本不会关闭生产服务。实测初版、lite-shm、intact、balanced 和 w5 使用四轮，其余筛选版本追加 `--rounds 2`。
 
 ```bash
 cmake -S scripts/encoder_real_mel -B results/encoder-aishell-build -DCMAKE_BUILD_TYPE=Release
@@ -63,7 +63,7 @@ python3 -B scripts/run_encoder_aishell.py pair --variant w5 --source "${REF:?}" 
 python3 -B scripts/run_encoder_aishell.py bridge --source "${W5:?}" --execute
 ```
 
-- 其他模型沿用 pair 命令替换 variant。默认四轮，按轮交替 GPU/NPU 先后，录音正反序各两轮。每轮从同一份主机 FP32 Mel 到按序拼接的 FP32 embedding，预热、校验、文件写入与 CPU 参考另计。独立诊断将 pair 换成 diagnostic，单轮启用 ORT profile，时间不能计入正式性能表。
+- 其他模型沿用 pair 命令替换 variant。默认四轮，按轮交替 GPU/NPU 先后，录音正反序各两轮。每轮从同一份主机 FP32 Mel 到按序拼接的 FP32 embedding，预热、校验、文件写入与 CPU 参考另计。独立诊断将 pair 换成 diagnostic，单轮启用 ORT profile，时间不能计入正式性能表。使用 `OPENBLAS_NUM_THREADS=1 ~/work/fa-npu/venv/bin/python -B scripts/audit_encoder_aishell.py <运行目录>` 对已完成的 pair、latency、bridge 进行离线核验，无需重新推理。
 - [工作进程](../../scripts/encoder_aishell_worker.py) 按窗长隔离进程，早期方案使用管道，lite-shm 起使用共享内存及 IOBinding。按 PID、调用数与包中上下文数核对 XRT 完成量。records.json 保存逐次配对，summary 分列四形状、核心 40、扩展新增 20 及全部。比较不同版本时取相同核心 40，不能拿扩展集总体对比核心集。重复轮数不增加录音数。内部计时与早期旧脚本并非完全同一实现，需使用本轮同期对照。
-- latency 在 results/encoder-latency/aishell-* 内复用初版序列化探针，输出 main / diagnostic 和控制轨迹。screen 用原有 11 个组件及合成系数复算候选，不读取旧录音中间值。旧的固定 6 条审计和发布脚本不能直接用于新输出，需按新覆盖量审核后再归档。
+- latency 在 results/encoder-latency/aishell-* 内复用初版序列化探针，输出 main / diagnostic 和控制轨迹。screen 用原有 11 个组件及合成系数复算候选，不读取旧录音中间值。旧的固定 6 条审计和发布脚本不能直接用于新输出，另用统一审核脚本复核。
 - bridge 复用原 Gate B–E，含同步与异步对齐、离线 ASR、合成多窗及临时 8092 串行服务测试。旧入口未传入新数据时仍用旧集合。新集合仅限开发验证，不承担最终 CER 评测。

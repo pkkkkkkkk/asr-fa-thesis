@@ -111,6 +111,105 @@ def latency(d):
     return dict(run=d.name,xrt=counts,metrics={k:[len(v),mean(v)] for k,v in times.items()},resources=memory(folder))
 
 
+def bridge(d):
+    from audit_mtmd_async_prefetch import verify_bridge_dir, extract_asr_text
+    folder=d/'gates'
+    meta=read(folder/'run-meta.json')
+    require(meta['status']=='completed' and meta['baseline_preserved_after_run'],'Bridge incomplete')
+    for k in ('initial','final'):
+        require('No hardware contexts running' in (folder/'xrt'/f'{k}.txt').read_text(),'Context left')
+    rows=[json.loads(s) for s in (OUT/'extended60.jsonl').read_text().splitlines()]
+    items={r['id']:r['frames'] for r in rows}
+    require(meta['dev_window_frames']==list(items.values()) and len(items)==60,'Dataset mismatch')
+    b=folder/'gate-b-parity'
+    c=folder/'gate-c-mtmd-helper'
+    scale=folder/'gate-d-scaling'
+    e=folder/'gate-e-server'
+    stages=[b]+[c/f'round-{r}' for r in range(4)]+[scale,e]
+    daemons=[verify_bridge_dir(s/'bridge') for s in stages]
+    frozen=read(Path(read(d/'complete.json')['source'])/'complete.json')['outputs']
+    for i,k in enumerate(items):
+        for suffix in ('sync','async'):
+            require(sha(b/f'case{i}-{suffix}.f32')==frozen[k]['sha256'],'Bridge drift')
+    parity=read(b/'parity-summary.json')
+    require(parity['total_async_hits']==parity['total_windows']==75,'Parity coverage')
+    modes=('gpu-sync','npu-sync','npu-async')
+    stats=dict(run=d.name,windows=75,daemons=daemons,c={},e={},scaling={})
+    for mode in (*modes,'npu-serial'):
+        rr=read(scale/(mode+'.json'))['cases']
+        require(Counter(r['audio_windows'] for r in rr)=={1:4,2:4,3:4,4:4},'Scaling')
+        stats['scaling'][mode]=[mean(r['prompt_eval_wall_ms'] for r in rr if r['audio_windows']==w)
+                                for w in range(1,5)]
+    for label,n in [('c',4),('e',2)]:
+        import numpy as np
+        text, times, capped = {}, {}, set()
+        totals='total_asr_wall_ms' if label=='c' else 'http_wall_ms'
+        first='prompt_eval_wall_ms' if label=='c' else 'prompt_ms'
+        for mode in modes:
+            metrics={}
+            if label=='c':
+                calls=[]
+                for i in range(n):
+                    run=read(c/f'round-{i}'/(mode+'.json'))['cases']
+                    require([r['id'] for r in run]==list(items)[::1 if i%2==0 else -1], 'Gate C order')
+                    calls.extend([dict(r,round=i) for r in run])
+                for r in calls:
+                    size=len(items[r['id']])
+                    require(r['audio_windows']==size and r['prefetch_hits']==(size if mode=='npu-async' else 0),'C hits')
+                fields=['audio_encode_wait_ms','llm_prefill_ms','prompt_eval_wall_ms','decode_wall_ms','total_asr_wall_ms']
+                text[mode]={(r['round'],r['id']):extract_asr_text(r['text']) for r in calls}
+                metrics['hits']=sum(r['prefetch_hits'] for r in calls)
+                metrics['token_limit']=sum(len(r['token_ids'])>=256 for r in calls)
+            else:
+                report=read(e/mode/'server-results.json')
+                # GPU logs omit the parenthesized NPU counters. Count all audio events.
+                chunks=(e/mode/'llama-server.log').read_text(errors='replace').count('audio processed in ')
+                hits=report['server_log_npu_prefetch_hits_total']
+                require(chunks==151 and (mode=='gpu-sync' or report['server_log_npu_chunks_total']==chunks),
+                        'Server window count')
+                require(hits==(chunks if mode=='npu-async' else 0),'Server hits')
+                calls=[dict(r,**r['timings']) for r in report['calls']]
+                fields=['http_wall_ms','prompt_ms','text_prefill_wall_ms','audio_encode_ms','predicted_ms']
+                text[mode]={(r['round'],r['id']):r['text'] for r in calls}
+                metrics.update(hits_including_warmup=hits,windows_including_warmup=chunks,
+                               min_available_gib=report['min_avail_bytes']/2**30,
+                               startup_s=report['startup_s'],token_limit=sum(r['predicted_n']>=256 for r in calls))
+            times[mode]={(r['round'],r['id']):r for r in calls}
+            for r in calls:
+                count=len(r['token_ids']) if label=='c' else r['predicted_n']
+                if count>=256:
+                    capped.add(r['id'])
+            require(len(calls)==n*60 and set(text[mode])=={(i,k) for i in range(n) for k in items}, 'Missing ID/round')
+            metrics['calls']=len(calls)
+            for key in fields:
+                values=[r[key] for r in calls]
+                require(all(math.isfinite(x) and x>=0 for x in values), key)
+                metrics[key]=mean(values)
+            stats[label][mode]=metrics
+        for x,y in ((modes[0],modes[1]),(modes[1],modes[2])):
+            stats[label][x+'_vs_'+y]=sum(text[x][k]==text[y][k] for k in text[x])
+        # Exclude the entire recording across every mode and round only for the sensitivity table.
+        stats[label]['capped_recordings']=len(capped)
+        stats[label]['uncapped_recordings']=len(items)-len(capped)
+        stats[label]['uncapped_ms']={mode:mean(r[totals] for (_,cid),r in times[mode].items()
+                                              if cid not in capped) for mode in modes}
+        groups=defaultdict(list)
+        for row in rows:
+            groups[row['speaker_id']].append(row['id'])
+        require(len(groups)==20 and all(len(v)==3 for v in groups.values()),'Cluster size')
+        for k in (totals,first):
+            for a,b in [('npu-sync','gpu-sync'),('npu-async','npu-sync')]:
+                delta={i:times[a][i][k]-times[b][i][k] for i in times[a]}
+                speaker=np.array([mean(delta[j,s] for s in ids for j in range(n)) for ids in groups.values()])
+                indices=np.random.default_rng(20261226).integers(len(speaker),size=(10000,len(speaker)))
+                ci=np.percentile(speaker[indices].mean(axis=1),[2.5,97.5])
+                stats[label][k+'_'+a+'_minus_'+b]=dict(mean=mean(delta.values()),ci=ci.tolist(),
+                    faster=sum(v<0 for v in delta.values()),round_ms=[mean(delta[j,s] for s in items) for j in range(n)],
+                    single_ms=mean(v for (_,s),v in delta.items() if len(items[s])==1),
+                    double_ms=mean(v for (_,s),v in delta.items() if len(items[s])==2))
+    return stats
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths',nargs='+',type=Path)
@@ -119,5 +218,5 @@ if __name__=='__main__':
         info=read(path/'complete.json')
         key=info['variant'] or info['action']
         require(key not in results, 'Duplicate variant')
-        results[key]=latency(path) if key=='latency' else verify_pair(path)
+        results[key]={'latency':latency,'bridge':bridge}.get(key,verify_pair)(path)
     print(json.dumps(results,indent=2,allow_nan=False))
