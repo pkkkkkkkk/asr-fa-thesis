@@ -1,0 +1,1516 @@
+{
+  "manifest_sha256": "226c8eb4f8452ff03e44ebd6031e26ae2e78f18b33bd12a7c413986c440533a3",
+  "archive": "wv200-01",
+  "run": "wv200-kv01",
+  "blocks": [
+    {
+      "block": "00-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 14.608,
+      "windows_with_warmup": 32,
+      "resources": {
+        "min_available_gib": 19.279,
+        "peak_process_rss_mib": 3957.5,
+        "simultaneous_peak_rss_mib": 3957.5,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.2,
+          "pipeline": 1317.2,
+          "bridge": 2296.0
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 72,
+        "gpu_busy_percent": {
+          "mean": 52.689,
+          "peak": 72,
+          "samples": 273,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3232.73,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 45.658,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.811,
+        "xrt_cmds_by_shape": {
+          "100": 9,
+          "200": 8,
+          "300": 6,
+          "400": 3,
+          "500": 24,
+          "600": 32,
+          "700": 36,
+          "800": 36
+        },
+        "xrt_cmds_total": 154,
+        "worker_calls_total": 40,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 6,
+          "200": 4,
+          "300": 3,
+          "400": 0,
+          "500": 20,
+          "600": 28,
+          "700": 32,
+          "800": 32
+        },
+        "xrt_delta_total": 125,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "01-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 14.814,
+      "windows_with_warmup": 32,
+      "resources": {
+        "min_available_gib": 19.324,
+        "peak_process_rss_mib": 3953.4,
+        "simultaneous_peak_rss_mib": 3953.4,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.1,
+          "pipeline": 473.0,
+          "bridge": 2292.0
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 70,
+        "gpu_busy_percent": {
+          "mean": 51.061,
+          "peak": 70,
+          "samples": 263,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3222.19,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 44.879,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.846,
+        "xrt_cmds_by_shape": {
+          "100": 9,
+          "200": 12,
+          "300": 3,
+          "400": 6,
+          "500": 56,
+          "600": 20,
+          "700": 20,
+          "800": 28
+        },
+        "xrt_cmds_total": 154,
+        "worker_calls_total": 40,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 6,
+          "200": 8,
+          "300": 0,
+          "400": 3,
+          "500": 52,
+          "600": 16,
+          "700": 16,
+          "800": 24
+        },
+        "xrt_delta_total": 125,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "02-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.004,
+      "windows_with_warmup": 37,
+      "resources": {
+        "min_available_gib": 19.244,
+        "peak_process_rss_mib": 3957.1,
+        "simultaneous_peak_rss_mib": 3957.1,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.1,
+          "pipeline": 1317.1,
+          "bridge": 2295.8
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 75,
+        "gpu_busy_percent": {
+          "mean": 54.291,
+          "peak": 75,
+          "samples": 285,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3246.34,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 47.253,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.826,
+        "xrt_cmds_by_shape": {
+          "100": 15,
+          "200": 8,
+          "300": 9,
+          "400": 6,
+          "500": 20,
+          "600": 24,
+          "700": 28,
+          "800": 60
+        },
+        "xrt_cmds_total": 170,
+        "worker_calls_total": 45,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 12,
+          "200": 4,
+          "300": 6,
+          "400": 3,
+          "500": 16,
+          "600": 20,
+          "700": 24,
+          "800": 56
+        },
+        "xrt_delta_total": 141,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "03-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.005,
+      "windows_with_warmup": 34,
+      "resources": {
+        "min_available_gib": 19.186,
+        "peak_process_rss_mib": 3953.2,
+        "simultaneous_peak_rss_mib": 3953.2,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.2,
+          "pipeline": 1317.1,
+          "bridge": 2291.8
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 75,
+        "gpu_busy_percent": {
+          "mean": 52.619,
+          "peak": 75,
+          "samples": 273,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3230.39,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 46.042,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.955,
+        "xrt_cmds_by_shape": {
+          "100": 12,
+          "200": 8,
+          "300": 6,
+          "400": 6,
+          "500": 36,
+          "600": 28,
+          "700": 20,
+          "800": 44
+        },
+        "xrt_cmds_total": 160,
+        "worker_calls_total": 42,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 9,
+          "200": 4,
+          "300": 3,
+          "400": 3,
+          "500": 32,
+          "600": 24,
+          "700": 16,
+          "800": 40
+        },
+        "xrt_delta_total": 131,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "04-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.453,
+      "windows_with_warmup": 34,
+      "resources": {
+        "min_available_gib": 19.238,
+        "peak_process_rss_mib": 3957.0,
+        "simultaneous_peak_rss_mib": 3957.0,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.0,
+          "pipeline": 1317.1,
+          "bridge": 2295.8
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 74,
+        "gpu_busy_percent": {
+          "mean": 53.725,
+          "peak": 74,
+          "samples": 280,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3239.5,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 47.288,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.898,
+        "xrt_cmds_by_shape": {
+          "100": 6,
+          "200": 8,
+          "300": 12,
+          "400": 6,
+          "500": 24,
+          "600": 16,
+          "700": 44,
+          "800": 44
+        },
+        "xrt_cmds_total": 160,
+        "worker_calls_total": 42,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 3,
+          "200": 4,
+          "300": 9,
+          "400": 3,
+          "500": 20,
+          "600": 12,
+          "700": 40,
+          "800": 40
+        },
+        "xrt_delta_total": 131,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "05-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.003,
+      "windows_with_warmup": 34,
+      "resources": {
+        "min_available_gib": 19.206,
+        "peak_process_rss_mib": 3953.7,
+        "simultaneous_peak_rss_mib": 3953.7,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.2,
+          "pipeline": 1317.1,
+          "bridge": 2292.3
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 70,
+        "gpu_busy_percent": {
+          "mean": 51.873,
+          "peak": 70,
+          "samples": 268,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3227.86,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 45.766,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.896,
+        "xrt_cmds_by_shape": {
+          "100": 12,
+          "200": 12,
+          "300": 6,
+          "400": 3,
+          "500": 40,
+          "600": 24,
+          "700": 24,
+          "800": 40
+        },
+        "xrt_cmds_total": 161,
+        "worker_calls_total": 42,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 9,
+          "200": 8,
+          "300": 3,
+          "400": 0,
+          "500": 36,
+          "600": 20,
+          "700": 20,
+          "800": 36
+        },
+        "xrt_delta_total": 132,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "06-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.005,
+      "windows_with_warmup": 34,
+      "resources": {
+        "min_available_gib": 19.258,
+        "peak_process_rss_mib": 3953.8,
+        "simultaneous_peak_rss_mib": 3953.8,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.2,
+          "pipeline": 1220.2,
+          "bridge": 2292.3
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 73,
+        "gpu_busy_percent": {
+          "mean": 52.807,
+          "peak": 73,
+          "samples": 275,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3231.82,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 46.209,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.886,
+        "xrt_cmds_by_shape": {
+          "100": 12,
+          "200": 4,
+          "300": 9,
+          "400": 6,
+          "500": 40,
+          "600": 20,
+          "700": 24,
+          "800": 44
+        },
+        "xrt_cmds_total": 159,
+        "worker_calls_total": 42,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 9,
+          "200": 0,
+          "300": 6,
+          "400": 3,
+          "500": 36,
+          "600": 16,
+          "700": 20,
+          "800": 40
+        },
+        "xrt_delta_total": 130,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    },
+    {
+      "block": "07-npu-sync",
+      "mode": "npu-sync",
+      "count": 25,
+      "ready_s": 15.005,
+      "windows_with_warmup": 32,
+      "resources": {
+        "min_available_gib": 19.211,
+        "peak_process_rss_mib": 3953.6,
+        "simultaneous_peak_rss_mib": 3953.6,
+        "per_tree_peak_rss_mib": {
+          "asr": 1203.2,
+          "pipeline": 1317.2,
+          "bridge": 2292.2
+        },
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes.",
+        "host_available_floor_gib": 8.0,
+        "rss_limit_gib": 8.0,
+        "peak_gpu_busy_percent": 75,
+        "gpu_busy_percent": {
+          "mean": 52.078,
+          "peak": 75,
+          "samples": 270,
+          "interval_s": 0.1
+        },
+        "stop_reason": null
+      },
+      "tree_peak_sampled_mib": 3233.27,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "elapsed_s": 45.697,
+      "kv_clears": 26,
+      "bridge": {
+        "startup_s": 11.893,
+        "xrt_cmds_by_shape": {
+          "100": 3,
+          "200": 12,
+          "300": 6,
+          "400": 6,
+          "500": 32,
+          "600": 24,
+          "700": 28,
+          "800": 44
+        },
+        "xrt_cmds_total": 155,
+        "worker_calls_total": 40,
+        "after_clean": true,
+        "xrt_delta_by_shape": {
+          "100": 0,
+          "200": 8,
+          "300": 3,
+          "400": 3,
+          "500": 28,
+          "600": 20,
+          "700": 24,
+          "800": 40
+        },
+        "xrt_delta_total": 126,
+        "ipc_clean": true
+      },
+      "repeat_stops": 0,
+      "token_caps": 0
+    }
+  ],
+  "warmup_requests_per_block": 2,
+  "new_requests": 200,
+  "kv_sha256": "d52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5",
+  "pooled": {
+    "utterances": 200,
+    "valid_monotonic_utterances": 200,
+    "exact_token_seq_utterances": 139,
+    "ref_words": 5501,
+    "pred_words": 5461,
+    "matched_words": 5358,
+    "matched_word_recall_pct": 97.4005,
+    "matched_boundaries": 10716,
+    "aas_ms": 37.9,
+    "aas_utterance_bootstrap_95_ms": [
+      36.8761,
+      38.9264
+    ],
+    "start_aas_ms": 35.7439,
+    "end_aas_ms": 40.056,
+    "signed_bias_ms": {
+      "all": -27.2191,
+      "start": -25.168,
+      "end": -29.2702
+    },
+    "boundary_abs_shift_ms": {
+      "n": 10716,
+      "mean": 37.9,
+      "p50": 30.0,
+      "p90": 79.0,
+      "p95": 90.0,
+      "p99": 120.0,
+      "min": 0.0,
+      "max": 261.0
+    },
+    "start_abs_shift_ms": {
+      "n": 5358,
+      "mean": 35.7439,
+      "p50": 30.0,
+      "p90": 70.0,
+      "p95": 85.0,
+      "p99": 119.0,
+      "min": 0.0,
+      "max": 261.0
+    },
+    "end_abs_shift_ms": {
+      "n": 5358,
+      "mean": 40.056,
+      "p50": 32.0,
+      "p90": 80.0,
+      "p95": 97.0,
+      "p99": 130.0,
+      "min": 0.0,
+      "max": 240.0
+    },
+    "utterance_aas_ms": {
+      "n": 200,
+      "mean": 37.7855,
+      "p50": 37.3524,
+      "p90": 46.9375,
+      "p95": 48.75,
+      "p99": 52.0887,
+      "min": 22.2632,
+      "max": 62.9783
+    },
+    "tolerance_hit_rates": {
+      "exact_0ms_pct": 7.7361,
+      "le_40ms_pct": 62.3554,
+      "le_50ms_pct": 72.4711,
+      "le_80ms_pct": 92.9451,
+      "le_100ms_pct": 97.1071,
+      "le_150ms_pct": 99.7574,
+      "le_200ms_pct": 99.944,
+      "gt_50ms_err_pct": 27.5289
+    }
+  },
+  "comparison": {
+    "gpu": {
+      "archived": {
+        "utterances": 200,
+        "valid_monotonic_utterances": 200,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 5501,
+        "pred_words": 5461,
+        "matched_words": 5359,
+        "matched_word_recall_pct": 97.4187,
+        "matched_boundaries": 10718,
+        "aas_ms": 37.8994,
+        "aas_utterance_bootstrap_95_ms": [
+          36.8761,
+          38.9264
+        ],
+        "start_aas_ms": 35.7485,
+        "end_aas_ms": 40.0504,
+        "signed_bias_ms": {
+          "all": -27.2206,
+          "start": -25.1745,
+          "end": -29.2666
+        },
+        "boundary_abs_shift_ms": {
+          "n": 10718,
+          "mean": 37.8994,
+          "p50": 30.0,
+          "p90": 79.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 5359,
+          "mean": 35.7485,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 85.0,
+          "p99": 119.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 5359,
+          "mean": 40.0504,
+          "p50": 32.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 200,
+          "mean": 37.7841,
+          "p50": 37.3524,
+          "p90": 46.9375,
+          "p95": 48.75,
+          "p99": 52.0887,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.7347,
+          "le_40ms_pct": 62.3531,
+          "le_50ms_pct": 72.4669,
+          "le_80ms_pct": 92.9464,
+          "le_100ms_pct": 97.1077,
+          "le_150ms_pct": 99.7574,
+          "le_200ms_pct": 99.944,
+          "gt_50ms_err_pct": 27.5331
+        }
+      },
+      "common_reference": {
+        "boundaries": 10716,
+        "identical": 10716,
+        "max_difference_ms": 0.0,
+        "archived_aas_ms": 37.89996,
+        "pooled_aas_ms": 37.89996
+      },
+      "same_normalized": 198,
+      "same_fa": 198,
+      "both_exact": 139,
+      "exact_pooled": {
+        "utterances": 139,
+        "valid_monotonic_utterances": 139,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 3856,
+        "pred_words": 3856,
+        "matched_words": 3856,
+        "matched_word_recall_pct": 100.0,
+        "matched_boundaries": 7712,
+        "aas_ms": 37.5651,
+        "aas_utterance_bootstrap_95_ms": [
+          36.2975,
+          38.8294
+        ],
+        "start_aas_ms": 35.5161,
+        "end_aas_ms": 39.6141,
+        "signed_bias_ms": {
+          "all": -26.2043,
+          "start": -24.4575,
+          "end": -27.9512
+        },
+        "boundary_abs_shift_ms": {
+          "n": 7712,
+          "mean": 37.5651,
+          "p50": 30.0,
+          "p90": 80.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 3856,
+          "mean": 35.5161,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 86.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 3856,
+          "mean": 39.6141,
+          "p50": 31.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 139,
+          "mean": 37.3929,
+          "p50": 37.2714,
+          "p90": 46.9375,
+          "p95": 49.5476,
+          "p99": 59.4375,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.6893,
+          "le_40ms_pct": 63.0057,
+          "le_50ms_pct": 73.0809,
+          "le_80ms_pct": 92.7905,
+          "le_100ms_pct": 97.0825,
+          "le_150ms_pct": 99.7018,
+          "le_200ms_pct": 99.9352,
+          "gt_50ms_err_pct": 26.9191
+        }
+      },
+      "exact_archived": {
+        "utterances": 139,
+        "valid_monotonic_utterances": 139,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 3856,
+        "pred_words": 3856,
+        "matched_words": 3856,
+        "matched_word_recall_pct": 100.0,
+        "matched_boundaries": 7712,
+        "aas_ms": 37.5651,
+        "aas_utterance_bootstrap_95_ms": [
+          36.2975,
+          38.8294
+        ],
+        "start_aas_ms": 35.5161,
+        "end_aas_ms": 39.6141,
+        "signed_bias_ms": {
+          "all": -26.2043,
+          "start": -24.4575,
+          "end": -27.9512
+        },
+        "boundary_abs_shift_ms": {
+          "n": 7712,
+          "mean": 37.5651,
+          "p50": 30.0,
+          "p90": 80.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 3856,
+          "mean": 35.5161,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 86.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 3856,
+          "mean": 39.6141,
+          "p50": 31.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 139,
+          "mean": 37.3929,
+          "p50": 37.2714,
+          "p90": 46.9375,
+          "p95": 49.5476,
+          "p99": 59.4375,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.6893,
+          "le_40ms_pct": 63.0057,
+          "le_50ms_pct": 73.0809,
+          "le_80ms_pct": 92.7905,
+          "le_100ms_pct": 97.0825,
+          "le_150ms_pct": 99.7018,
+          "le_200ms_pct": 99.9352,
+          "gt_50ms_err_pct": 26.9191
+        }
+      },
+      "different_text": 2,
+      "different_direct": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 42,
+        "pred_words": 42,
+        "matched_words": 40,
+        "matched_word_recall_pct": 95.2381,
+        "matched_boundaries": 80,
+        "aas_ms": 0.0,
+        "aas_utterance_bootstrap_95_ms": [
+          0.0,
+          0.0
+        ],
+        "start_aas_ms": 0.0,
+        "end_aas_ms": 0.0,
+        "signed_bias_ms": {
+          "all": 0.0,
+          "start": 0.0,
+          "end": 0.0
+        },
+        "boundary_abs_shift_ms": {
+          "n": 80,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "start_abs_shift_ms": {
+          "n": 40,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "end_abs_shift_ms": {
+          "n": 40,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 100.0,
+          "le_40ms_pct": 100.0,
+          "le_50ms_pct": 100.0,
+          "le_80ms_pct": 100.0,
+          "le_100ms_pct": 100.0,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 0.0
+        }
+      },
+      "different_pooled": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 42,
+        "pred_words": 42,
+        "matched_words": 39,
+        "matched_word_recall_pct": 92.8571,
+        "matched_boundaries": 78,
+        "aas_ms": 38.0769,
+        "aas_utterance_bootstrap_95_ms": [
+          34.75,
+          40.9286
+        ],
+        "start_aas_ms": 33.8205,
+        "end_aas_ms": 42.3333,
+        "signed_bias_ms": {
+          "all": -25.0,
+          "start": -21.5128,
+          "end": -28.4872
+        },
+        "boundary_abs_shift_ms": {
+          "n": 78,
+          "mean": 38.0769,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 90.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "start_abs_shift_ms": {
+          "n": 39,
+          "mean": 33.8205,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "end_abs_shift_ms": {
+          "n": 39,
+          "mean": 42.3333,
+          "p50": 40.0,
+          "p90": 89.0,
+          "p95": 110.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 37.8393,
+          "p50": 37.8393,
+          "p90": 40.9286,
+          "p95": 40.9286,
+          "p99": 40.9286,
+          "min": 34.75,
+          "max": 40.9286
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.6923,
+          "le_40ms_pct": 58.9744,
+          "le_50ms_pct": 70.5128,
+          "le_80ms_pct": 93.5897,
+          "le_100ms_pct": 96.1538,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 29.4872
+        }
+      },
+      "different_archived": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 42,
+        "pred_words": 42,
+        "matched_words": 40,
+        "matched_word_recall_pct": 95.2381,
+        "matched_boundaries": 80,
+        "aas_ms": 38.0,
+        "aas_utterance_bootstrap_95_ms": [
+          34.75,
+          40.6591
+        ],
+        "start_aas_ms": 34.475,
+        "end_aas_ms": 41.525,
+        "signed_bias_ms": {
+          "all": -25.25,
+          "start": -22.475,
+          "end": -28.025
+        },
+        "boundary_abs_shift_ms": {
+          "n": 80,
+          "mean": 38.0,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 89.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "start_abs_shift_ms": {
+          "n": 40,
+          "mean": 34.475,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 70.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "end_abs_shift_ms": {
+          "n": 40,
+          "mean": 41.525,
+          "p50": 35.0,
+          "p90": 72.0,
+          "p95": 90.0,
+          "p99": 111.0,
+          "min": 0.0,
+          "max": 111.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 37.7045,
+          "p50": 37.7045,
+          "p90": 40.6591,
+          "p95": 40.6591,
+          "p99": 40.6591,
+          "min": 34.75,
+          "max": 40.6591
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.5,
+          "le_40ms_pct": 58.75,
+          "le_50ms_pct": 70.0,
+          "le_80ms_pct": 93.75,
+          "le_100ms_pct": 96.25,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 30.0
+        }
+      },
+      "pooled_minus_archived": {
+        "aas_ms": 0.00054,
+        "ci95_ms": [
+          0.0,
+          0.00193
+        ]
+      }
+    },
+    "midpoint": {
+      "archived": {
+        "utterances": 200,
+        "valid_monotonic_utterances": 200,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 5501,
+        "pred_words": 5461,
+        "matched_words": 5359,
+        "matched_word_recall_pct": 97.4187,
+        "matched_boundaries": 10718,
+        "aas_ms": 37.9028,
+        "aas_utterance_bootstrap_95_ms": [
+          36.8778,
+          38.9285
+        ],
+        "start_aas_ms": 35.7458,
+        "end_aas_ms": 40.0597,
+        "signed_bias_ms": {
+          "all": -27.2239,
+          "start": -25.1719,
+          "end": -29.276
+        },
+        "boundary_abs_shift_ms": {
+          "n": 10718,
+          "mean": 37.9028,
+          "p50": 30.0,
+          "p90": 79.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 5359,
+          "mean": 35.7458,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 85.0,
+          "p99": 119.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 5359,
+          "mean": 40.0597,
+          "p50": 32.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 200,
+          "mean": 37.7893,
+          "p50": 37.3524,
+          "p90": 46.9375,
+          "p95": 48.75,
+          "p99": 52.0887,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.7347,
+          "le_40ms_pct": 62.3437,
+          "le_50ms_pct": 72.4669,
+          "le_80ms_pct": 92.9464,
+          "le_100ms_pct": 97.1077,
+          "le_150ms_pct": 99.7574,
+          "le_200ms_pct": 99.944,
+          "gt_50ms_err_pct": 27.5331
+        }
+      },
+      "common_reference": {
+        "boundaries": 10716,
+        "identical": 10716,
+        "max_difference_ms": 0.0,
+        "archived_aas_ms": 37.89996,
+        "pooled_aas_ms": 37.89996
+      },
+      "same_normalized": 198,
+      "same_fa": 198,
+      "both_exact": 139,
+      "exact_pooled": {
+        "utterances": 139,
+        "valid_monotonic_utterances": 139,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 3856,
+        "pred_words": 3856,
+        "matched_words": 3856,
+        "matched_word_recall_pct": 100.0,
+        "matched_boundaries": 7712,
+        "aas_ms": 37.5651,
+        "aas_utterance_bootstrap_95_ms": [
+          36.2975,
+          38.8294
+        ],
+        "start_aas_ms": 35.5161,
+        "end_aas_ms": 39.6141,
+        "signed_bias_ms": {
+          "all": -26.2043,
+          "start": -24.4575,
+          "end": -27.9512
+        },
+        "boundary_abs_shift_ms": {
+          "n": 7712,
+          "mean": 37.5651,
+          "p50": 30.0,
+          "p90": 80.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 3856,
+          "mean": 35.5161,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 86.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 3856,
+          "mean": 39.6141,
+          "p50": 31.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 139,
+          "mean": 37.3929,
+          "p50": 37.2714,
+          "p90": 46.9375,
+          "p95": 49.5476,
+          "p99": 59.4375,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.6893,
+          "le_40ms_pct": 63.0057,
+          "le_50ms_pct": 73.0809,
+          "le_80ms_pct": 92.7905,
+          "le_100ms_pct": 97.0825,
+          "le_150ms_pct": 99.7018,
+          "le_200ms_pct": 99.9352,
+          "gt_50ms_err_pct": 26.9191
+        }
+      },
+      "exact_archived": {
+        "utterances": 139,
+        "valid_monotonic_utterances": 139,
+        "exact_token_seq_utterances": 139,
+        "ref_words": 3856,
+        "pred_words": 3856,
+        "matched_words": 3856,
+        "matched_word_recall_pct": 100.0,
+        "matched_boundaries": 7712,
+        "aas_ms": 37.5651,
+        "aas_utterance_bootstrap_95_ms": [
+          36.2975,
+          38.8294
+        ],
+        "start_aas_ms": 35.5161,
+        "end_aas_ms": 39.6141,
+        "signed_bias_ms": {
+          "all": -26.2043,
+          "start": -24.4575,
+          "end": -27.9512
+        },
+        "boundary_abs_shift_ms": {
+          "n": 7712,
+          "mean": 37.5651,
+          "p50": 30.0,
+          "p90": 80.0,
+          "p95": 90.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "start_abs_shift_ms": {
+          "n": 3856,
+          "mean": 35.5161,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 86.0,
+          "p99": 120.0,
+          "min": 0.0,
+          "max": 261.0
+        },
+        "end_abs_shift_ms": {
+          "n": 3856,
+          "mean": 39.6141,
+          "p50": 31.0,
+          "p90": 80.0,
+          "p95": 97.0,
+          "p99": 130.0,
+          "min": 0.0,
+          "max": 240.0
+        },
+        "utterance_aas_ms": {
+          "n": 139,
+          "mean": 37.3929,
+          "p50": 37.2714,
+          "p90": 46.9375,
+          "p95": 49.5476,
+          "p99": 59.4375,
+          "min": 22.2632,
+          "max": 62.9783
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 7.6893,
+          "le_40ms_pct": 63.0057,
+          "le_50ms_pct": 73.0809,
+          "le_80ms_pct": 92.7905,
+          "le_100ms_pct": 97.0825,
+          "le_150ms_pct": 99.7018,
+          "le_200ms_pct": 99.9352,
+          "gt_50ms_err_pct": 26.9191
+        }
+      },
+      "different_text": 2,
+      "different_direct": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 38,
+        "pred_words": 38,
+        "matched_words": 36,
+        "matched_word_recall_pct": 94.7368,
+        "matched_boundaries": 72,
+        "aas_ms": 0.0,
+        "aas_utterance_bootstrap_95_ms": [
+          0.0,
+          0.0
+        ],
+        "start_aas_ms": 0.0,
+        "end_aas_ms": 0.0,
+        "signed_bias_ms": {
+          "all": 0.0,
+          "start": 0.0,
+          "end": 0.0
+        },
+        "boundary_abs_shift_ms": {
+          "n": 72,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "start_abs_shift_ms": {
+          "n": 36,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "end_abs_shift_ms": {
+          "n": 36,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 100.0,
+          "le_40ms_pct": 100.0,
+          "le_50ms_pct": 100.0,
+          "le_80ms_pct": 100.0,
+          "le_100ms_pct": 100.0,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 0.0
+        }
+      },
+      "different_pooled": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 38,
+        "pred_words": 38,
+        "matched_words": 34,
+        "matched_word_recall_pct": 89.4737,
+        "matched_boundaries": 68,
+        "aas_ms": 37.3088,
+        "aas_utterance_bootstrap_95_ms": [
+          34.75,
+          40.1875
+        ],
+        "start_aas_ms": 36.7647,
+        "end_aas_ms": 37.8529,
+        "signed_bias_ms": {
+          "all": -27.1912,
+          "start": -29.5882,
+          "end": -24.7941
+        },
+        "boundary_abs_shift_ms": {
+          "n": 68,
+          "mean": 37.3088,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "start_abs_shift_ms": {
+          "n": 34,
+          "mean": 36.7647,
+          "p50": 34.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "end_abs_shift_ms": {
+          "n": 34,
+          "mean": 37.8529,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 37.4687,
+          "p50": 37.4687,
+          "p90": 40.1875,
+          "p95": 40.1875,
+          "p99": 40.1875,
+          "min": 34.75,
+          "max": 40.1875
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 11.7647,
+          "le_40ms_pct": 57.3529,
+          "le_50ms_pct": 70.5882,
+          "le_80ms_pct": 97.0588,
+          "le_100ms_pct": 100.0,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 29.4118
+        }
+      },
+      "different_archived": {
+        "utterances": 2,
+        "valid_monotonic_utterances": 2,
+        "exact_token_seq_utterances": 0,
+        "ref_words": 38,
+        "pred_words": 38,
+        "matched_words": 35,
+        "matched_word_recall_pct": 92.1053,
+        "matched_boundaries": 70,
+        "aas_ms": 37.7571,
+        "aas_utterance_bootstrap_95_ms": [
+          34.75,
+          40.9412
+        ],
+        "start_aas_ms": 37.0286,
+        "end_aas_ms": 38.4857,
+        "signed_bias_ms": {
+          "all": -27.9286,
+          "start": -30.0571,
+          "end": -25.8
+        },
+        "boundary_abs_shift_ms": {
+          "n": 70,
+          "mean": 37.7571,
+          "p50": 34.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "start_abs_shift_ms": {
+          "n": 35,
+          "mean": 37.0286,
+          "p50": 38.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "end_abs_shift_ms": {
+          "n": 35,
+          "mean": 38.4857,
+          "p50": 30.0,
+          "p90": 70.0,
+          "p95": 72.0,
+          "p99": 100.0,
+          "min": 0.0,
+          "max": 100.0
+        },
+        "utterance_aas_ms": {
+          "n": 2,
+          "mean": 37.8456,
+          "p50": 37.8456,
+          "p90": 40.9412,
+          "p95": 40.9412,
+          "p99": 40.9412,
+          "min": 34.75,
+          "max": 40.9412
+        },
+        "tolerance_hit_rates": {
+          "exact_0ms_pct": 11.4286,
+          "le_40ms_pct": 55.7143,
+          "le_50ms_pct": 70.0,
+          "le_80ms_pct": 97.1429,
+          "le_100ms_pct": 100.0,
+          "le_150ms_pct": 100.0,
+          "le_200ms_pct": 100.0,
+          "gt_50ms_err_pct": 30.0
+        }
+      },
+      "pooled_minus_archived": {
+        "aas_ms": -0.00282,
+        "ci95_ms": [
+          -0.00896,
+          0.0
+        ]
+      }
+    }
+  },
+  "totals": {
+    "xrt_cmds_total": 1273,
+    "xrt_delta_total": 1041,
+    "worker_calls_total": 333,
+    "kv_clears": 208,
+    "repeat_stops": 0,
+    "token_caps": 0
+  }
+}

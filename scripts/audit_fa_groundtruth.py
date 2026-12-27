@@ -54,7 +54,7 @@ def assert_no_cjk(obj, path="root"):
             assert_no_cjk(v, f"{path}[{i}]")
 
 
-def audit_e2e_block(path: Path, mode: str, batch, data_dir: Path):
+def audit_e2e_block(path: Path, mode: str, batch, data_dir: Path, *, pooled=False):
     start, finish = read_json(path / "start.json"), read_json(path / "finish.json")
     npu = (mode == "npu-sync")
     assert start["plan"]["encoder"] == mode and start["plan"]["fa_mode"] == "both"
@@ -94,7 +94,18 @@ def audit_e2e_block(path: Path, mode: str, batch, data_dir: Path):
         windows_with_warmup=len(expected),
         **finish,
     )
-    if npu:
+    if pooled:
+        from audit_concurrency_attribution import verify_npu_bridge_xrt
+        plan = start['plan']
+        assert npu and plan['npu_variant'] == 'pooled' and plan['repeat_guard'] and plan['asr_dry']
+        assert plan['pooled_kv_sha256'] == 'd52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5'
+        assert plan['props_verified'] == {'total_slots': 1, 'slot_n_ctx': 4096}
+        assert '--no-kv-unified' in plan['asr_command'] and '--no-cache-prompt' in plan['asr_command']
+        assert finish['resources']['min_available_gib'] >= 8 and not finish['resources'].get('stop_reason')
+        result['kv_clears'] = (path/'asr.log').read_text(errors='replace').count('[asr-kv] cleared stream 0 ')
+        assert result['kv_clears'] == len(calls)-1
+        result['bridge'] = verify_npu_bridge_xrt(path/'bridge', expected, variant='pooled')
+    elif npu:
         bridge = path / "bridge"
         info = verify_bridge_dir(bridge)
         ready = read_json(bridge / "ready-snapshot.json")

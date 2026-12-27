@@ -37,3 +37,14 @@
 python3 -B scripts/run_pooled_quality.py --audit results/pooled-integration/quality-20261227T052813Z
 python3 -B scripts/audit_pooled_quality_groups.py results/pooled-integration/quality-20261227T052813Z
 ```
+
+## KV 修复后的调度与人工边界验证
+
+- [第 10.3 节](schedule-kv.json) 使用 `results/prefill-schedule/pooled-kv01`，单独的准入目录为 `pooled-gate-kv01`。重启前 8 个完整块经调度事件、逐请求结果、模型和文件摘要复核后保留。未产生请求记录的目录单独保留为 `08-r0-c1-overlap.interrupted`。`resume_pooled_schedule.py` 仅执行清单中目录缺失的块，已有块须通过审计。18 块正式请求累计 4,644 条 XRT 命令，桥接就绪后 4,122 条，共 1,278 次 worker 调用。
+- [第 11.2 节](fa-kv.json) 新增 200 次 pooled 请求，原始数据在 `results/pooled-integration/wv200-kv01`，复用 `results/fa-groundtruth/wv200-01/e2e` 的 GPU 与 midpoint 输出。8 块累计 1,273 条 XRT 命令，就绪后 1,041 条，333 次 worker 调用，208 次单槽 KV 清理。无触顶、早停或异常退出。原始录音及逐句结果不入库。
+- 以下命令只读取已有模型输出并离线计算汇总。第二条命令会重写实验目录中的 `summary.json`。两组实验使用相同的 pooled KV 库，版本请见 [KV 回归](kv-regression.json)。
+
+```bash
+python3 -B scripts/audit_prefill_schedule.py --run pooled-kv01
+python3 -B scripts/run_pooled_fa.py --audit wv200-kv01
+```

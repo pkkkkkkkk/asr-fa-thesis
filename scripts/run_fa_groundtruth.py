@@ -269,12 +269,15 @@ def run_oracle_llama_fa(run_dir: Path, cfg, rows, manifest_sha: str, fa_mode: st
     print(f"[oracle-llama-fa:{fa_mode}] done", json.dumps({k: v for k, v in meta.items() if k != "asset_sha256"}), flush=True)
 
 
-def run_e2e_block(cfg, directory: Path, mode: str, batch, repeat_guard: bool, asr_dry: bool, pause_s: float):
+def run_e2e_block(cfg, directory: Path, mode: str, batch, repeat_guard: bool, asr_dry: bool, pause_s: float, *, pooled=False):
     directory.mkdir()
     plan = plan_for(cfg, 1, mode, repeat_guard, asr_dry)
+    if pooled:
+        assert mode == 'npu-sync' and repeat_guard and asr_dry
+        plan['npu_variant'] = 'pooled'
     subprocess.run(["free", "-g"], check=True)
     start = time.monotonic()
-    with running(cfg, plan, directory, guard_interval_s=0.1) as (asr, pipe, guard, daemon):
+    with running(cfg, plan, directory, guard_interval_s=0.1, rss_limit_bytes=8*1024**3 if pooled else None) as (asr, pipe, guard, daemon):
         ready_s = time.monotonic() - start
         fa_pid, = process_ids("llama-fa")
         assert fa_pid in descendant_ids(pipe.proc.pid)
