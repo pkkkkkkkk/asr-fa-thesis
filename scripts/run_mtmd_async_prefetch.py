@@ -428,7 +428,12 @@ def load_dev_dataset():
     return dev_items, warmup_wav
 
 
-def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
+def run_all_gates(run_dir: Path, cfg: dict, dataset=None, *, pooled_parity=False):
+    # The pooled entry point stops after Gate B. Other gates retain midpoint defaults.
+    variant = 'pooled' if pooled_parity else 'midpoint'
+    ref_key = f'ref_{variant}_sha256'
+    if pooled_parity and dataset is None:
+        raise ValueError('Explicit pooled reference dataset required')
     run_dir.mkdir(parents=True, exist_ok=True)
     npu_runtime_root = asset(cfg, 'npu_runtime_root')
     asr_model = str(asset(cfg, 'asr_model'))
@@ -460,7 +465,7 @@ def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
         'dev_cases_count': len(dev_items),
         'dev_durations_s': [d['duration_s'] for d in dev_items],
         'dev_window_frames': [d['window_frames'] for d in dev_items],
-        'dev_ref_midpoint_sha256s': [d['ref_midpoint_sha256'] for d in dev_items],
+        f'dev_ref_{variant}_sha256s': [d[ref_key] for d in dev_items],
     }
     durable(run_dir / 'run-meta.json', meta)
     # Private mapping kept only inside server results/
@@ -472,7 +477,7 @@ def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
     print('[Gate B] Running direct C++ bridge parity check...', flush=True)
     gate_b_dir = run_dir / 'gate-b-parity'
     gate_b_dir.mkdir(parents=True, exist_ok=True)
-    with BridgeDaemon(npu_runtime_root, gate_b_dir / 'bridge', warmup=4) as manifest:
+    with BridgeDaemon(npu_runtime_root, gate_b_dir / 'bridge', warmup=4, variant=variant) as manifest:
         parity_cases = []
         for d in dev_items:
             parity_cases.append({
@@ -505,7 +510,7 @@ def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
             async_p = Path(gate_b_dir / f'case{d["case_index"]}-async.f32')
             sync_sha = sha(sync_p)
             async_sha = sha(async_p)
-            exact_ref = (sync_sha == d['ref_midpoint_sha256'])
+            exact_ref = (sync_sha == d[ref_key])
             exact_async = (sync_sha == async_sha and row['async_byte_equal'])
             parity_checks.append({
                 'case_index': d['case_index'],
@@ -514,23 +519,27 @@ def run_all_gates(run_dir: Path, cfg: dict, dataset=None):
                 'async_hits': row['async_hits'],
                 'sync_sha256': sync_sha,
                 'async_sha256': async_sha,
-                'ref_midpoint_sha256': d['ref_midpoint_sha256'],
-                'exact_match_frozen_midpoint': exact_ref,
+                ref_key: d[ref_key],
+                f'exact_match_frozen_{variant}': exact_ref,
                 'exact_match_sync_vs_async': exact_async,
             })
-            assert exact_ref, f'Parity mismatch vs frozen midpoint on case {d["case_index"]}'
+            assert exact_ref, f'Parity mismatch vs frozen {variant} on case {d["case_index"]}'
             assert exact_async, f'Sync vs async mismatch on case {d["case_index"]}'
             assert row['async_hits'] == row['audio_windows'], f'Missing prefetch hits on case {d["case_index"]}'
         durable(gate_b_dir / 'parity-summary.json', {
             'bridge_startup_s': manifest['startup_s'],
             'proc': p_res,
-            'all_exact_frozen_midpoint': all(x['exact_match_frozen_midpoint'] for x in parity_checks),
+            f'all_exact_frozen_{variant}': all(x[f'exact_match_frozen_{variant}'] for x in parity_checks),
             'all_exact_sync_vs_async': all(x['exact_match_sync_vs_async'] for x in parity_checks),
             'total_windows': sum(x['audio_windows'] for x in parity_checks),
             'total_async_hits': sum(x['async_hits'] for x in parity_checks),
             'checks': parity_checks,
         })
-    print(f'[Gate B] PASS: {len(dev_items)} recordings, {sum(len(d["window_frames"]) for d in dev_items)} windows, byte-identical to frozen midpoint and sync==async', flush=True)
+    print(f'[Gate B] PASS: {len(dev_items)} recordings, {sum(len(d["window_frames"]) for d in dev_items)} windows, byte-identical to frozen {variant} and sync==async', flush=True)
+    if pooled_parity:
+        assert pre_native == native_signatures() and pre_bins == baseline_bin_hashes()
+        assert 'No hardware contexts running' in xrt_snapshot(run_dir/'xrt', 'final')
+        return
 
     # ------------------------------------------------------------------
     # Gate C: 4-round counterbalanced 3-mode mtmd_helper_eval_chunks

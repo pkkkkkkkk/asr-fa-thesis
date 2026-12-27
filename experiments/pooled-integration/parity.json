@@ -1,0 +1,40 @@
+{
+  "run": "parity-20261227T025455Z",
+  "variant": "pooled",
+  "w5_sha256": "0a19af736dacb2772e069395576d8bad7744abec9c1d0b06263522aa85cb1290",
+  "recordings": 60,
+  "windows": {
+    "500": 10,
+    "800": 25,
+    "700": 10,
+    "400": 10,
+    "100": 5,
+    "300": 5,
+    "600": 5,
+    "200": 5
+  },
+  "exact_sync_async": true,
+  "exact_w5": true,
+  "prefetch_hits": 75,
+  "bridge": {
+    "startup_s": 12.523,
+    "xrt_cmds_by_shape": {
+      "100": 42,
+      "200": 56,
+      "300": 42,
+      "400": 72,
+      "500": 96,
+      "600": 56,
+      "700": 96,
+      "800": 216
+    },
+    "xrt_cmds_total": 676,
+    "worker_calls_total": 182,
+    "after_clean": true
+  },
+  "resources": {
+    "peak_worker_rss": 2701242368,
+    "min_host_available": 23317917696,
+    "samples": 83
+  }
+}
