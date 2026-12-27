@@ -1,7 +1,8 @@
-"""P5: synthetic HTTP routing and failure checks for the default synchronous midpoint path."""
+"""P5: synthetic HTTP routing and failure checks for the default synchronous NPU path."""
 import argparse
 from collections import Counter
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -78,11 +79,14 @@ def serve(binary, port, d, mode, lengths, manifest=None):
     if mode == 'async':
         env['MTMD_AUDIO_ASYNC_PREFETCH'] = '1'
     check_port_free(port)
+    subprocess.run(['free', '-g'], check=True)
     if model_processes() or available() < 8*1024**3:
         raise RuntimeError('Existing service or insufficient RAM')
     log = d/(mode+'.log')
     wav = d/'input.wav'
     records, responses = [], {}
+    repeats = []
+    workers = read(manifest)['workers'] if manifest else {}
     with log.open('wb') as lf:
         proc = subprocess.Popen(asr_command(cfg, slots=1, no_cache_prompt=True),
                                 env=env, stdout=lf, stderr=subprocess.STDOUT)
@@ -110,8 +114,20 @@ def serve(binary, port, d, mode, lengths, manifest=None):
                 records.append(dict(frames=n, windows=expected, prompt_n=timings['prompt_n'],
                                     predicted_n=timings['predicted_n']))
                 value = (response['text'], timings['predicted_n'], timings['prompt_n'])
+                # After the HTTP response, before sending another request, the
+                # last window of each used shape is still resident in its SHM.
+                if workers and n in (100, 1000):
+                    signals = {}
+                    for f in expected:
+                        worker = workers[str(f)]
+                        buf = (Path('/dev/shm')/worker['shm_v2']).read_bytes()
+                        off = worker['out_offset']
+                        signals[str(f)] = dict(mel=hashlib.sha256(buf[:off]).hexdigest(),
+                                               output=hashlib.sha256(buf[off:off+worker['out_bytes']]).hexdigest())
+                    records[-1].update(signals=signals, wav_sha256=sha(wav),
+                                       text_sha256=hashlib.sha256(value[0].encode()).hexdigest())
                 if n in responses:
-                    assert responses[n]==value
+                    repeats.append(responses[n]==value)
                 responses[n]=value
                 durable(d/(mode+'-calls.json'), records)
                 assert proc.poll() is None
@@ -123,27 +139,41 @@ def serve(binary, port, d, mode, lengths, manifest=None):
     check_port_free(port)
     frames = [f for n in lengths for f in windows(n)]
     checked = check_log(log,mode,frames)
-    return dict(**checked,requests=records),responses
+    return dict(**checked,requests=records, repeats=repeats),responses
 
 
-def live(binary, port, d):
-    gpu, _ = serve(binary,port,d,'gpu',SMOKE)
-    daemon = BridgeDaemon(asset(load_config(),'npu_runtime_root'),d/'bridge',warmup=1)
+def live(binary, port, d, variant='midpoint'):
+    if variant == 'pooled':
+        from midpoint_npu_bridge import POOLED_XRT
+        expected = POOLED_XRT
+        gpu = None  # GPU and fault injection controls are independent of NPU packages.
+    else:
+        expected = EXPECTED_XRT
+        gpu, _ = serve(binary,port,d,'gpu',SMOKE)
+    daemon = BridgeDaemon(asset(load_config(),'npu_runtime_root'),d/'bridge',warmup=1, variant=variant)
     with daemon as ready:
         assert ready['protocol_version']==2
         sync, reference = serve(binary,port,d,'sync',SYNC,daemon.manifest_path)
         opt, extra = serve(binary,port,d,'async',SMOKE,daemon.manifest_path)
-        assert extra[1000]==reference[1000]
-    evidence = verify_bridge_dir(d/'bridge')
+        async_equal = extra[1000]==reference[1000]
+    evidence = verify_bridge_dir(d/'bridge', variant=variant)
     assert read(daemon.manifest_path)['status']=='stopped'
     assert all(not Path(w['sock']).exists() and not (Path('/dev/shm')/w['shm_v2']).exists()
                for w in ready['workers'].values())
     counts = Counter(f for n in SYNC+SMOKE for f in windows(n))
-    assert evidence['xrt_cmds_by_shape']=={str(f):(1+counts[f])*EXPECTED_XRT[str(f)] for f in SHAPES}
+    assert evidence['xrt_cmds_by_shape']=={str(f):(1+counts[f])*expected[str(f)] for f in SHAPES}
     assert evidence['worker_calls_total']==sum(counts.values())+8
     overhead = {r['prompt_n']-sum(f//100*13 for f in r['windows'])
-                for group in (gpu,sync,opt) for r in group['requests']}
-    assert len(overhead)==1 and min(overhead)>0
+                for group in (gpu,sync,opt) if group for r in group['requests']}
+    assert overhead == {15}
+    for n in (100, 1000):
+        probes = [r for group in (sync,opt) for r in group['requests'] if r['frames']==n]
+        assert len(probes) == (2 if n == 100 else 3)
+        assert all(r['wav_sha256']==probes[0]['wav_sha256'] and
+                   r['signals']==probes[0]['signals'] for r in probes)
+    durable(d/'routing.json',dict(sync=sync,async_smoke=opt,bridge=evidence,
+                                  async_equal=async_equal, ipc_clean=True))
+    assert sync['repeats'] == [True, True] and async_equal, (sync['repeats'], async_equal)
     return dict(gpu=gpu,sync=sync,async_smoke=opt,bridge=evidence,
                 fixed_prompt_tokens=overhead.pop(), repeated_sync_identical=True,
                 sync_async_smoke_text_and_counts_equal=True, ipc_clean=True)
@@ -155,6 +185,7 @@ def main():
     parser.add_argument('binary', type=Path)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--port',type=int,default=8096)
+    parser.add_argument('--variant',choices=('midpoint','pooled'),default='midpoint')
     parser.add_argument('--child',choices=['fault','live'])
     args = parser.parse_args()
     if not 8090<=args.port<=65535:
@@ -168,7 +199,7 @@ def main():
             log = (d/'server.log').read_text(errors='replace')
             assert 'async_prefetch=off' in log and 'prefetch_hit=1' not in log
         else:
-            data = live(binary,args.port,d)
+            data = live(binary,args.port,d,args.variant)
         durable(d/'result.json',data)
         return
     limits(12)
@@ -184,12 +215,14 @@ def main():
                       port=args.port,slots=1,protocol=2,
                       binaries={name:sha(binary.parent/name) for name in ('llama-server','libmtmd.so.0','libllama-server-impl.so')},
                       sources={p.name:sha(p) for p in [Path(__file__),ROOT/'scripts/check_mtmd_failures.py']})
-        for phase in ('fault','live'):
+        if args.variant == 'pooled':
+            result.update(variant='pooled', scope='Pooled HTTP routing only. GPU and mock faults excluded.')
+        for phase in (('live',) if args.variant == 'pooled' else ('fault','live')):
             folder = d/phase
             folder.mkdir()
             print('starting',phase,flush=True)
             report = guarded([sys.executable,'-B',Path(__file__).resolve(),binary,folder,
-                              '--port',args.port,'--child',phase],folder,
+                              '--port',args.port,'--child',phase,'--variant',args.variant],folder,
                              dict(memory_enforcement='12 GiB AS and tree RSS sampling',
                                   host_reserve_gib=8,rss_stop_gib=8,child_timeout_s=240))
             assert report['exit_code']==0 and not report['remaining_processes'], phase
