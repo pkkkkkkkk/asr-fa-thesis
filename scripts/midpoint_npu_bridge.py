@@ -1,6 +1,6 @@
-"""Eight-process resident midpoint NPU daemon exposing direct POSIX SharedMemory + AF_UNIX sockets for C++ libmtmd.
+"""Eight-process resident NPU daemon exposing direct POSIX SharedMemory + AF_UNIX sockets for C++ libmtmd.
 
-Reuses the exact verified midpoint models (400/500/700/800 from MID, 100/200/300/600 from W2)
+Reuses the verified midpoint (default) or explicitly selected pooled W5 packages
 and strict VitisAIExecutionProvider + ORT IOBinding + intra=1 + enable_preemption=1 settings.
 """
 import argparse
@@ -60,6 +60,34 @@ def load_midpoint_models(w2_dir: Path):
         if actual != expected:
             raise ValueError(f'Model package hash mismatch for shape {f}')
         models[f] = folder / 'encoder.onnx'
+    return models
+
+
+POOLED_W5 = ROOT/'results/encoder-calibration/extended-20261226T161047Z/pooled/pair/complete.json'
+POOLED_SHA = '0a19af736dacb2772e069395576d8bad7744abec9c1d0b06263522aa85cb1290'
+POOLED_XRT = dict(zip(map(str, ALL), (3, 4, 3, 3, 4, 4, 4, 4)))
+
+
+def pooled_reference():
+    if sha(POOLED_W5) != POOLED_SHA:
+        raise ValueError('Changed pooled W5 evidence')
+    ref = read(POOLED_W5)
+    if ref['variant'] != 'pooled-eight' or set(ref['models']) != set(POOLED_XRT):
+        raise ValueError('Invalid pooled reference')
+    return ref
+
+
+def load_pooled_models():
+    models = {}
+    for shape, item in pooled_reference()['models'].items():
+        folder = ROOT/item['path']
+        model = folder/'encoder.onnx'
+        if (str(model) != item['model'] or folder.parts[-3:] != ('pooled', 'models', shape)
+                or item['commands'] != POOLED_XRT[shape]
+                or sha(model) != item['model_sha256']
+                or sha(folder/'encoder_contexts.bin') != item['context_sha256']):
+            raise ValueError(f'Wrong pooled package for {shape}')
+        models[int(shape)] = model
     return models
 
 
@@ -126,7 +154,7 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
         for tensors, shape, name in [(session.get_inputs(),x.shape,'mel'),
                                      (session.get_outputs(),y.shape,'audio_embeddings')]:
             if len(tensors)!=1 or tensors[0].name!=name or tensors[0].type!='tensor(float)' or tensors[0].shape!=list(shape):
-                raise ValueError(f'Invalid midpoint tensor contract for {frames}/{name}')
+                raise ValueError(f'Invalid audio tensor contract for {frames}/{name}')
 
         io_bind = session.io_binding()
         ov_in = ort.OrtValue.ortvalue_from_numpy(x)
@@ -217,7 +245,7 @@ def npu_socket_worker(ready_conn, model_path, frames, shm_name, sock_path, cache
         })
 
 
-def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
+def serve(runtime_dir: Path, w2_dir: Path, warmup: int, variant="midpoint"):
     runtime_dir.mkdir(parents=True, exist_ok=True)
     # The daemon owns a fresh run directory. Never reuse stale readiness.
     manifest_path = runtime_dir / 'manifest.json'
@@ -228,7 +256,11 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
     digest = sha(model)
     if digest != read(DEFAULT_EXPORT/'manifest.json')['model']['sha256'] or model.stat().st_mtime_ns != model_stat.st_mtime_ns:
         raise ValueError('mmproj differs from frozen M2 source')
-    models = load_midpoint_models(w2_dir)
+    if variant not in ('midpoint', 'pooled'):
+        raise ValueError(variant)
+    models = load_pooled_models() if variant == 'pooled' else load_midpoint_models(w2_dir)
+    if variant == 'pooled' and pooled_reference()['mmproj'] != digest:
+        raise ValueError('Pooled mmproj mismatch')
     if 'No hardware contexts running' not in context(runtime_dir, 'before'):
         raise RuntimeError('NPU contexts already active')
 
@@ -263,7 +295,7 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
         resources['min_host_available'] = min(resources['min_host_available'], free)
         resources['peak_worker_rss'] = max(resources['peak_worker_rss'], rss)
         if free < 8 * 1024**3 or rss > 8 * 1024**3:
-            raise RuntimeError('midpoint worker RSS or host reserve limit reached')
+            raise RuntimeError('NPU worker RSS or host reserve limit reached')
 
     t0 = time.monotonic()
     try:
@@ -314,6 +346,7 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
                 'warmup_calls': info['warmup_calls'],
                 'model': str(models[f]),
                 'model_sha256': sha(models[f]),
+                'context_sha256': sha(models[f].with_name('encoder_contexts.bin')),
             }
 
         startup_s = time.monotonic() - t0
@@ -330,8 +363,9 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             'supervisor_pid': os.getpid(),
             'startup_s': startup_s,
             'warmup_per_shape': warmup,
-            'w2_dir': str(w2_dir),
-            'mid_dir': str(MID),
+            'variant': variant,
+            **(dict(w5_sha256=POOLED_SHA) if variant == 'pooled'
+               else dict(w2_dir=str(w2_dir), mid_dir=str(MID))),
             'workers': workers_meta,
         }
         monitor()
@@ -339,7 +373,7 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
             raise RuntimeError('bridge stopped before readiness')
         durable(runtime_dir / 'ready-snapshot.json', manifest)
         durable(manifest_path, manifest)
-        print(f'[midpoint-npu-bridge] ready in {startup_s:.3f}s manifest={runtime_dir / "manifest.json"}', flush=True)
+        print(f'[{variant}-npu-bridge] ready in {startup_s:.3f}s manifest={runtime_dir / "manifest.json"}', flush=True)
 
         while not stop_flag:
             monitor()
@@ -392,11 +426,12 @@ def serve(runtime_dir: Path, w2_dir: Path, warmup: int):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--runtime-dir', type=Path, required=True)
+    p.add_argument('--variant', choices=('midpoint', 'pooled'), default='midpoint')
     p.add_argument('--w2', type=Path, default=DEFAULT_W2)
     p.add_argument('--warmup', type=int, default=4, help='Startup warmups per shape (default 4 = 1 first + 3 warmups)')
     a = p.parse_args()
     os.umask(0o077)
-    serve(a.runtime_dir, a.w2, a.warmup)
+    serve(a.runtime_dir, a.w2, a.warmup, a.variant)
 
 
 if __name__ == '__main__':

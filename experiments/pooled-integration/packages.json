@@ -1,0 +1,54 @@
+{
+  "w5_sha256": "0a19af736dacb2772e069395576d8bad7744abec9c1d0b06263522aa85cb1290",
+  "commands": {
+    "100": 3,
+    "200": 4,
+    "300": 3,
+    "400": 3,
+    "500": 4,
+    "600": 4,
+    "700": 4,
+    "800": 4
+  },
+  "reference_outputs": 60,
+  "manifest": "5bc53f37704bbfaafe112c66011a94f5c2ded91fac237ed9b1e4258dbdae615d",
+  "binaries": {
+    "bench_bin": "23aec0ee4cddbd7b704a0a178b9b0e449375e82243aaefd745b5a3435a801a50",
+    "libmtmd": "52171a78380becb59a13323dd26338c4f770ab1241307124e18235d91425b6b8",
+    "server_bin": "3eeced5e4e4cfec6b7555c2ffbf186486c2e70186bdc5a1d25bc27ccabfb2e40"
+  },
+  "packages": {
+    "400": {
+      "model_sha256": "492981a3a2c163a83aa13f031d70707602ec60dde24e26f87d26f313183e99be",
+      "context_sha256": "68f41a0d575dd984ab95d4916d384e9e2e9c01e49ed007a4b3803c34907756b9"
+    },
+    "500": {
+      "model_sha256": "8b202fa53b293b22dd3a255e0d26fdf3025ba9bafbc0ecb231f01f0a6c5d8092",
+      "context_sha256": "9c0a72cfcea971d0b4907a3f0c38597029c25a693846e2648d8e5ee75e1a6e47"
+    },
+    "700": {
+      "model_sha256": "cdb0ab36be98fcffa36098902d8805e7bdb047018e71f9700c39e0e93fc63c35",
+      "context_sha256": "fe5be651d9f4b2d5f7c7c3d9965f82ba426cd90ea0ca8ab5c484e0199d67b1a3"
+    },
+    "800": {
+      "model_sha256": "2f0baec51fc84d8ac553093135e54ad849d6e5e9c4692bd696502f2c19af08ab",
+      "context_sha256": "109b0adb83a3e0a4eb575c7839f80c1b74069e1c23cb2173732e59f88bb8611c"
+    },
+    "100": {
+      "model_sha256": "9dd016acde2ce7e890cfbfe720bfc6e349f3af2c04ddcecdc3d7ea41290f63bd",
+      "context_sha256": "7a5df773bf3194aed88370cdd4bee3e927be3be798dff714e22ce3daa6512f04"
+    },
+    "200": {
+      "model_sha256": "db9acf0f3c1b3b1c5acf3527e68b49a87a19131b3f597d3626e41571eb1c011e",
+      "context_sha256": "c555c4a1191e8fc42b7eaba62d90758e552ba500026e3c3cc7a3612f97b93947"
+    },
+    "300": {
+      "model_sha256": "f774216b159cba1a77a146fe051e422016ce622571cb26fb908321797a457ae6",
+      "context_sha256": "83c352b3dbd84d7a4d9e5e7a6a6245c40a1dcf1cfc4c96917296fb6c12f344d4"
+    },
+    "600": {
+      "model_sha256": "9e237609be8fa1e4e13af8d0876ac9b0ba45dde4cc826660509450f45179b12f",
+      "context_sha256": "d37191f9ebdff045fd7cd3341b11b41d63d42f75ca65211dd6a52508fc5574d8"
+    }
+  }
+}

@@ -136,7 +136,8 @@ def xrt_snapshot(directory: Path, name: str) -> str:
 
 
 class BridgeDaemon:
-    def __init__(self, npu_runtime_root: Path, runtime_dir: Path, warmup: int = 4):
+    def __init__(self, npu_runtime_root: Path, runtime_dir: Path, warmup: int = 4, *, variant='midpoint'):
+        self.variant = variant
         self.npu_runtime_root = npu_runtime_root
         self.runtime_dir = runtime_dir
         self.warmup = warmup
@@ -164,7 +165,7 @@ class BridgeDaemon:
             str(py_bin), '-B',
             str(ROOT / 'scripts/midpoint_npu_bridge.py'),
             '--runtime-dir', str(self.runtime_dir),
-            '--w2', str(W2_DIR),
+            '--w2', str(W2_DIR), '--variant', self.variant,
             '--warmup', str(self.warmup),
         ]
         env = dict(os.environ)
@@ -178,6 +179,7 @@ class BridgeDaemon:
                 try:
                     m = json.loads(self.manifest_path.read_text())
                     if (m.get('status') == 'ready' and m.get('protocol_version') == 2
+                            and m.get('variant') == self.variant
                             and m.get('supervisor_pid') == self.proc.pid
                             and len(m.get('workers', {})) == 8):
                         return m

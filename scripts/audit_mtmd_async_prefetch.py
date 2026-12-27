@@ -16,11 +16,24 @@ from audit_encoder_lite12_preempt import exact_bootstrap_mean, parse_worker_xrt
 EXPECTED_XRT = {'100': 4, '200': 5, '300': 4, '400': 4, '500': 5, '600': 5, '700': 5, '800': 5}
 
 
-def verify_bridge_dir(bdir: Path):
+def verify_bridge_dir(bdir: Path, *, variant='midpoint'):
     snapshot = bdir / 'ready-snapshot.json'
     m = read(snapshot if snapshot.exists() else bdir / 'manifest.json')
     sd = read(bdir / 'shutdown.json')
-    assert m['status'] == 'ready'
+    assert m['status'] == 'ready' and m.get('variant', 'midpoint') == variant
+    assert set(m['workers']) == set(sd['exits']) == set(EXPECTED_XRT)
+    expected = EXPECTED_XRT
+    if variant == 'pooled':
+        from midpoint_npu_bridge import POOLED_XRT, POOLED_SHA, pooled_reference
+        assert m['w5_sha256'] == POOLED_SHA
+        ref = pooled_reference()
+        assert m['mmproj']['sha256'] == ref['mmproj']
+        for f, worker in m['workers'].items():
+            for k in ('model', 'model_sha256', 'context_sha256'):
+                assert worker[k] == ref['models'][f][k]
+        expected = POOLED_XRT
+    else:
+        assert variant == 'midpoint'
     assert sd['after_context_clean'] is True
     assert all(v == 0 for v in sd['exits'].values()), f'Non-zero worker exit in {bdir}: {sd["exits"]}'
     before = (bdir / 'before.txt').read_text()
@@ -37,8 +50,8 @@ def verify_bridge_dir(bdir: Path):
         assert st['pid'] == pid
         ready_cmds = parse_worker_xrt(ready_p, pid)
         bs_cmds = parse_worker_xrt(bs_p, pid)
-        expected_ready = info['warmup_calls'] * EXPECTED_XRT[f]
-        expected_bs = st['total_calls'] * EXPECTED_XRT[f]
+        expected_ready = info['warmup_calls'] * expected[f]
+        expected_bs = st['total_calls'] * expected[f]
         assert ready_cmds == expected_ready, f'XRT ready cmd mismatch for {f} in {bdir}: {ready_cmds} vs {expected_ready}'
         assert bs_cmds == expected_bs, f'XRT shutdown cmd mismatch for {f} in {bdir}: {bs_cmds} vs {expected_bs}'
         by_shape[f] = bs_cmds

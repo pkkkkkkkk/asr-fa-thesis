@@ -111,7 +111,8 @@ def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_byt
         daemon = None
         if plan['encoder'] == 'npu-sync':
             run_dir = directory or Path(config['paths']['results_dir']) / 'pipeline' / str(time.time_ns())
-            daemon = BridgeDaemon(Path(config['paths']['npu_runtime_root']), run_dir / 'bridge', warmup=1)
+            daemon = BridgeDaemon(Path(config['paths']['npu_runtime_root']), run_dir / 'bridge', warmup=1,
+                                  variant=plan.get('npu_variant', 'midpoint'))
             stack.enter_context(daemon)
             asr_env['MTMD_AUDIO_NPU_MANIFEST'] = str(daemon.manifest_path)
             check_idle(network)
