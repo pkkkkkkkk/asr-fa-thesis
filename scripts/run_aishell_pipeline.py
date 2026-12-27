@@ -60,9 +60,13 @@ def check_device(pid, binary, manifest=None):
     return dict(pid=pid, binary=str(binary), mtmd=str(libs.pop()), manifest=bool(manifest))
 
 
-def block(cfg, directory, mode, batch, repeat_guard, *, pause_s=0, asr_dry=False):
+def block(cfg, directory, mode, batch, repeat_guard, *, pause_s=0, asr_dry=False, npu_variant='midpoint'):
     directory.mkdir()
     plan = plan_for(cfg, 1, mode, repeat_guard, asr_dry)
+    if npu_variant != 'midpoint':
+        if mode != 'npu-sync' or npu_variant != 'pooled':
+            raise ValueError('Unexpected encoder selection')
+        plan['npu_variant'] = npu_variant
     subprocess.run(['free', '-g'], check=True)
     start = time.monotonic()
     with running(cfg, plan, directory) as (asr, pipe, guard, daemon):

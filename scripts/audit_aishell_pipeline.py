@@ -46,7 +46,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def audit_block(path, mode, batch):
+def audit_block(path, mode, batch, *, variant='midpoint'):
     start, finish = read(path/'start.json'), read(path/'finish.json')
     npu = mode == 'npu-sync'
     assert start['plan']['encoder'] == mode and start['plan']['fa_mode'] == 'both'
@@ -82,11 +82,14 @@ def audit_block(path, mode, batch):
                   windows_with_warmup=len(expected), **finish)
     if npu:
         bridge = path/'bridge'
-        info = verify_bridge_dir(bridge)
+        assert start['plan'].get('npu_variant', 'midpoint') == variant
+        info = verify_bridge_dir(bridge, variant=variant)
+        from midpoint_npu_bridge import POOLED_XRT
+        expected_xrt = POOLED_XRT if variant == 'pooled' else EXPECTED_XRT
         ready = read(bridge/'ready-snapshot.json')
         assert ready['protocol_version'] == 2 and read(bridge/'manifest.json')['status'] == 'stopped'
         counts = Counter(map(str, expected))
-        assert info['xrt_cmds_by_shape'] == {k: (counts[k]+1)*v for k,v in EXPECTED_XRT.items()}
+        assert info['xrt_cmds_by_shape'] == {k: (counts[k]+1)*v for k,v in expected_xrt.items()}
         assert info['worker_calls_total'] == len(expected)+8
         assert all(not Path(w['sock']).exists() and not (Path('/dev/shm')/w['shm_v2']).exists()
                    for w in ready['workers'].values())

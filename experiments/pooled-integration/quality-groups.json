@@ -1,0 +1,101 @@
+{
+  "run": "quality-20261227T052813Z",
+  "summary_sha256": "53911bba880837f09f6e7f97104e3f05633f295c7e4d4de9fe9cb8d57c2528d4",
+  "groups": {
+    "all": {
+      "n": 300,
+      "reference_chars": 4964,
+      "gpu": {
+        "edits": 446,
+        "cer_pct": 8.98469,
+        "exact": 173
+      },
+      "midpoint": {
+        "edits": 457,
+        "cer_pct": 9.20629,
+        "exact": 171
+      },
+      "pooled": {
+        "edits": 446,
+        "cer_pct": 8.98469,
+        "exact": 173
+      }
+    },
+    "single": {
+      "n": 222,
+      "reference_chars": 3257,
+      "gpu": {
+        "edits": 204,
+        "cer_pct": 6.26343,
+        "exact": 149
+      },
+      "midpoint": {
+        "edits": 208,
+        "cer_pct": 6.38625,
+        "exact": 148
+      },
+      "pooled": {
+        "edits": 207,
+        "cer_pct": 6.35554,
+        "exact": 148
+      }
+    },
+    "double": {
+      "n": 78,
+      "reference_chars": 1707,
+      "gpu": {
+        "edits": 242,
+        "cer_pct": 14.17692,
+        "exact": 24
+      },
+      "midpoint": {
+        "edits": 249,
+        "cer_pct": 14.58699,
+        "exact": 23
+      },
+      "pooled": {
+        "edits": 239,
+        "cer_pct": 14.00117,
+        "exact": 25
+      }
+    },
+    "previously_capped_either_backend": {
+      "n": 5,
+      "reference_chars": 112,
+      "gpu": {
+        "edits": 44,
+        "cer_pct": 39.28571,
+        "exact": 0
+      },
+      "midpoint": {
+        "edits": 42,
+        "cer_pct": 37.5,
+        "exact": 0
+      },
+      "pooled": {
+        "edits": 42,
+        "cer_pct": 37.5,
+        "exact": 0
+      }
+    },
+    "remaining": {
+      "n": 295,
+      "reference_chars": 4852,
+      "gpu": {
+        "edits": 402,
+        "cer_pct": 8.28524,
+        "exact": 173
+      },
+      "midpoint": {
+        "edits": 415,
+        "cer_pct": 8.55317,
+        "exact": 171
+      },
+      "pooled": {
+        "edits": 404,
+        "cer_pct": 8.32646,
+        "exact": 173
+      }
+    }
+  }
+}
