@@ -46,21 +46,33 @@ def setup():
     return meta, {r['sample_id']: r for r in selected}
 
 
-def run(folder):
+def run(folder, pooled_controls=None):
     if not __debug__:
         raise RuntimeError('Requires assertions')
     os.umask(0o077)
     meta, rows = setup()
-    print('Verified inputs, 14 blocks, 560 formal requests', flush=True)
+    if pooled_controls:
+        from pooled_controls import Controls
+        meta['blocks'] = runner.pooled_setup(meta['blocks'], meta['sha256'])
+        controls = Controls(pooled_controls, meta['sha256'])
+        meta['reused_stage2'] = controls.root.name
+        assert len(meta['blocks']) == 12
+    print('Verified inputs', len(meta['blocks']), 'blocks including references', flush=True)
     if folder is None:
         return
     assert folder.resolve().parent == OUT.resolve()
     runner.check_idle(meta['config']['network'])
     folder.mkdir(exist_ok=False)
+    if pooled_controls:
+        for spec in meta['blocks']:
+            if spec['mode'] == 'control':
+                controls.link(folder, spec)
     durable(folder/'setup.json', meta)
     refs = load_reference_texts()
     for spec in meta['blocks']:
         cfg = load_config(ROOT/'configs/llama-fa.json')
+        if pooled_controls and spec['mode'] == 'control':
+            continue
         block = folder/spec['block_id']
         os.environ.pop('ASR_DECODE_TRACE', None)
         if spec['mode'] == 'trace':
@@ -76,7 +88,10 @@ def run(folder):
             assert sum(x.startswith('I ') for x in lines) == len(records)+len(runner.WARM)
             assert sum(x.startswith('Y ') for x in lines) > 0
         print('AUDIT OK', block.name, flush=True)
-        time.sleep(3)
+        if pooled_controls:
+            from run_prefill_schedule import flush_block
+            flush_block(block)
+        time.sleep(9 if pooled_controls else 3)
     for p, h in meta['sha256'].items():
         assert sha(Path(p)) == h
     print('COMPLETE', flush=True)
@@ -85,5 +100,6 @@ def run(folder):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', help='new directory name within results/decode-probe (default dry run)')
+    parser.add_argument('--pooled-controls', type=Path, help='audited pooled Stage 2 directory')
     args = parser.parse_args()
-    run(OUT/args.run if args.run else None)
+    run(OUT/args.run if args.run else None, args.pooled_controls)

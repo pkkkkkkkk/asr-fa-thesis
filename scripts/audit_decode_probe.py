@@ -286,7 +286,14 @@ def summarize(directory, micro, partial=False):
         matrix_mib=matrix_mib(Path(meta['config']['paths']['asr_model'])),
     )
     if not partial:
-        assert (result['blocks'], result['requests'], len(groups)) == (14, 560, 7)
+        if 'reused_stage2' in meta:
+            assert all(s['npu_variant'] == 'pooled' for s in meta['blocks'])
+            assert (result['blocks'], result['requests'], len(groups)) == (12, 480, 6)
+            assert sum((directory/s['block_id']).is_symlink() for s in meta['blocks']) == 4
+            result.update(npu_variant='pooled', new_requests=320, reused_requests=160,
+                          reused_stage2=meta['reused_stage2'])
+        else:
+            assert (result['blocks'], result['requests'], len(groups)) == (14, 560, 7)
     for key, records in groups.items():
         ev = blocks[key]
         if not partial:
