@@ -109,6 +109,15 @@ def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_byt
         if plan['repeat_guard']:
             asr_env['LLAMA_ASR_REPEAT_GUARD'] = '1'
         daemon = None
+        fixed_lib = None
+        if plan.get('npu_variant') == 'pooled':
+            from build_pooled_kv import fixed_server
+            from run_encoder_real_profile import sha
+            if plan['encoder'] != 'npu-sync' or '--no-cache-prompt' not in plan['asr_command']:
+                raise ExperimentError('Pooled KV cleanup requires uncached NPU ASR')
+            fixed_lib = fixed_server().parent/'libllama.so.0'
+            asr_env['LD_LIBRARY_PATH'] = str(fixed_lib.parent)+':'+asr_env['LD_LIBRARY_PATH']
+            plan['pooled_kv_sha256'] = sha(fixed_lib)
         if plan['encoder'] == 'npu-sync':
             run_dir = directory or Path(config['paths']['results_dir']) / 'pipeline' / str(time.time_ns())
             daemon = BridgeDaemon(Path(config['paths']['npu_runtime_root']), run_dir / 'bridge', warmup=1,
@@ -131,6 +140,12 @@ def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_byt
             rss_limit_bytes=rss_limit_bytes, interval_s=guard_interval_s,
         ))
         wait_ready(plan['asr_url'], upstream, guard)
+        if fixed_lib is not None:
+            libs = {Path(line.split()[-1]).resolve()
+                    for line in Path(f'/proc/{upstream.proc.pid}/maps').read_text().splitlines()
+                    if '/libllama.so.' in line}
+            if libs != {fixed_lib.resolve()}:
+                raise ExperimentError('Pooled ASR loaded the wrong KV library')
         with urllib.request.urlopen(plan['asr_url'] + '/props', timeout=5) as response:
             props = json.load(response)
         expected_slots = plan.get('slots', 1)

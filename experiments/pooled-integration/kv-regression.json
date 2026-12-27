@@ -1,0 +1,262 @@
+{
+  "build": {
+    "source": "2859951e84d70f23164e59d783ee5fde3b13e38b06bbd480b4aa0a89f7d41f61",
+    "generated": "e1e07115931e826a7b169cafd20f8930997aa0bf24a298f59c42ae264ea36802",
+    "builder": "576b948d9d5c2decf3e21562501318019b9dda2d2b206f95fa1afa002afc35ae",
+    "original": "5507f84ea5626570519ab70b7a0acad21a5b9d8301b83bc1c50213215cd70c1b",
+    "fixed": "d52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5",
+    "server": "3eeced5e4e4cfec6b7555c2ffbf186486c2e70186bdc5a1d25bc27ccabfb2e40",
+    "server_impl": "7d6ffa0be8f765a457eccd8184981f21861ddb816c3d62106368d556a67bd5a3",
+    "mtmd": "52171a78380becb59a13323dd26338c4f770ab1241307124e18235d91425b6b8"
+  },
+  "prior": "cold-20261227T055008Z",
+  "isolation": "cold-20261227T055158Z",
+  "fixed": "cold-20261227T055420Z",
+  "synthetic": {
+    "trace": {
+      "texts": [
+        "One.",
+        "Mm.",
+        "Mm."
+      ],
+      "predicted": [
+        6,
+        7,
+        7
+      ],
+      "fourth_top_two": [
+        "3966 28.2767143 44 28.2155247 0",
+        "44 28.2543716 3966 28.2274933 0",
+        "44 28.2917366 3966 28.2610397 0"
+      ],
+      "all_top_two_equal": false
+    },
+    "guard_dry": {
+      "texts": [
+        "One.",
+        "Mm.",
+        "Mm."
+      ],
+      "predicted": [
+        6,
+        7,
+        7
+      ]
+    },
+    "warmup": {
+      "texts": [
+        "One.",
+        "Mm.",
+        "Mm."
+      ],
+      "predicted": [
+        6,
+        7,
+        7
+      ]
+    },
+    "no_flash": {
+      "texts": [
+        "One.",
+        "One.",
+        "One."
+      ],
+      "predicted": [
+        6,
+        6,
+        6
+      ]
+    },
+    "no_reuse": {
+      "texts": [
+        "One.",
+        "Mm.",
+        "Mm."
+      ],
+      "predicted": [
+        6,
+        7,
+        7
+      ]
+    },
+    "zero_kv": {
+      "texts": [
+        "One.",
+        "One.",
+        "One."
+      ],
+      "predicted": [
+        6,
+        6,
+        6
+      ],
+      "fourth_top_two": [
+        "3966 28.2767143 44 28.2155247 0",
+        "3966 28.2767143 44 28.2155247 0",
+        "3966 28.2767143 44 28.2155247 0"
+      ],
+      "all_top_two_equal": true
+    },
+    "flash_off_trace": {
+      "texts": [
+        "One.",
+        "One.",
+        "One."
+      ],
+      "predicted": [
+        6,
+        6,
+        6
+      ],
+      "fourth_top_two": [
+        "3966 28.2844429 44 28.2361984 0",
+        "3966 28.283535 44 28.2680855 0",
+        "3966 28.283535 44 28.2680855 0"
+      ],
+      "all_top_two_equal": false
+    },
+    "vk_f32": {
+      "texts": [
+        "One.",
+        "One.",
+        "One."
+      ],
+      "predicted": [
+        6,
+        6,
+        6
+      ],
+      "fourth_top_two": [
+        "3966 28.2123451 44 28.1923141 0",
+        "3966 28.2089024 44 28.1939468 0",
+        "3966 28.2089024 44 28.1939468 0"
+      ],
+      "all_top_two_equal": false
+    },
+    "fixed": {
+      "texts": [
+        "One.",
+        "One.",
+        "One."
+      ],
+      "predicted": [
+        6,
+        6,
+        6
+      ],
+      "fourth_top_two": [
+        "3966 28.2767143 44 28.2155247 0",
+        "3966 28.2767143 44 28.2155247 0",
+        "3966 28.2767143 44 28.2155247 0"
+      ],
+      "all_top_two_equal": true
+    }
+  },
+  "speech": {
+    "selection": "First dev utterance per speaker in the frozen shuffled order",
+    "before": {
+      "n": 20,
+      "chars": 323,
+      "errors": [
+        43,
+        44,
+        44
+      ],
+      "cer": [
+        13.3127,
+        13.6223,
+        13.6223
+      ],
+      "single": 12,
+      "raw_equal": 19,
+      "text_equal": 19,
+      "normalized_equal": 19,
+      "warm_equal": 20,
+      "encoder_equal": 20
+    },
+    "after": {
+      "n": 20,
+      "chars": 323,
+      "errors": [
+        43,
+        43,
+        43
+      ],
+      "cer": [
+        13.3127,
+        13.3127,
+        13.3127
+      ],
+      "single": 12,
+      "raw_equal": 20,
+      "text_equal": 20,
+      "normalized_equal": 20,
+      "warm_equal": 20,
+      "encoder_equal": 20
+    },
+    "all_fixed_match_cold": true,
+    "fixed_exact": 10,
+    "same_normalized_historical_subset": 20,
+    "historical_subset_edits": 43
+  },
+  "p5": {
+    "run": "p5kv-20261227T055544Z",
+    "status": "passed",
+    "sync_requests": 25,
+    "windows": 41,
+    "prefetch_hits": 0,
+    "async_hits": 2,
+    "repeats": [
+      true,
+      true
+    ],
+    "kv_clears": 24,
+    "bridge": {
+      "startup_s": 11.716,
+      "xrt_cmds_by_shape": {
+        "100": 24,
+        "200": 24,
+        "300": 9,
+        "400": 9,
+        "500": 12,
+        "600": 12,
+        "700": 12,
+        "800": 88
+      },
+      "xrt_cmds_total": 190,
+      "worker_calls_total": 51,
+      "after_clean": true
+    }
+  },
+  "pipeline": {
+    "run": "pipeline-kv-20261227T055616Z",
+    "formal": 3,
+    "warmup": 2,
+    "kv_clears": 4,
+    "repeat_text_and_fa_equal": true,
+    "affected_edits": [
+      0,
+      0
+    ],
+    "bridge": {
+      "startup_s": 11.887,
+      "xrt_cmds_by_shape": {
+        "100": 12,
+        "200": 4,
+        "300": 3,
+        "400": 3,
+        "500": 8,
+        "600": 4,
+        "700": 8,
+        "800": 20
+      },
+      "xrt_cmds_total": 62,
+      "worker_calls_total": 17,
+      "after_clean": true
+    },
+    "exits": [
+      0,
+      0
+    ]
+  }
+}

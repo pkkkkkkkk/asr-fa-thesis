@@ -104,6 +104,10 @@ def serve(binary, port, d, mode, lengths, manifest=None):
             libs = {Path(line.split()[-1]).resolve() for line in Path(f'/proc/{proc.pid}/maps').read_text().splitlines()
                     if '/libmtmd.so' in line or '/libllama-server-impl.so' in line}
             assert libs == {(binary.parent/name).resolve() for name in ('libmtmd.so.0','libllama-server-impl.so')}
+            if binary.parent != BUILD_DIR/'bin' and (binary.parent/'libllama.so.0').is_file():
+                mapped = {Path(line.split()[-1]).resolve() for line in Path(f'/proc/{proc.pid}/maps').read_text().splitlines()
+                          if '/libllama.so.' in line}
+                assert mapped == {(binary.parent/'libllama.so.0').resolve()}
             for n in lengths:
                 audio(wav,n)
                 response,_ = http_transcribe(port,wav)
@@ -193,6 +197,12 @@ def main():
     os.umask(0o077)
     d = args.directory.resolve()
     binary = args.binary.resolve()
+    if args.variant == 'pooled':
+        from build_pooled_kv import fixed_server
+        fixed = fixed_server()
+        if binary not in (fixed, BUILD_DIR/'bin/llama-server'):
+            parser.error('Use the thesis server or its isolated pooled build')
+        binary = fixed
     if args.child:
         if args.child=='fault':
             data = fault_check(binary,args.port,d,default_sync=True)
@@ -216,7 +226,7 @@ def main():
                       binaries={name:sha(binary.parent/name) for name in ('llama-server','libmtmd.so.0','libllama-server-impl.so')},
                       sources={p.name:sha(p) for p in [Path(__file__),ROOT/'scripts/check_mtmd_failures.py']})
         if args.variant == 'pooled':
-            result.update(variant='pooled', scope='Pooled HTTP routing only. GPU and mock faults excluded.')
+            result.update(variant='pooled', kv_sha256=sha(binary.parent/'libllama.so.0'), scope='Pooled HTTP routing only. GPU and mock faults excluded.')
         for phase in (('live',) if args.variant == 'pooled' else ('fault','live')):
             folder = d/phase
             folder.mkdir()
