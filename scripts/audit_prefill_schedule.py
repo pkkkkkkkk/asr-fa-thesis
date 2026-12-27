@@ -58,7 +58,10 @@ def summarize(folder, partial=False):
     rows, digest = load_verified_manifest()
     assert digest == meta['manifest_sha256'] and cfg == meta['config']
     assert select_stratified_40(rows) == meta['selected_samples']
-    assert meta['blocks'] == schedule(meta['selected_samples'])
+    expected = schedule(meta['selected_samples'])
+    if meta['blocks'][0].get('npu_variant') == 'pooled':
+        expected = [dict(s, npu_variant='pooled') for s in expected]
+    assert meta['blocks'] == expected
     for file, digest in meta['sha256'].items():
         assert sha(Path(file)) == digest, file
     refs = load_reference_texts()
@@ -193,6 +196,7 @@ def summarize(folder, partial=False):
     if not partial:
         assert result['blocks'] == 18 and result['formal'] == 720 and len(groups) == 9
         assert all(f'C4_{m}' in result['conditions'] for m in MODES)
+    result['npu_variant'] = expected[0].get('npu_variant', 'midpoint')
     return rounded(result)
 
 

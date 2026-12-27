@@ -127,7 +127,7 @@ def flush_block(path):
             os.close(fd)
 
 
-def study(cfg, folder, gate=False):
+def study(cfg, folder, gate=False, pooled=False):
     raw, digest = runner.load_verified_manifest()
     selected = runner.select_stratified_40(raw)
     rows = {r['sample_id']: r for r in selected}
@@ -145,6 +145,8 @@ def study(cfg, folder, gate=False):
     hashes = runner.collect_asset_hashes(cfg)
     for p in (Path(__file__), Path(runner.__file__), BIN / 'build.json', BIN / SOURCE.name):
         hashes[str(p)] = sha(p)
+    if pooled:
+        specs = runner.pooled_setup(specs, hashes)
     meta = dict(
         config=cfg,
         manifest_sha256=digest,
@@ -179,7 +181,7 @@ def study(cfg, folder, gate=False):
             len(trace['join_ms']),
             flush=True,
         )
-        time.sleep(3)
+        time.sleep(9 if pooled else 3)
     for p, h in hashes.items():
         assert sha(Path(p)) == h
     print('COMPLETE', flush=True)
@@ -193,12 +195,15 @@ def main():
     group.add_argument('--run', help='new study directory name (default dry-run)')
     group.add_argument('--gate', help='8-sample C=1 overlap smoke in a new directory')
     group.add_argument('--serve', choices=MODES, help='foreground thesis server, 4 slots, NPU + GPU FA')
+    parser.add_argument('--pooled', action='store_true')
     args = parser.parse_args()
+    if args.pooled and not (args.run or args.gate):
+        parser.error('--pooled requires --run or --gate')
     os.umask(0o077)
     cfg = get_config()
     if not args.serve:
         name = args.run or args.gate
-        study(cfg, OUT / name if name else None, gate=bool(args.gate))
+        study(cfg, OUT / name if name else None, gate=bool(args.gate), pooled=args.pooled)
         return
     os.environ['THESIS_ASR_SCHEDULE'] = args.serve
     os.environ.pop('THESIS_SCHEDULE_TRACE', None)
