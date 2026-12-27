@@ -208,17 +208,19 @@ def check_asr_and_pipeline_logs(block_dir, block_spec, all_expected_windows):
     }
 
 
-def verify_npu_bridge_xrt(bridge_dir, all_expected_windows, startup_warmups_per_shape=1):
+def verify_npu_bridge_xrt(bridge_dir, all_expected_windows, startup_warmups_per_shape=1, *, variant='midpoint'):
     """Verify both cumulative (n_s + warmup)*EXPECTED_XRT[s] and post-ready delta n_s*EXPECTED_XRT[s]."""
-    info = verify_bridge_dir(bridge_dir)
+    from midpoint_npu_bridge import POOLED_XRT
+    expected = POOLED_XRT if variant == 'pooled' else EXPECTED_XRT
+    info = verify_bridge_dir(bridge_dir, variant=variant)
     ready_snap = read_json(bridge_dir / 'ready-snapshot.json')
     manifest_after = read_json(bridge_dir / 'manifest.json')
     assert ready_snap['protocol_version'] == 2
     assert manifest_after['status'] == 'stopped'
 
     counts = Counter(str(w) for w in all_expected_windows)
-    expected_cum = {k: (counts[k] + startup_warmups_per_shape) * v for k, v in EXPECTED_XRT.items()}
-    expected_delta = {k: counts[k] * v for k, v in EXPECTED_XRT.items()}
+    expected_cum = {k: (counts[k] + startup_warmups_per_shape) * v for k, v in expected.items()}
+    expected_delta = {k: counts[k] * v for k, v in expected.items()}
     assert info['xrt_cmds_by_shape'] == expected_cum, (
         f'Cumulative XRT mismatch: {info["xrt_cmds_by_shape"]} vs {expected_cum}'
     )
@@ -231,7 +233,7 @@ def verify_npu_bridge_xrt(bridge_dir, all_expected_windows, startup_warmups_per_
         pid = worker_info['pid']
         ready_cmds = parse_worker_xrt(ready_txt, pid)
         bs_cmds = parse_worker_xrt(bs_txt, pid)
-        assert ready_cmds == startup_warmups_per_shape * EXPECTED_XRT[shape_key]
+        assert ready_cmds == startup_warmups_per_shape * expected[shape_key]
         delta_by_shape[shape_key] = bs_cmds - ready_cmds
     assert delta_by_shape == expected_delta, (
         f'Post-ready delta XRT mismatch: {delta_by_shape} vs {expected_delta}'
@@ -529,7 +531,16 @@ def audit_block(block_dir, block_spec, setup_info, *, verify_assets=True, data_d
     log_info = check_asr_and_pipeline_logs(block_dir, block_spec, all_expected_windows)
     bridge_info = None
     if is_npu:
-        bridge_info = verify_npu_bridge_xrt(block_dir / 'bridge', all_expected_windows, startup_warmups_per_shape=1)
+        variant = block_spec.get('npu_variant', 'midpoint')
+        assert plan.get('npu_variant', 'midpoint') == variant
+        if variant == 'pooled':
+            assert plan['pooled_kv_sha256'] == 'd52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5'
+            assert '--no-kv-unified' in plan['asr_command'] and '--no-cache-prompt' in plan['asr_command']
+            clears = re.findall(r'\[asr-kv\] cleared stream (\d+) through (\d+) rows', (block_dir/'asr.log').read_text(errors='replace'))
+            assert len(calls) - plan['slots'] <= len(clears) < len(calls), (len(calls), len(clears))
+            assert all(int(s) < plan['slots'] and 0 < int(n) <= expected_slot_ctx for s,n in clears)
+            log_info['kv_clears_by_stream'] = dict(Counter(s for s,n in clears))
+        bridge_info = verify_npu_bridge_xrt(block_dir / 'bridge', all_expected_windows, variant=variant)
 
     evidence = {
         'block_id': block_spec['block_id'],
@@ -867,11 +878,27 @@ def stage1_decomposition(by_cond):
     }
 
 
+def pooled_stage1(by_cond):
+    contrasts = {}
+    for name, left, right in [('overlap_minus_serial', 'R1', 'R1-serial'),
+                              ('fa_cpu_minus_default', 'R1-fa-cpu-enc', 'R1')]:
+        a, b = [{(r['sample_id'], r['round']): r for r in by_cond['npu-sync', key]}
+                for key in (left, right)]
+        assert a.keys() == b.keys() and len(a) == 80
+        contrasts[name] = {
+            m: bootstrap_ci(list(a.values()), lambda r: r['times'][m] -
+                            b[r['sample_id'], r['round']]['times'][m])
+            for m in ('asr_branch_ms', 'audio_encode_ms', 'text_prefill_wall_ms',
+                      'predicted_ms', 'client_wall_ms')}
+    return contrasts
+
+
 def stage2_analysis(by_cond, conditions_summary=None, stage1_summary=None):
     """Compute same-4-slot delta_queue_ms, cross-concurrency consistency, and optional Stage1 C=1 anchor."""
     delta_queue = {}
     cross_conc_consistency = {}
-    for enc in ('gpu', 'npu-sync'):
+    encoders = sorted({e for e, path, c in by_cond})
+    for enc in encoders:
         for path_mode in ('R0', 'R1'):
             c1 = by_cond[(enc, path_mode, 1)]
             c1_map = {(r['sample_id'], r['round']): r for r in c1}
@@ -891,7 +918,7 @@ def stage2_analysis(by_cond, conditions_summary=None, stage1_summary=None):
     if stage1_summary is not None and stage1_summary.get('stage') == 'stage1':
         anchor = {}
         s1_conds = stage1_summary['conditions']
-        for enc in ('gpu', 'npu-sync'):
+        for enc in encoders:
             for path_mode in ('R0', 'R1'):
                 s1_key = f'{enc}__{path_mode}__C1'
                 s2_recs = by_cond[(enc, path_mode, 1)]
@@ -1107,7 +1134,13 @@ def audit_run(run_dir, *, publish_dir=None, stage1_summary_path=None, verify_ass
         'blocks': block_evidences,
     }
 
-    if stage == 'stage1':
+    if setup_info['blocks'][0].get('npu_variant') == 'pooled':
+        assert all(s.get('npu_variant') == 'pooled' for s in setup_info['blocks'])
+        report['npu_variant'] = 'pooled'
+        report['kv_sha256'] = 'd52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5'
+    if stage == 'stage1' and report.get('npu_variant') == 'pooled':
+        report['pooled_contrasts'] = pooled_stage1(by_stage1_key)
+    elif stage == 'stage1':
         report['stage1_attribution'] = stage1_decomposition(by_stage1_key)
     elif stage == 'gate0':
         report['gate0_verdict'] = gate0_verdict(by_stage2_key, block_evidences, setup_info['slots'])

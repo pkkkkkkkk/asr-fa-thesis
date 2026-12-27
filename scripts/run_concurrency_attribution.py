@@ -408,6 +408,14 @@ def should_skip_resumed_block(block_dir, block_spec, setup_info, *, verify_asset
     return True
 
 
+def pooled_setup(specs, hashes):
+    from build_pooled_kv import fixed_server
+    lib = fixed_server().parent / 'libllama.so.0'
+    hashes[str(lib)] = sha(lib)
+    assert hashes[str(lib)] == 'd52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5'
+    return [dict(s, npu_variant='pooled') for s in specs if s['encoder'] == 'npu-sync']
+
+
 def run_block(cfg, block_dir, spec, row_by_id, setup_info, *,
               data_dir=DATA, warm_paths=WARM, guard_interval_s=GUARD_INTERVAL_S,
               rss_limit_bytes=RSS_LIMIT_BYTES):
@@ -425,7 +433,10 @@ def run_block(cfg, block_dir, spec, row_by_id, setup_info, *,
         fa_lock_policy=spec.get('fa_lock_policy', 'plain'),
         allow_multislot_npu=(spec['slots'] != 1),
     )
-    subprocess.run(['free', '-g'], check=False)
+    if spec.get('npu_variant') == 'pooled':
+        assert repeat_guard and asr_dry and spec['encoder'] == 'npu-sync'
+        plan['npu_variant'] = 'pooled'
+    subprocess.run(['free', '-g'], check=True)
     t_block_start = time.monotonic()
     started_at = datetime.now(timezone.utc).isoformat()
     is_r0 = spec['path_mode'] == 'R0'
@@ -667,11 +678,14 @@ def main():
                         help='Slot count for --stage gate0 (default: 4)')
     parser.add_argument('--cooldown-s', type=float, default=DEFAULT_COOLDOWN_S,
                         help='Inter-block cooldown seconds outside measurement (default: 3.0)')
+    parser.add_argument('--pooled', action='store_true', help='Pooled-only with isolated per-stream KV cleanup')
     parser.add_argument('--dry-run', action='store_true',
                         help='Print frozen plan and dataset stratification summary without starting any models')
     add_repetition_options(parser, default=True)
     args = parser.parse_args()
 
+    if args.pooled and (args.dry_run or not args.repeat_guard or not args.asr_dry):
+        parser.error('Pooled execution requires DRY and repeat guard')
     if args.run_dir and args.resume:
         parser.error('Use either --run-dir or --resume, not both')
     if args.cooldown_s < 0:
@@ -727,6 +741,8 @@ def main():
     row_by_id = {r['sample_id']: r for r in selected}
     specs = build_stage_plan(args.stage, selected, gate0_slots=args.slots)
     current_hashes = collect_asset_hashes(cfg, DATA, WARM)
+    if args.pooled:
+        specs = pooled_setup(specs, current_hashes)
 
     if args.resume:
         run_dir = args.resume.resolve()
@@ -801,6 +817,10 @@ def main():
             guard_interval_s=GUARD_INTERVAL_S,
             rss_limit_bytes=RSS_LIMIT_BYTES,
         )
+        if args.pooled:
+            from audit_concurrency_attribution import audit_block, load_reference_texts
+            audit_block(block_dir, spec, setup_info, verify_assets=False, ref_texts=load_reference_texts())
+            print('AUDIT OK', block_dir.name, flush=True)
         if args.cooldown_s > 0 and idx + 1 < len(specs):
             time.sleep(args.cooldown_s)
 

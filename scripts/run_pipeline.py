@@ -116,7 +116,10 @@ def running(config, plan, directory=None, *, guard_interval_s=1.0, rss_limit_byt
             if plan['encoder'] != 'npu-sync' or '--no-cache-prompt' not in plan['asr_command']:
                 raise ExperimentError('Pooled KV cleanup requires uncached NPU ASR')
             fixed_lib = fixed_server().parent/'libllama.so.0'
-            asr_env['LD_LIBRARY_PATH'] = str(fixed_lib.parent)+':'+asr_env['LD_LIBRARY_PATH']
+            # Keep the selected trace/scheduling implementation ahead of the
+            # stock server libraries. Only the KV library is interposed.
+            asr_env['LD_PRELOAD'] = str(fixed_lib)
+            plan['asr_command'].append('--no-kv-unified')
             plan['pooled_kv_sha256'] = sha(fixed_lib)
         if plan['encoder'] == 'npu-sync':
             run_dir = directory or Path(config['paths']['results_dir']) / 'pipeline' / str(time.time_ns())
