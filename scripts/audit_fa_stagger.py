@@ -85,7 +85,7 @@ def audit(folder, partial=False):
     raw, digest = runner.load_verified_manifest()
     selected = runner.select_stratified_40(raw)
     refs = load_reference_texts()
-    best = None
+    best = source = None
     groups = defaultdict(list)
     checked = {}
     counts = Counter()
@@ -97,7 +97,13 @@ def audit(folder, partial=False):
         assert meta['selected_samples'] == selected and meta['manifest_sha256'] == digest
         assert meta['repeat_guard'] and meta['asr_dry']
         assert meta['config'] == config('0') and meta['original_config'] == config('original')
-        assert meta['best'] == best and meta['blocks'] == plan(selected, stage, best)
+        expected = plan(selected, stage, best)
+        if 'reused_stage2' in meta:
+            expected = [dict(s, npu_variant='pooled') for s in expected]
+        if stage == 'gate':
+            source = meta.get('reused_stage2')
+        assert meta.get('reused_stage2') == source
+        assert meta['best'] == best and meta['blocks'] == expected
         assert str(BIN/'build.json') in meta['sha256']
         for p, h in meta['sha256'].items():
             if p not in checked:
@@ -113,6 +119,11 @@ def audit(folder, partial=False):
                 counts['gate_requests'] = len(rows)
                 continue
             assert len(rows) == 40 and e['resources']['gpu_busy_percent']['samples'] > 0
+            if block.is_symlink():
+                assert source and spec['policy'] == 'original'
+                counts['reused_formal'] += len(rows)
+            else:
+                counts['new_formal'] += len(rows)
             counts['blocks'] += 1
             counts['formal'] += len(rows)
             counts['warmups'] += len(meta['warmup_files'])
@@ -125,6 +136,8 @@ def audit(folder, partial=False):
     if not partial:
         assert counts['blocks'] == 36 and counts['formal'] == 1440 and len(groups) == 18
         assert all(len(v) == 2 for v in groups.values())
+        if source:
+            assert counts['new_formal'] == 1280 and counts['reused_formal'] == 160
     conditions = {f'C{c}_{m}': describe(blocks) for (c, m), blocks in groups.items()}
     comparisons = {}
     for (c, mode), blocks in groups.items():
@@ -134,7 +147,7 @@ def audit(folder, partial=False):
         before, after = [[r for rs, _ in groups[c, m] for r in rs] for m in (a, b)]
         comparisons[f'C{c}_{b}_vs_{a}'] = contrast(
             before, after, conditions[f'C{c}_{a}'], conditions[f'C{c}_{b}'])
-    return rounded(dict(run=folder.name, complete=not partial, counts=dict(counts), slots=4,
+    return rounded(dict(run=folder.name, reused_stage2=source, complete=not partial, counts=dict(counts), slots=4,
                         manifest_sha256=digest, selection_seed=runner.SAMPLE_SEED,
                         recordings=len(selected), speakers=len({s['speaker_id'] for s in selected}),
                         best_fixed_ms=int(best) if best else None, bootstrap_draws=10000,

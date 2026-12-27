@@ -118,7 +118,13 @@ def timeline(path, mode, records):
 def verify(path, spec, meta, refs):
     rows, ev = audit_block(path, spec, meta, verify_assets=False, ref_texts=refs)
     start = json.loads((path/'start.json').read_text())
-    assert start['block_spec'] == spec
+    if spec['policy'] == 'original' and 'reused_stage2' in meta:
+        assert path.is_symlink() and path.resolve().parent.name == meta['reused_stage2']
+        assert start['block_spec']['stage'] == 'stage2'
+        for k in ('npu_variant', 'concurrency', 'round', 'sample_ids', 'path_mode', 'fa_lock_policy'):
+            assert start['block_spec'][k] == spec[k]
+    else:
+        assert start['block_spec'] == spec
     cfg = config(spec['policy'])
     for device, name in zip(start['devices'], ('asr_binary', 'fa_binary')):
         assert device['binary'] == cfg['paths'][name]
@@ -132,7 +138,7 @@ def verify(path, spec, meta, refs):
     return rows, ev
 
 
-def study(folder, stage, best=None):
+def study(folder, stage, best=None, pooled_controls=None):
     raw, digest = runner.load_verified_manifest()
     selected = runner.select_stratified_40(raw)
     by_id = {r['sample_id']: r for r in selected}
@@ -142,6 +148,10 @@ def study(folder, stage, best=None):
     hashes.update(json.loads((BIN/'build.json').read_text()))
     for p in (Path(__file__), BIN/'build.json', Path(runner.__file__)):
         hashes[str(p)] = sha(p)
+    if pooled_controls:
+        from pooled_controls import Controls
+        specs = runner.pooled_setup(specs, hashes)
+        controls = Controls(pooled_controls, hashes)
     for p, h in hashes.items():
         assert sha(Path(p)) == h, p
     meta = dict(config=config('0'), original_config=config('original'),
@@ -153,12 +163,19 @@ def study(folder, stage, best=None):
     if folder is None:
         return
     folder.mkdir(exist_ok=False)
+    if pooled_controls:
+        meta['reused_stage2'] = controls.root.name
+        for spec in specs:
+            if spec['policy'] == 'original':
+                controls.link(folder, spec)
     durable(folder/'setup.json', meta)
     flush_block(folder)
     clients = defaultdict(list)
     for spec in specs:
         path = folder/spec['block_id']
         mode = spec['policy']
+        if pooled_controls and mode == 'original':
+            continue
         cfg = config(mode)
         subprocess.run(['free', '-g'], check=True)
         check_idle(cfg['network'])
@@ -172,7 +189,7 @@ def study(folder, stage, best=None):
         rows, ev = verify(path, spec, meta, refs)
         clients[mode].extend(r['times']['client_wall_ms'] for r in rows)
         print('AUDIT OK', path.name, len(rows), flush=True)
-        time.sleep(3)
+        time.sleep(9 if pooled_controls else 3)
     if stage == 'screen':
         return min(FIXED, key=lambda m: statistics.mean(clients[m]))
 
@@ -183,6 +200,7 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', help='new results directory name, omit for offline preflight')
+    parser.add_argument('--pooled-controls', type=Path, help='audited pooled Stage 2 directory')
     args = parser.parse_args()
     folder = None
     if args.run:
@@ -190,7 +208,7 @@ def main():
         assert folder.resolve().parent == OUT.resolve()
         folder.mkdir(exist_ok=False)
     def stage(name, best=None):
-        return study(folder/name if folder else None, name, best)
+        return study(folder/name if folder else None, name, best, args.pooled_controls)
     stage('gate')
     best = stage('screen')
     stage('multi', best or FIXED[0])
