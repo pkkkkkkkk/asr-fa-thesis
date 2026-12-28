@@ -1,11 +1,44 @@
 """Paired thesis metrics. No transcript, utterance ID or per-request log in the report."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
+import re
 import random
 from statistics import mean
 from audit_concurrency_attribution import norm_text, summarize_condition, describe_metric
 from prepare_aishell_final import SEED, require
 from run_placement_ab import percentile
+
+
+KV_SHA = 'd52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5'
+
+
+def audit_runtime(directory, spec, start, ev, warmups):
+    # The shared block auditor verifies the NPU W5 digest, shape-specific XRT
+    # counts, and KV clears. Apply the same KV evidence check to CPU and GPU.
+    npu = spec['encoder'] == 'npu-sync'
+    variant = 'pooled' if npu else None
+    plan = start['plan']
+    require(spec['npu_variant'] == plan.get('npu_variant') == variant, 'wrong audio backend')
+    require(start['devices'][0]['binary'] == plan['asr_command'][0], 'wrong ASR executable')
+    require(start['devices'][1]['binary'] == plan['fa_binary'], 'wrong FA executable')
+    require((ev['bridge'] is not None) == npu, 'unexpected bridge evidence')
+    ev['npu_variant'] = variant
+    log = (directory / 'asr.log').read_text(errors='replace')
+    require(re.search(r'llama_context: kv_unified\s*=\s*false\b', log), 'unified KV cache')
+    require('Flash Attention was auto, set to enabled' in log or
+            re.search(r'llama_context: flash_attn\s*=\s*enabled\b', log), 'Flash Attention inactive')
+    if npu:
+        require(plan['pooled_kv_sha256'] == KV_SHA, 'wrong NPU ASR KV library')
+        counts = ev['logs']['kv_clears_by_stream']
+    else:
+        require(not (directory / 'bridge').exists(), 'bridge on reference backend')
+        clears = re.findall(r'\[asr-kv\] cleared stream (\d+) through (\d+) rows', log)
+        require(all(int(s) < spec['slots'] and 0 < int(n) <= plan['context_per_slot']
+                    for s, n in clears), 'invalid KV clear range')
+        counts = dict(Counter(s for s, _ in clears))
+        ev['logs']['kv_clears_by_stream'] = counts
+    calls = spec['expected_requests'] + warmups
+    require(calls - spec['slots'] <= sum(counts.values()) < calls, 'wrong KV clear count')
 
 
 def errors(ref, hyp):
@@ -119,7 +152,11 @@ def summarize(stage, groups, evidence, refs):
             'incomplete condition',
         )
         blocks = evidence[c, backend]
+        variant = 'pooled' if backend == 'npu-sync' else None
+        require(all(b['npu_variant'] == variant for b in blocks), 'mixed NPU variants')
         info = summarize_condition(records, blocks)
+        info['npu_variant'] = variant
+        info['kv_clears'] = sum(sum(b['logs']['kv_clears_by_stream'].values()) for b in blocks)
         info['blocks'] = len(blocks)
         info['rounds'] = rounds
         # Reused summarizer labels its per-block arrays as per-round.

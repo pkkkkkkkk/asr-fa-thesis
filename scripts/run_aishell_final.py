@@ -11,12 +11,15 @@ import signal
 import time
 
 from audit_concurrency_attribution import audit_block, read_json
-from audit_aishell_final import summarize
+from audit_aishell_final import KV_SHA, audit_runtime, summarize
+from build_pooled_kv import LIB, fixed_server
+from midpoint_npu_bridge import POOLED_SHA, POOLED_W5, POOLED_XRT, load_pooled_models
 from prepare_aishell_final import ROOT, TARGET, SEED, fixed, verify, require
 from project_config import load_config, validate, DEFAULT_CONFIG
 from run_concurrency_attribution import WARM, shapes, run_block, collect_asset_hashes
 from run_encoder_real_profile import durable, sha
 from run_pipeline import check_idle, plan_for
+from run_prefill_schedule import flush_block
 
 RESULTS = ROOT / 'results/aishell-final'
 LOCKFILE = ROOT / 'experiments/aishell-final/dataset.json'
@@ -24,6 +27,7 @@ CPU, GPU, NPU = 'cpu-asr', 'gpu', 'npu-sync'
 
 
 def schedule(stage, rows):
+    require(stage in ('main', 'load'), 'unknown stage')
     rng = random.Random(SEED)
     specs = []
 
@@ -35,6 +39,7 @@ def schedule(stage, rows):
                 round=rnd,
                 chunk=chunk,
                 encoder=backend,
+                npu_variant='pooled' if backend == NPU else None,
                 path_mode='R1',
                 slots=1 if stage == 'main' else 4,
                 concurrency=clients,
@@ -92,10 +97,23 @@ def freeze(stage):
     rows = main if stage == 'main' else load
     cfg = load_config(DEFAULT_CONFIG)
     validate(cfg)
-    require(
-        cfg['runtime']['fa_backend'] == 'llama' and cfg['runtime']['asr_ngl'] == 99, 'configuration'
-    )
+    pinned = dict(fa_backend='llama', fa_mode='both', asr_ngl=99, context_per_slot=4096,
+                  cache_ram_mib=0, temperature=0, seed=1234, max_tokens=256)
+    require(all(cfg['runtime'][k] == v for k, v in pinned.items()), 'configuration drift')
+
+    # The ASR binary directory leads its own LD_LIBRARY_PATH. Use the isolated
+    # build for all three placements. Pipeline and FA still use DEFAULT_CONFIG.
+    server = fixed_server()
+    kv_lib = server.parent / LIB
+    require(sha(kv_lib) == KV_SHA, 'unexpected KV cleanup library')
+    require(sha(server) == sha(Path(cfg['paths']['asr_binary'])), 'ASR executable drift')
+    cfg['paths']['asr_binary'] = str(server)
     assets = collect_asset_hashes(cfg, TARGET, WARM)
+    models = load_pooled_models()
+    require(read_json(POOLED_W5)['mmproj'] == assets[cfg['paths']['asr_mmproj']], 'W5 mmproj drift')
+    for model in models.values():
+        for path in (model, model.with_name('encoder_contexts.bin')):
+            assets[str(path)] = sha(path)
     for path in [
         Path(__file__).resolve(),
         LOCKFILE,
@@ -104,13 +122,19 @@ def freeze(stage):
         ROOT / 'scripts/prepare_aishell_final.py',
         ROOT / 'scripts/audit_mtmd_async_prefetch.py',
         ROOT / 'scripts/run_mtmd_async_prefetch.py',
-        ROOT / 'results/encoder-precision/20261213T123804Z-5df60a/private/plan.json',
-        ROOT / 'results/encoder-windows/w2-20261214T052532Z-889be9/summary.json',
+        ROOT / 'scripts/build_pooled_kv.py',
+        ROOT / 'scripts/run_prefill_schedule.py',
+        POOLED_W5,
+        kv_lib,
+        server.parent / 'build.json',
+        Path(cfg['paths']['fa_binary']).parent / LIB,
     ]:
         assets[str(path)] = sha(path)
     require(not {sha(p) for p in WARM} & {r['sha256'] for r in main}, 'warmup overlap')
     setup = dict(
         stage=stage,
+        protocol=dict(name='aishell-final-pooled-kv-v1', npu_variant='pooled',
+                      w5_sha256=POOLED_SHA, xrt_per_window=POOLED_XRT, asr_kv_sha256=KV_SHA),
         config=cfg,
         sha256=assets,
         repeat_guard=True,
@@ -134,14 +158,22 @@ def audited(directory, spec, setup, refs):
         fa_mode='both',
         allow_multislot_npu=spec['slots'] != 1,
     )
+    if spec['encoder'] == NPU:
+        # running() appends this switch after constructing the base plan.
+        expected['asr_command'].append('--no-kv-unified')
+        expected.update(npu_variant='pooled', pooled_kv_sha256=KV_SHA)
     require(all(start['plan'][k] == v for k, v in expected.items()), 'runtime plan drift')
-    return audit_block(directory, spec, setup, verify_assets=False, data_dir=TARGET, ref_texts=refs)
+    records, ev = audit_block(directory, spec, setup, verify_assets=False, data_dir=TARGET, ref_texts=refs)
+    audit_runtime(directory, spec, start, ev, len(setup['warmup_files']))
+    return records, ev
 
 
 def process(stage, run, execute, resume):
     setup = freeze(stage)
     cfg = setup['config']
     if execute:
+        require(not os.environ.get('LD_PRELOAD'), 'unexpected inherited LD_PRELOAD')
+        require(not any(k.startswith('LLAMA_ARG_') for k in os.environ), 'unexpected llama overrides')
         check_idle(cfg['network'])
     if not resume:
         run.mkdir(parents=True, exist_ok=False)
@@ -163,10 +195,12 @@ def process(stage, run, execute, resume):
             directory = run / f'{label}-attempt-{len(previous)+1:02d}'
             check_idle(cfg['network'])
             run_block(cfg, directory, spec, rows, setup, data_dir=TARGET)
+            flush_block(directory)
             time.sleep(3)
         else:
             directory = finished[0]
         recs, ev = audited(directory, spec, setup, refs)
+        print('Verified', label, spec['encoder'], len(recs), directory.name, flush=True)
         condition = (spec['concurrency'], spec['encoder'])
         groups[condition].extend(recs)
         evidence[condition].append(ev)
@@ -174,12 +208,13 @@ def process(stage, run, execute, resume):
     for path, h in setup['sha256'].items():
         require(sha(Path(path)) == h, 'asset changed during measurement')
     summary = summarize(stage, groups, evidence, refs)
-    summary.update(attempts=attempts, setup_sha256=sha(run / 'setup.json'))
+    summary.update(protocol=setup['protocol'], attempts=attempts, setup_sha256=sha(run / 'setup.json'))
     summary['block_audits'] = {
         ev['block_id']: {
             k: ev[k]
             for k in (
                 'encoder',
+                'npu_variant',
                 'slots',
                 'concurrency',
                 'round',
@@ -215,7 +250,7 @@ def main():
     os.umask(0o077)
     previous = args.audit or args.resume
     run = previous or RESULTS / (
-        args.stage + '-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        args.stage + '-pooled-kv-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     )
     require(run.resolve().parent == RESULTS.resolve(), 'unexpected run path')
     RESULTS.mkdir(parents=True, exist_ok=True)
