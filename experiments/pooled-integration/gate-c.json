@@ -1,0 +1,141 @@
+{
+  "run": "gates-20270101",
+  "gate": "c",
+  "variant": "pooled",
+  "w5": "0a19af736dacb2772e069395576d8bad7744abec9c1d0b06263522aa85cb1290",
+  "runner": "18036b0ecb42f3b83ee3b1da29780aea262c259dcfaff3c08de6d819837bf19a",
+  "bridges": [
+    {
+      "startup_s": 12.032,
+      "xrt_cmds_by_shape": {
+        "100": 42,
+        "200": 56,
+        "300": 42,
+        "400": 84,
+        "500": 96,
+        "600": 56,
+        "700": 96,
+        "800": 216
+      },
+      "xrt_cmds_total": 688,
+      "worker_calls_total": 186,
+      "after_clean": true
+    },
+    {
+      "startup_s": 12.233,
+      "xrt_cmds_by_shape": {
+        "100": 42,
+        "200": 56,
+        "300": 42,
+        "400": 84,
+        "500": 96,
+        "600": 56,
+        "700": 96,
+        "800": 216
+      },
+      "xrt_cmds_total": 688,
+      "worker_calls_total": 186,
+      "after_clean": true
+    },
+    {
+      "startup_s": 12.277,
+      "xrt_cmds_by_shape": {
+        "100": 42,
+        "200": 56,
+        "300": 42,
+        "400": 84,
+        "500": 96,
+        "600": 56,
+        "700": 96,
+        "800": 216
+      },
+      "xrt_cmds_total": 688,
+      "worker_calls_total": 186,
+      "after_clean": true
+    },
+    {
+      "startup_s": 12.266,
+      "xrt_cmds_by_shape": {
+        "100": 42,
+        "200": 56,
+        "300": 42,
+        "400": 84,
+        "500": 96,
+        "600": 56,
+        "700": 96,
+        "800": 216
+      },
+      "xrt_cmds_total": 688,
+      "worker_calls_total": 186,
+      "after_clean": true
+    }
+  ],
+  "xrt": 2752,
+  "min_available_gib": 21.492900848388672,
+  "metrics": {
+    "npu-sync": {
+      "calls": 240,
+      "capped": 8,
+      "total_asr_wall_ms": 449.5626748958333,
+      "prompt_eval_wall_ms": 101.55389678333333,
+      "audio_encode_wait_ms": 33.05293901666667,
+      "llm_prefill_ms": 68.15164166666666,
+      "decode_wall_ms": 340.4251452375,
+      "hits": 0
+    },
+    "npu-async": {
+      "calls": 240,
+      "capped": 8,
+      "total_asr_wall_ms": 448.1816662625,
+      "prompt_eval_wall_ms": 100.23409343333333,
+      "audio_encode_wait_ms": 30.950651945833332,
+      "llm_prefill_ms": 69.0016,
+      "decode_wall_ms": 340.35680145,
+      "hits": 300
+    },
+    "equal_text": 240,
+    "uncapped_recordings": 58,
+    "uncapped_ms": {
+      "npu-sync": 341.77275959051724,
+      "npu-async": 340.23683606896554
+    },
+    "async_minus_sync": {
+      "total_asr_wall_ms": {
+        "mean": -1.3810086333333313,
+        "ci": [
+          -1.72940084583333,
+          -0.927286881874998
+        ],
+        "faster": 221,
+        "round_ms": [
+          -1.636887799999991,
+          -1.1575253499999982,
+          -1.6036428833333385,
+          -1.1259784999999976
+        ],
+        "by_windows_ms": [
+          -1.5802588722222224,
+          -0.7832579166666581
+        ]
+      },
+      "prompt_eval_wall_ms": {
+        "mean": -1.3198033500000002,
+        "ci": [
+          -1.5494719324999997,
+          -1.060632461666667
+        ],
+        "faster": 223,
+        "round_ms": [
+          -1.2575621333333342,
+          -1.2444712666666677,
+          -1.4231777833333332,
+          -1.354002216666665
+        ],
+        "by_windows_ms": [
+          -1.4296926499999998,
+          -0.9901354500000006
+        ]
+      }
+    }
+  }
+}
