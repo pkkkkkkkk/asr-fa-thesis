@@ -85,20 +85,25 @@ def run(d, gate, i, cfg, rows, warm):
                 script=sha(Path(__file__)), model=sha(asset(cfg, 'asr_model')))
     durable(d/'start.json', meta)
     procs = {}
-    with BridgeDaemon(asset(cfg, 'npu_runtime_root'), d/'bridge', warmup=4, variant='pooled'):
+    daemon = BridgeDaemon(asset(cfg, 'npu_runtime_root'), d/'bridge', warmup=4, variant='pooled')
+    with daemon:
         manifest = d/'bridge/manifest.json'
         for mode in modes:
             print(d.name, mode, flush=True)
             subprocess.run(['free', '-g'], check=True)
             assert not model_processes() and available() >= 8*2**30
-            items, prep = cases(gate, i, rows, warm)
-            path = d/(mode+'-cfg.json')
-            durable(path, plan(d, cfg, mode, items, prep))
-            proc = run_bench_proc(path, d/(mode+'.log'), bench_env(manifest, mode=='npu-async'))
+            if gate == 'e':
+                from pooled_gate_http import measure
+                proc = measure(d, cfg, daemon, rows, warm, mode)
+            else:
+                items, prep = cases(gate, i, rows, warm)
+                path = d/(mode+'-cfg.json')
+                durable(path, plan(d, cfg, mode, items, prep))
+                proc = run_bench_proc(path, d/(mode+'.log'), bench_env(manifest, mode=='npu-async'))
+                assert len(read(d/(mode+'.json'))['cases']) == len(items)
             assert proc['min_avail_bytes'] >= 8*2**30
             procs[mode] = proc
             durable(d/(mode+'-proc.json'), proc)
-            assert len(read(d/(mode+'.json'))['cases']) == len(items)
             os.sync()
             time.sleep(9)
     assert signatures() == before and not model_processes()
@@ -110,7 +115,7 @@ def run(d, gate, i, cfg, rows, warm):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('gate', choices=['c','d'])
+    parser.add_argument('gate', choices=['c','d','e'])
     parser.add_argument('tag', help='New output name under results/pooled-integration')
     parser.add_argument('--block', type=int, choices=range(4), action='append')
     args = parser.parse_args()

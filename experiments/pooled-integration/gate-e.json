@@ -1,0 +1,103 @@
+{
+  "http": {
+    "npu-sync": {
+      "kv_sha256": "d52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5",
+      "clears": 120,
+      "startup_s": 0.7637273750005988,
+      "hits_with_warmup": 0,
+      "windows_with_warmup": 151
+    },
+    "npu-async": {
+      "kv_sha256": "d52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5",
+      "clears": 120,
+      "startup_s": 0.7539753490000294,
+      "hits_with_warmup": 151,
+      "windows_with_warmup": 151
+    }
+  },
+  "run": "gates-20270101",
+  "gate": "e",
+  "variant": "pooled",
+  "w5": "0a19af736dacb2772e069395576d8bad7744abec9c1d0b06263522aa85cb1290",
+  "runner": "1b17dfc18e9bdbf43d9c61272f8b775f9445b5cbc554e2d3de08b7ff9fe835f7",
+  "bridges": [
+    {
+      "startup_s": 12.098,
+      "xrt_cmds_by_shape": {
+        "100": 72,
+        "200": 96,
+        "300": 72,
+        "400": 138,
+        "500": 176,
+        "600": 96,
+        "700": 176,
+        "800": 416
+      },
+      "xrt_cmds_total": 1242,
+      "worker_calls_total": 334,
+      "after_clean": true
+    }
+  ],
+  "xrt": 1242,
+  "min_available_gib": 21.484363555908203,
+  "metrics": {
+    "npu-sync": {
+      "calls": 120,
+      "capped": 4,
+      "http_wall_ms": 453.10648803333333,
+      "prompt_ms": 121.436075,
+      "audio_encode_ms": 33.082272475,
+      "text_prefill_wall_ms": 88.353802525,
+      "predicted_ms": 322.1340416666667
+    },
+    "npu-async": {
+      "calls": 120,
+      "capped": 4,
+      "http_wall_ms": 454.69702159999997,
+      "prompt_ms": 121.491225,
+      "audio_encode_ms": 32.320030233333334,
+      "text_prefill_wall_ms": 89.17119476666666,
+      "predicted_ms": 323.6529
+    },
+    "equal_text": 120,
+    "uncapped_recordings": 58,
+    "uncapped_ms": {
+      "npu-sync": 345.5700442155172,
+      "npu-async": 346.8385058534483
+    },
+    "async_minus_sync": {
+      "http_wall_ms": {
+        "mean": 1.5905335666666713,
+        "ci": [
+          0.8173170087500077,
+          2.404299534166672
+        ],
+        "faster": 54,
+        "round_ms": [
+          -0.5065573333333248,
+          3.6876244666666675
+        ],
+        "by_windows_ms": [
+          0.32411637777778074,
+          5.389785133333343
+        ]
+      },
+      "prompt_ms": {
+        "mean": 0.055149999999998894,
+        "ci": [
+          -0.28658145833333476,
+          0.42797624999999784
+        ],
+        "faster": 73,
+        "round_ms": [
+          -0.7125833333333342,
+          0.822883333333332
+        ],
+        "by_windows_ms": [
+          -0.3718000000000007,
+          1.3359999999999976
+        ]
+      }
+    }
+  }
+}

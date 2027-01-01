@@ -1,4 +1,4 @@
-"""Reconstruct pooled C/D aggregates from private evidence, without inference."""
+"""Reconstruct pooled C/D/E aggregates from private evidence, without inference."""
 import argparse
 from collections import defaultdict
 from math import isfinite
@@ -92,6 +92,7 @@ def audit(gate, folder):
     sig = signatures()
     model = sha(asset(cfg, 'asr_model'))
     runs = defaultdict(list)
+    http = {}
     bridges, resources, scripts = [], [], set()
     for i in range(4 if gate == 'c' else 1):
         d = folder/f'{gate}-{i}'
@@ -108,9 +109,14 @@ def audit(gate, folder):
             proc = read(d/(mode+'-proc.json'))
             assert proc == meta['resources'][mode] and proc['min_avail_bytes'] >= 8*2**30
             resources.append(proc)
-            runs[mode].extend(offline(d, gate, i, cfg, rows, warm, mode))
+            if gate == 'e':
+                from pooled_gate_http import audit_http
+                runs[mode], http[mode] = audit_http(d, cfg, rows, warm, mode)
+            else:
+                runs[mode].extend(offline(d, gate, i, cfg, rows, warm, mode))
     assert len(scripts) == 1
-    return dict(run=folder.name, gate=gate, variant='pooled', w5=POOLED_SHA, runner=scripts.pop(),
+    return dict(**({'http':http} if http else {}),
+                run=folder.name, gate=gate, variant='pooled', w5=POOLED_SHA, runner=scripts.pop(),
                 bridges=bridges, xrt=sum(b['xrt_cmds_total'] for b in bridges),
                 min_available_gib=min(r['min_avail_bytes'] for r in resources)/2**30,
                 metrics=scaling(runs) if gate=='d' else paired(gate,rows,runs))
@@ -118,7 +124,7 @@ def audit(gate, folder):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('gate', choices=['c','d'])
+    parser.add_argument('gate', choices=['c','d','e'])
     parser.add_argument('tag')
     args = parser.parse_args()
     if not __debug__:
