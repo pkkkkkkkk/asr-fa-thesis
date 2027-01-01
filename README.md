@@ -2,6 +2,8 @@
 
 本目录在服务器 `/home/aup/work/asr-fa-thesis`，从已有 GPU 实验版本继承代码。生产目录与原实验目录保留，新增开发在这里进行。
 
+[AISHELL-1 独立录音终验](experiments/aishell-final/README.md)已完成 1,000 条录音的单请求性能与识别质量评测。与全 GPU 的 ASR 相比，同步 `pooled` NPU 音频塔将完整请求平均延迟从 508.19 ms 降至 453.04 ms，CER 从 7.563% 变为 7.625%。[配对统计与审计记录](experiments/aishell-final/main.json)覆盖三组共 3,000 次请求。独立并发终验尚未执行。
+
 [ASR Decode 热点与批处理分析](experiments/decode-probe/README.md)比较固定批宽 Vulkan 前向与在线合批情况。[Prefill 与 Decode 调度实验](experiments/prefill-schedule/README.md)进一步对照新请求接纳策略和采样器异步初始化，附独立构建、启用及复核方法。
 
 [ASR Prefill 与 FA Encoder 错峰实验](experiments/fa-stagger/README.md)比较立即提交、固定延迟与首 token 触发。延后 FA 编码会改变与 ASR 生成的重叠，当前保留立即提交。
