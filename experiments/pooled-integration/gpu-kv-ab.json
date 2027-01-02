@@ -1,0 +1,450 @@
+{
+  "recordings": 40,
+  "requests": 320,
+  "slots": 4,
+  "manifest": "d43c93e46628706b104f67a5d0ecc2f483536bd8a07f948fcc5a18ec2250328a",
+  "direction": "fixed minus original",
+  "bootstrap": {
+    "unit": "speaker",
+    "draws": 10000,
+    "seed": 20261226
+  },
+  "sample_seed": 20261219,
+  "library_sha256": {
+    "original": "5507f84ea5626570519ab70b7a0acad21a5b9d8301b83bc1c50213215cd70c1b",
+    "fixed": "d52041412b182d293df94c1ed3c11082e586f2dd27fee2931eb1a22deeff5ce5"
+  },
+  "runner_sha256": "c085e8f494460ff00d8f87a2347c49a6fe596c454f25c194ccd6b7b5cf6d5fe7",
+  "block_order": [
+    "00-r0-c1-original",
+    "01-r0-c1-fixed",
+    "02-r0-c4-fixed",
+    "03-r0-c4-original",
+    "04-r1-c4-original",
+    "05-r1-c4-fixed",
+    "06-r1-c1-fixed",
+    "07-r1-c1-original"
+  ],
+  "conditions": {
+    "C1_original": {
+      "quality": {
+        "reference_chars": 1476,
+        "edits": 144,
+        "cer_pct": 9.7561,
+        "exact_match": 41,
+        "valid_boundaries": 80,
+        "capped_requests": 0,
+        "repeat_stops": 0,
+        "aggregate_ms_per_token": 13.1241
+      },
+      "throughput": {
+        "req_per_s": 1.5906,
+        "req_per_s_by_round": [
+          1.5929,
+          1.5883
+        ],
+        "output_tokens_per_s": 28.492,
+        "batch_wall_s_by_round": [
+          25.1111,
+          25.1837
+        ]
+      },
+      "memory": {
+        "simultaneous_peak_rss_mib": 1665.1,
+        "simultaneous_peak_rss_mib_by_round": [
+          1665.1,
+          1665.0
+        ],
+        "per_tree_peak_rss_mib": {
+          "asr": 1205.0,
+          "pipeline": 1319.1
+        },
+        "min_available_gib": 22.353,
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes."
+      },
+      "failures": 0,
+      "timeouts": 0,
+      "latency_ms": {
+        "n": 80,
+        "mean": 628.3582,
+        "p50": 630.3651,
+        "p95": 868.8117,
+        "p99_supplementary": 974.9142,
+        "min": 376.0665,
+        "max": 975.2487
+      },
+      "kv_clears_by_stream": [
+        {},
+        {}
+      ],
+      "across_rounds": {
+        "pairs": 40,
+        "raw_equal": 37,
+        "normalized_equal": 38,
+        "words_equal": 38,
+        "token_count_equal": 37
+      }
+    },
+    "C1_fixed": {
+      "quality": {
+        "reference_chars": 1476,
+        "edits": 144,
+        "cer_pct": 9.7561,
+        "exact_match": 42,
+        "valid_boundaries": 80,
+        "capped_requests": 0,
+        "repeat_stops": 0,
+        "aggregate_ms_per_token": 13.1064
+      },
+      "throughput": {
+        "req_per_s": 1.5895,
+        "req_per_s_by_round": [
+          1.5909,
+          1.5881
+        ],
+        "output_tokens_per_s": 28.372,
+        "batch_wall_s_by_round": [
+          25.1433,
+          25.1881
+        ]
+      },
+      "memory": {
+        "simultaneous_peak_rss_mib": 1665.0,
+        "simultaneous_peak_rss_mib_by_round": [
+          1665.0,
+          1664.9
+        ],
+        "per_tree_peak_rss_mib": {
+          "asr": 1204.9,
+          "pipeline": 1082.0
+        },
+        "min_available_gib": 22.32,
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes."
+      },
+      "failures": 0,
+      "timeouts": 0,
+      "latency_ms": {
+        "n": 80,
+        "mean": 628.8269,
+        "p50": 632.3225,
+        "p95": 868.5163,
+        "p99_supplementary": 976.4259,
+        "min": 375.0989,
+        "max": 979.8296
+      },
+      "kv_clears_by_stream": [
+        {
+          "2": 9,
+          "3": 8,
+          "1": 7,
+          "0": 14
+        },
+        {
+          "2": 10,
+          "1": 8,
+          "3": 8,
+          "0": 12
+        }
+      ],
+      "across_rounds": {
+        "pairs": 40,
+        "raw_equal": 40,
+        "normalized_equal": 40,
+        "words_equal": 40,
+        "token_count_equal": 40
+      }
+    },
+    "C4_original": {
+      "quality": {
+        "reference_chars": 1476,
+        "edits": 144,
+        "cer_pct": 9.7561,
+        "exact_match": 41,
+        "valid_boundaries": 80,
+        "capped_requests": 0,
+        "repeat_stops": 0,
+        "aggregate_ms_per_token": 54.0546
+      },
+      "throughput": {
+        "req_per_s": 2.1622,
+        "req_per_s_by_round": [
+          2.1956,
+          2.1299
+        ],
+        "output_tokens_per_s": 38.7579,
+        "batch_wall_s_by_round": [
+          18.2186,
+          18.7804
+        ]
+      },
+      "memory": {
+        "simultaneous_peak_rss_mib": 1665.1,
+        "simultaneous_peak_rss_mib_by_round": [
+          1665.1,
+          1665.0
+        ],
+        "per_tree_peak_rss_mib": {
+          "asr": 1205.0,
+          "pipeline": 1319.0
+        },
+        "min_available_gib": 22.343,
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes."
+      },
+      "failures": 0,
+      "timeouts": 0,
+      "latency_ms": {
+        "n": 80,
+        "mean": 1821.7379,
+        "p50": 1783.9352,
+        "p95": 2741.7044,
+        "p99_supplementary": 2985.2089,
+        "min": 693.6153,
+        "max": 3000.261
+      },
+      "kv_clears_by_stream": [
+        {},
+        {}
+      ],
+      "across_rounds": {
+        "pairs": 40,
+        "raw_equal": 38,
+        "normalized_equal": 38,
+        "words_equal": 38,
+        "token_count_equal": 38
+      }
+    },
+    "C4_fixed": {
+      "quality": {
+        "reference_chars": 1476,
+        "edits": 144,
+        "cer_pct": 9.7561,
+        "exact_match": 42,
+        "valid_boundaries": 80,
+        "capped_requests": 0,
+        "repeat_stops": 0,
+        "aggregate_ms_per_token": 53.7489
+      },
+      "throughput": {
+        "req_per_s": 2.1626,
+        "req_per_s_by_round": [
+          2.1889,
+          2.137
+        ],
+        "output_tokens_per_s": 38.6294,
+        "batch_wall_s_by_round": [
+          18.2743,
+          18.7183
+        ]
+      },
+      "memory": {
+        "simultaneous_peak_rss_mib": 1665.1,
+        "simultaneous_peak_rss_mib_by_round": [
+          1665.1,
+          1665.0
+        ],
+        "per_tree_peak_rss_mib": {
+          "asr": 1205.1,
+          "pipeline": 486.5
+        },
+        "min_available_gib": 22.316,
+        "rss_dedup_note": "Deduplicated by PID across monitored process trees; summed VmRSS may still count shared pages across distinct processes."
+      },
+      "failures": 0,
+      "timeouts": 0,
+      "latency_ms": {
+        "n": 80,
+        "mean": 1823.8067,
+        "p50": 1853.9964,
+        "p95": 2704.6448,
+        "p99_supplementary": 2940.2822,
+        "min": 807.3387,
+        "max": 3255.2187
+      },
+      "kv_clears_by_stream": [
+        {
+          "2": 11,
+          "3": 8,
+          "1": 9,
+          "0": 10
+        },
+        {
+          "2": 12,
+          "3": 9,
+          "1": 9,
+          "0": 8
+        }
+      ],
+      "across_rounds": {
+        "pairs": 40,
+        "raw_equal": 39,
+        "normalized_equal": 40,
+        "words_equal": 40,
+        "token_count_equal": 39
+      }
+    }
+  },
+  "comparisons": {
+    "C1_fixed_vs_original": {
+      "pairs": 80,
+      "speakers": 20,
+      "paired_delta": {
+        "mean_ms": {
+          "delta": 0.4687774999999966,
+          "ci95": [
+            -1.1699652736015052,
+            1.9322819637499884
+          ]
+        },
+        "cer_pp": {
+          "delta": 0.0,
+          "ci95": [
+            -0.20463847203274216,
+            0.19736842105263158
+          ]
+        },
+        "sentence_accuracy_pp": {
+          "delta": 1.25,
+          "ci95": [
+            0.0,
+            3.9473684210526314
+          ]
+        },
+        "mean_latency_pct": {
+          "delta": 0.07460355065358505,
+          "ci95": [
+            -0.1860976260689899,
+            0.30758597662626996
+          ]
+        }
+      },
+      "normalized_equal": 77,
+      "equal_with_identical_alignment": 77,
+      "both_correct": 41,
+      "edits_lower": 1,
+      "edits_higher": 1,
+      "faster": 29,
+      "latency_deltas_ms": {
+        "n": 80,
+        "mean": 0.4688,
+        "p50": 1.0364,
+        "p95": 6.9868,
+        "p99_supplementary": 13.7668,
+        "min": -26.0211,
+        "max": 21.2809
+      },
+      "raw_equal": 76,
+      "words_equal": 77,
+      "token_count_equal": 76,
+      "throughput_pct": -0.07249952534564841,
+      "rounds": [
+        {
+          "pairs": 40,
+          "raw_equal": 39,
+          "normalized_equal": 39,
+          "words_equal": 39,
+          "token_count_equal": 39,
+          "mean_delta_ms": 0.8472531500000514,
+          "throughput_pct": -0.12770819627703212
+        },
+        {
+          "pairs": 40,
+          "raw_equal": 37,
+          "normalized_equal": 38,
+          "words_equal": 38,
+          "token_count_equal": 37,
+          "mean_delta_ms": 0.09030184999992344,
+          "throughput_pct": -0.01738915909796912
+        }
+      ]
+    },
+    "C4_fixed_vs_original": {
+      "pairs": 80,
+      "speakers": 20,
+      "paired_delta": {
+        "mean_ms": {
+          "delta": 2.0687966875000017,
+          "ci95": [
+            -30.00537857848682,
+            35.61062213355259
+          ]
+        },
+        "cer_pp": {
+          "delta": 0.0,
+          "ci95": [
+            -0.20463847203274216,
+            0.19736842105263158
+          ]
+        },
+        "sentence_accuracy_pp": {
+          "delta": 1.25,
+          "ci95": [
+            0.0,
+            3.9473684210526314
+          ]
+        },
+        "mean_latency_pct": {
+          "delta": 0.11356170911439739,
+          "ci95": [
+            -1.626631416763664,
+            1.9848694850069477
+          ]
+        }
+      },
+      "normalized_equal": 77,
+      "equal_with_identical_alignment": 77,
+      "both_correct": 41,
+      "edits_lower": 1,
+      "edits_higher": 1,
+      "faster": 36,
+      "latency_deltas_ms": {
+        "n": 80,
+        "mean": 2.0688,
+        "p50": 15.9135,
+        "p95": 396.63,
+        "p99_supplementary": 543.4254,
+        "min": -733.1945,
+        "max": 598.3378
+      },
+      "raw_equal": 76,
+      "words_equal": 77,
+      "token_count_equal": 76,
+      "throughput_pct": 0.017379192848521186,
+      "rounds": [
+        {
+          "pairs": 40,
+          "raw_equal": 38,
+          "normalized_equal": 38,
+          "words_equal": 38,
+          "token_count_equal": 38,
+          "mean_delta_ms": 7.914889575000052,
+          "throughput_pct": -0.30466358272882577
+        },
+        {
+          "pairs": 40,
+          "raw_equal": 38,
+          "normalized_equal": 39,
+          "words_equal": 39,
+          "token_count_equal": 38,
+          "mean_delta_ms": -3.7772961999999097,
+          "throughput_pct": 0.3317830287296486
+        }
+      ]
+    }
+  },
+  "across_loads": {
+    "original": {
+      "pairs": 80,
+      "raw_equal": 77,
+      "normalized_equal": 78,
+      "words_equal": 78,
+      "token_count_equal": 77
+    },
+    "fixed": {
+      "pairs": 80,
+      "raw_equal": 79,
+      "normalized_equal": 80,
+      "words_equal": 80,
+      "token_count_equal": 79
+    }
+  }
+}

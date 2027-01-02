@@ -1,0 +1,63 @@
+{
+  "affected_recordings": {
+    "hyp": 2,
+    "text": 3,
+    "words": 2
+  },
+  "edit_counts": {
+    "C1": {
+      "changed_hypotheses": [
+        {
+          "fixed": 0,
+          "original": 1,
+          "pairs": 1
+        },
+        {
+          "fixed": 14,
+          "original": 13,
+          "pairs": 1
+        },
+        {
+          "fixed": 14,
+          "original": 14,
+          "pairs": 1
+        }
+      ],
+      "punctuation_or_space_only": 1
+    },
+    "C4": {
+      "changed_hypotheses": [
+        {
+          "fixed": 0,
+          "original": 1,
+          "pairs": 1
+        },
+        {
+          "fixed": 14,
+          "original": 13,
+          "pairs": 1
+        },
+        {
+          "fixed": 14,
+          "original": 14,
+          "pairs": 1
+        }
+      ],
+      "punctuation_or_space_only": 1
+    }
+  },
+  "identical_all_four": {
+    "fixed": {
+      "hyp": 40,
+      "text": 39,
+      "words": 40
+    },
+    "original": {
+      "hyp": 38,
+      "text": 37,
+      "words": 38
+    }
+  },
+  "recordings": 40,
+  "summary_sha256": "eecef3579846efcf1ee7ec98777ee604f66c61cce4e99fb2bbe2012e07c80f12"
+}
